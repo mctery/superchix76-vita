@@ -1,40 +1,48 @@
-# ตัวเกมและผลวิเคราะห์
+# The game, its files and its licence
 
-## ตัวเกม
+## Files
 
-- เกมแข่งรถบน Windows ปี 2000 โดย Fiendish Games / Small Rockets ยังไม่พบพอร์ตบน Vita
-- ไฟล์ต้นทางที่ผู้ใช้นำมา มี 2 ชุด มาจากเว็บ oldgamesdownload.com จึงไม่ใช่หลักฐานว่ามีสิทธิ์ใช้เกม
-  - `SuperChix_76_Win_ROM_EN.zip`: อิมเมจ CD ฉบับวางขาย (ข้อมูล 1 แทร็ก เพลง 5 แทร็ก) อิมเมจข้างในตรงกับไฟล์แรกที่วิเคราะห์ทุกไบต์ **ใช้ตัวนี้เป็นฐานพอร์ต** รันยืนยันแล้วบน Wine โดยไม่แก้ไฟล์เกม: ไม่มีแผ่นจะขึ้น "Please insert CD" ใส่อิมเมจแผ่นแล้วเข้าเมนูหลักได้ ไม่ถามหาคีย์ (ภาพ `analysis/menu_cd_edition.png`)
-  - `SuperChix_76_Win_R_EN.zip`: ฉบับขายออนไลน์ build เก่ากว่า (เม.ย. 2000) เป็นเดโมจนกว่าจะใส่คีย์ที่ซื้อ (ระบุใน `Minisite/full_version.htm`) สนามและรถครบ แต่ไม่มีเพลง CD แตกไว้ที่ `original/rip/` `did3d.dll` เหมือนกับชุด CD ทุกไบต์
-- แตกไฟล์เกมครบ 1,246 ไฟล์ MD5 ถูกต้องทั้งหมด อยู่ใน `original/game/` (รอบแรกได้ 1,211 ไฟล์ เพราะสคริปต์ข้ามไฟล์ที่ตัวติดตั้งเก็บเป็นลิงก์ ทำให้เข้าแข่งไม่ได้ แก้แล้ว)
+SuperChix '76 was made by Fiendish Games and published by Small Rockets in 2000. No other Vita port was found.
 
-## ผลวิเคราะห์
+Both archives in `original/archives/` come from oldgamesdownload.com. They do not prove a right to use the game.
 
-| หัวข้อ | สิ่งที่พบ |
+- `SuperChix_76_Win_ROM_EN.zip` is the retail CD image with one data track and five music tracks. The port is based on it. It was first run unmodified under Wine: without a disc the game asks for the CD, and with the image mounted it reaches the main menu without asking for a key.
+- `SuperChix_76_Win_R_EN.zip` is the online edition, an older build from April 2000. It runs as a demo until a purchased key is entered, as `Minisite/full_version.htm` says. It has all tracks and cars but no CD music. It is unpacked in `original/rip/`. Its `did3d.dll` is identical to the one on the CD.
+
+The installer on the CD holds 1,246 files. All of them are unpacked in `original/game/` with correct MD5 sums. A first attempt found only 1,211 because the script skipped files stored as links, and races would not start without them.
+
+## Analysis
+
+| Subject | Findings |
 |---|---|
-| ตัวเกม | `HotChix2.exe` โค้ดราว 705 KB, Visual C++ 6, ไม่ถูก pack เอนจินคือ "Engine6" ของ Driver-Inter Ltd. แผนที่โค้ดอยู่ใน [codemap.txt](../analysis/codemap.txt) |
-| กราฟิก | แยกเป็น `did3d.dll` ส่งออก 32 ฟังก์ชัน ใช้ Direct3D ยุค DirectX 6 ตัวเกมคำนวณ 3D เองทั้งหมด แล้วส่งสามเหลี่ยมที่แปลงเป็นพิกัดจอแล้วไปวาด |
-| DLL อื่น | `d5use.dll` (อ่าน JPEG), `d5usex.dll` (เช็คแผ่นและเพลง CD), `disw8R.dll` (ตัววาดแบบ 8 บิต ใช้ทำ texture เงารถ) เกมโหลดทุกไฟล์ `di*.dll` ในโฟลเดอร์เป็นตัววาดภาพ |
-| การเช็คแผ่น | หาไดรฟ์ที่ไม่มีที่ว่าง แล้วเปิด `apps/this.asc` ต้องอ่านได้แต่เขียนไม่ได้ ชุด CD ไม่ใช้คีย์ |
-| FPU | โค้ดแรงเสียดทานยาง (`0x4463b0`) ต้องใช้ x87 แบบความละเอียดเดี่ยว (24 บิต) ซึ่ง Direct3D ตั้งให้บน PC ถ้าคำนวณแบบ double จะได้ NaN แล้วเกมเด้งกลางสนาม |
-| สถานะเกม | ตัวแปรที่ `0x4db274`: 5 เมนู, 6–0xb กำลังโหลด, 0xd ไฟปล่อยตัว, 0xf แข่ง, 0x12 รีเพลย์, 0x13/0x19 จบการแข่ง, 0x14 ออกจากสนาม, 0x16 เมนูหยุด |
-| เพลง CD | เมนู = แทร็ก 2, Amazon 3, Desert 4, England 5, Frisco 6 (`musicmap.ini`) |
-| เซฟ | `gameprgs.bin` (ความคืบหน้า) และ `hcgs.ini` (Options) เกมเดิมเขียนเฉพาะตอนกด Exit พอร์ตจึงเรียกฟังก์ชันบันทึกของเกม (`0x418d60`, `0x410130`) ให้ทันทีที่ค่าเปลี่ยนด้วย (`mainloop.cpp`) |
-| แชมเปียนชิป | 3 ชุด ชุดละ 3 สนาม ต้องมีคะแนนรวมสูงสุดจึงปลดล็อกชุดถัดไป: Amazon ไป/กลับ + Desert ไป, Desert กลับ + England ไป/กลับ, Amazon กลับ + Frisco ไป/กลับ |
+| Program | `HotChix2.exe`, about 705 KB of code, Visual C++ 6, not packed. The engine is "Engine6" by Driver-Inter Ltd. See [codemap.txt](../analysis/codemap.txt) |
+| Graphics | `did3d.dll` exports 32 functions and uses Direct3D from the DirectX 6 period. The game does all 3D calculation itself and passes triangles in screen coordinates |
+| Other libraries | `d5use.dll` reads JPEG files, `d5usex.dll` checks the disc and plays CD music, `disw8R.dll` is an 8-bit renderer used for car shadow textures. The game loads every `di*.dll` in its folder as a renderer |
+| Disc check | Looks for a drive without free space and opens `apps/this.asc`, which must be readable and not writable. The CD edition uses no key |
+| Floating point | The tyre friction code at `0x4463b0` needs the x87 unit in single precision (24 bits), which Direct3D sets on a PC. With double precision it produces NaN and the game crashes in mid race |
+| Game state | Variable at `0x4db274`: 5 menu, 6 to 0xb loading, 0xd start lights, 0xf race, 0x12 replay, 0x13 and 0x19 finish, 0x14 leaving the track, 0x16 pause menu |
+| CD music | Menu track 2, Amazon 3, Desert 4, England 5, Frisco 6 (`musicmap.ini`) |
+| Saves | `gameprgs.bin` holds progress and `hcgs.ini` the options. The original writes them only on Exit. The port calls the game's own save functions (`0x418d60`, `0x410130`) as soon as something changes |
+| Championships | Three of three races each. The highest total score unlocks the next one. First: Amazon both ways, Desert forward. Second: Desert backward, England both ways. Third: Amazon backward, Frisco both ways |
 
-## เดโม ใบอนุญาต และการเผยแพร่
+## Licence
 
-เดโมอยู่ที่ `original/disc/demos/sr-chix-demo-v01.exe` ใบอนุญาตให้แจกต่อได้ฟรีแบบไม่ดัดแปลง ยังแตกไฟล์ไม่ได้ (ตัวติดตั้งคนละแบบกับตัวเต็ม) และยังไม่ยืนยันว่าเป็นเดโมของภาคนี้
+The licence is in `original/disc/manual/license.htm` and `original/game/_dir0/license.txt`. It says "REDISTRIBUTION NOT PERMITTED", forbids modification and derivative works, and forbids reverse engineering except where the law allows it. The port was made without permission from the rights holder. It is for personal use, and neither game files nor translated code are to be given to anyone.
 
-ใบอนุญาตของเกม (`original/disc/manual/license.htm` และ `original/game/_dir0/license.txt`) ห้ามดัดแปลง และห้าม reverse engineer เว้นแต่กฎหมายไม่ให้ห้าม การพอร์ตจึงไม่ได้รับอนุญาตจากเจ้าของโดยตรง แจ้งผู้ใช้แล้ว ให้ใช้ส่วนตัว ไม่แจกไฟล์เกมหรือโค้ดที่แปลงจากเกม (`port/generated/`)
+The licence names Small Rockets in the United Kingdom. Who holds the rights today has not been looked up.
 
-เรื่องเอาลงสโตร์ PSVitaAlive (ผู้ใช้ถาม 20 ธ.ค. 2026) ยังทำไม่ได้ เพราะเท่ากับแจกสาธารณะ:
+A demo is in `original/disc/demos/sr-chix-demo-v01.exe`. Its licence allows free copying of the unmodified file. It has not been unpacked, because it uses a different installer, and it is not confirmed that it belongs to this game.
 
-- [App JSON Generator](https://vegettosan.github.io/PSVitaAlive/tools/app-generator/index.html) สร้างแค่ไฟล์ JSON สำหรับเปิด pull request เข้าแคตตาล็อกของสโตร์ และต้องมีลิงก์ VPK ที่ใครก็โหลดได้
-- VPK ของเรามีโค้ดที่แปลงจาก exe และภาพของเกมอยู่ ใบอนุญาตเขียนว่า "REDISTRIBUTION NOT PERMITTED" และห้ามงานดัดแปลง กติกาของสโตร์ก็ห้ามส่งไฟล์หรือภาพของคนอื่นที่ไม่ได้รับอนุญาต
-- ทำแคตตาล็อกส่วนตัวไม่ได้ แอปบน Vita อ่านจากที่อยู่ตายตัวบน GitHub
-- ทางที่ทำได้: ขออนุญาตเจ้าของ (Small Rockets, สหราชอาณาจักร ตามใบอนุญาต ยังไม่ได้ค้นว่าตอนนี้ใครถือสิทธิ์)
+## GitHub repository
 
-## repo บน GitHub
+The repository must stay private and should have no other members, because the files under Releases contain translated game code and game artwork. Game files, the disc image, `port/generated/` and `analysis/decomp/` are not in git.
 
-repo นี้ตั้งเป็น **private** และต้องคงไว้แบบนั้น เพราะตัวติดตั้งในหน้า Releases มีโค้ดที่แปลงจากเกมและภาพของเกมอยู่ ห้ามเปิดเป็น public และไม่ควรเชิญคนอื่นเข้ามา ไฟล์เกม อิมเมจแผ่น โค้ดที่แปลง (`port/generated/`) และโค้ดที่ถอดเป็น C (`analysis/decomp/`) ไม่ได้อยู่ใน git
+## PSVitaAlive store
+
+Listing the port in the store was considered on 20 Dec 2026 and rejected.
+
+- The [App JSON Generator](https://vegettosan.github.io/PSVitaAlive/tools/app-generator/index.html) makes a file for a pull request to the store's public catalogue. The entry needs a download link that works for everyone.
+- That would be redistribution, which the game's licence forbids. The store's rules also forbid third-party files and artwork without permission.
+- A private catalogue is not possible. The Vita app reads one fixed address on GitHub.
+
+Permission from the rights holder would change this.

@@ -1,64 +1,76 @@
-# บนเครื่อง Vita จริง
+# Results on the Vita
 
-ผลจาก log ครั้งแรก ([sc76_2026-12-20_first.log](../analysis/vita_logs/sc76_2026-12-20_first.log)) แข่งสนาม Amazon 1 การแข่ง ราว 4.5 นาที CPU 444 MHz:
+Installed and played on 20 Dec 2026. The CPU ran at 444 MHz.
 
-| เรื่อง | ผล |
+## Frame rate
+
+First log, build 1, one race on Amazon of about 4.5 minutes ([log](../analysis/vita_logs/sc76_2026-12-20_first.log)):
+
+| Subject | Result |
 |---|---|
-| เฟรมเรตตอนแข่ง | เฉลี่ย 46 fps ช่วงหนักสุด (ตอนออกตัว รถ 8 คัน) 36 fps ครึ่งหลังแตะเพดาน 50 เกือบตลอด |
-| เฟรมที่ช้าที่สุดระหว่างแข่ง | 32.6 ms คือไม่เคยต่ำกว่า 30 fps |
-| กดปุ่มถึงภาพเปลี่ยน | เฉลี่ย 31 ถึง 48 ms |
-| GPU | 5 ถึง 9 ms ต่อเฟรม ตัวที่จำกัดความเร็วคือ CPU |
-| เด้งหรือ error | ไม่มี มีแค่ `sceKernelSignalSema failed: 0x80028103` ตอนเพลงเล่น (log ครั้งที่สองมี 79 บรรทัด) ไม่มีผล (ปลุกเธรดอ่านเพลงซ้ำตอนที่มันตื่นอยู่แล้ว ใน `cdaudio.cpp`) |
+| Frame rate | 46 fps on average, 36 fps at the start with eight cars, close to the cap of 50 in the second half |
+| Slowest frame in the race | 32.6 ms |
+| Button press to new frame | 31 to 48 ms on average |
+| GPU | 5 to 9 ms per frame. The CPU is the limit |
+| Crashes and errors | None. `sceKernelSignalSema failed: 0x80028103` appears while music plays and has no effect: `cdaudio.cpp` wakes a thread that is already awake |
 
-log ครั้งที่สอง (build 2) แข่งแชมเปียนชิปชุดแรกครบ 3 การแข่งจนถึงหน้าจบ ไม่เด้ง:
+Second log, build 2, the whole first championship without a crash ([log](../analysis/vita_logs/sc76_2026-12-20_build2.log)):
 
-| การแข่ง | เฟรมเรตเฉลี่ย | ต่ำสุดที่สุ่มเจอ |
+| Race | Average | Lowest sample |
 |---|---|---|
-| Amazon | 47.4 fps (build 1 ได้ 46.9) | 36.0 |
-| Amazon กลับทาง | 42.4 fps | 29.5 (1 จุดจาก 42) |
+| Amazon | 47.4 fps (46.9 with build 1) | 36.0 |
+| Amazon backward | 42.4 fps | 29.5, one sample of 42 |
 | Desert | 45.2 fps | 34.7 |
 
-บรรทัด `did3d: ... fps` ใน log คือเฟรมเรตของวินาทีเดียว เก็บทุก 10 วินาที ไม่ใช่ค่าเฉลี่ยของ 10 วินาที ตรวจบน emulator แล้วว่าเกมไม่ช้าลงตามจำนวนรอบที่แข่ง
+The `did3d: ... fps` line in the log covers a single second and is written every ten seconds. Tests in the emulator show that the game does not slow down with the number of races played.
 
-ช่วงหนักเร็วขึ้นได้อีกราว 10% (ประเมิน) ถ้าตั้ง CPU 500 MHz ให้ `SCHIX0076` ใน PSVshell แบบเดียวกับ NFS แต่ผู้ใช้เลือก**ปล่อยไว้ที่ 444 MHz** (20 ธ.ค. 2026) อย่าเพิ่งถามซ้ำ
+Setting the CPU to 500 MHz for `SCHIX0076` in PSVshell should make heavy scenes about 10% faster. It was decided on 20 Dec 2026 to leave it at 444 MHz.
 
-## เวลาโหลด
+## Loading times
 
-| ช่วงที่ต้องรอ | build 1 (เครื่องจริง) | build 2 (เครื่องจริง) | build 2 ที่คำนวณไว้ก่อน |
+| Wait | Build 1 | Build 2 | Calculated for build 2 |
 |---|---|---|---|
-| กด Race: Amazon | ราว 12 วินาที บวกช่วงสำรวจสนาม 1 ถึง 2 วินาที | **2.3** วินาที (2 ครั้ง) | 1.4 |
-| กด Race: Desert | ไม่ได้วัด | **3.0** วินาที | 1.4 |
-| เมนูตอนกลับจากแข่ง | 12.4 วินาที | **1.2, 1.3, 1.5** วินาที | 0.6 |
-| เมนูตอนเปิดเกม | 12.4 วินาที | **2.2** วินาที (มี 15 ภาพที่แตกไม่ทัน) | 0.6 |
+| Race on Amazon | About 12 s, plus 1 to 2 s of camera flight | 2.3 s, twice | 1.4 s |
+| Race on Desert | Not measured | 3.0 s | 1.4 s |
+| Menu after a race | 12.4 s | 1.2, 1.3 and 1.5 s | 0.6 s |
+| Menu at the start | 12.4 s | 2.2 s, 15 pictures were not ready in time | 0.6 s |
 
-ค่าของ build 2 มาจาก log ครั้งที่สอง ([sc76_2026-12-20_build2.log](../analysis/vita_logs/sc76_2026-12-20_build2.log)) ไม่รวมช่วงสำรวจสนามที่ซ่อนไว้ (คำนวณได้ 0.1 ถึง 0.2 วินาที) แบบจำลองใน [ความเร็ว](3-testing.md#ความเร็วและวิธีตรวจ) คิดการโหลดแบบอ่านล่วงหน้าต่ำไปราว 2 เท่า เพราะถือว่าข้อมูลอยู่ในแคชแล้ว ประเมินครั้งหน้าให้คูณ 2
+The times for build 2 come from the second log and do not include the hidden camera flight, calculated at 0.1 to 0.2 seconds. The model from [Tests and speed](3-testing.md#speed) came out too low by a factor of about 2 here, because it assumes that all data is in the cache.
 
-เวลาเมนูเพิ่มทีละรอบ (1.2, 1.3, 1.5) ตรวจบน emulator แล้วไม่ใช่อาการสะสม: จำนวนก้อนหน่วยความจำของเกมเท่าเดิมหลังกด restart 8 รอบ และงานของ CPU ตอนโหลดเมนูเท่าเดิมหลังขับยาว (2,567 กับ 2,566 ms) ยังไม่รู้ว่าต่างกันเพราะอะไร ถ้า log ครั้งหน้าเพิ่มต่อไปเรื่อยๆ ให้ดูใหม่
+The menu took slightly longer after each race. The cause is not known. It is not a build-up of work: the number of memory blocks stays the same after eight restarts, and the CPU work for loading the menu is the same after long drives (2,567 and 2,566 ms). Look at it again if later logs show a further rise.
 
-ของเดิมช้าที่ CPU ไม่ใช่ที่การ์ด: จาก 12 วินาที อ่านไฟล์จาก SD แค่ราว 2 วินาที ที่เหลือคือแตกภาพ JPEG (62% ของเวลา CPU ในเมนู 35% ตอนเข้าแข่ง) กับสร้างสนามและรถ สิ่งที่ทำใน build 2:
+## Why loading was slow
 
-1. แตกภาพด้วย libjpeg-turbo แทน `d5use.dll` ของปี 2000 ได้พิกเซลตรงกันทุกไบต์ทั้ง 300 ภาพที่ใช้ในเมนูและ Amazon และแตกล่วงหน้าบนคอร์ 1 ถึง 3 ภาพของเมนูเก็บไว้ตลอด ภาพของสนามเริ่มแตกตั้งแต่ผู้เล่นเลือกสนาม
-2. อ่านโฟลเดอร์ `data` ทั้งหมด (1,151 ไฟล์ 21 MB) เข้าหน่วยความจำระหว่างหน้าเปิดเกมและเมนู หยุดอ่านระหว่างแข่ง ไฟล์ที่เกมขอก่อนถึงคิวจะถูกอ่านให้ทันที
-3. เขียนฟังก์ชันหนักตอนโหลดใหม่ 13 ตัว เทียบหน่วยความจำของเกมหลังโหลดกับโค้ดที่แปลงแล้ว ตรงกันทุกบล็อกใน 4 สนามและเมนู (ต่างแค่ช่องว่างท้ายข้อความและค่าชั่วคราว)
-4. ช่วงสำรวจสนามไม่แสดงบนจอ (ดู [ผลเทส](3-testing.md)) และไม่วาดหน้าจอโหลดซ้ำตอนเกมเก็บภาพออกทีละชิ้น
+The CPU was the bottleneck. Reading from the memory card took about 2 of the 12 seconds. The rest was decoding JPEG files (62% of the CPU time for the menu, 35% for a race) and setting up the track and the cars.
 
-ใช้หน่วยความจำเพิ่มราว 59 MB (ไฟล์ 22 MB จากส่วน phycont ที่ไม่มีใครใช้ ภาพ 37 MB) ถ้าเครื่องมีไม่พอ พอร์ตจะกลับไปอ่านแบบเดิมเอง ค่าสำหรับเทสใน `sc76.cfg`: `preload=0` ไม่อ่านล่วงหน้า, `picture_helpers=0` ไม่แตกภาพล่วงหน้า, `preload_delay=<ms>` จำลองการ์ดช้า
+Build 2 changes four things:
 
-log มีบรรทัด `loading: menu in ... ms` และ `loading: race in ... ms` ทุกครั้งที่โหลด กับ `preload: ... in memory after ... ms`
+1. JPEG files are decoded with libjpeg-turbo instead of the game's `d5use.dll`. All 300 pictures of the menu and Amazon come out identical. Cores 1 to 3 decode them ahead of time. Menu pictures stay in memory, and the pictures of a track are decoded as soon as the player chooses it.
+2. The whole `data` folder (1,151 files, 21 MB) is read into memory while the game starts and while the player is in the menu. Reading stops during a race. A file the game needs earlier is read at once.
+3. Thirteen functions used for loading were rewritten. The game's memory after loading matches the translated code for the menu and four tracks, apart from unused bytes after texts and temporary values.
+4. The camera flight is not shown, and the loading screen is not redrawn for every picture the game removes from it.
 
-build 2 อยู่ทั้งบนเครื่องจริงและใน `emu/` ของผู้ใช้ (20 ธ.ค. 2026) สำเนาของตัวที่อยู่บนเครื่องเก็บไว้ที่ `releases/build2/` ไว้ถอยกลับเวลาทำ build ใหม่ ส่วน build 1 พร้อมเซฟและ log ก่อนลง build 2 อยู่ที่ `../vita/backup/superchix76_2026-12-20_before_build2/` ลงทับกันได้โดยเซฟไม่หาย เพราะเซฟอยู่ใน `ux0:/data/SuperChix76/`
+This uses about 59 MB more memory: 22 MB for files, from the phycont area that nothing else uses, and 37 MB for pictures. If there is not enough, the port reads files the old way.
 
-ส่งด้วยสคริปต์ [to_vita.sh](../scripts/to_vita.sh) ตอนที่ผู้ใช้เปิด FTP ใน VitaShell:
+Settings in `sc76.cfg` for tests: `preload=0` turns reading ahead off, `picture_helpers=0` turns decoding ahead off, and `preload_delay=<ms>` simulates a slow card. The log has the lines `loading: menu in ... ms`, `loading: race in ... ms` and `preload: ... in memory after ... ms`.
+
+## Builds and saves
+
+Build 2 is on the Vita and in `emu/`. A copy is in `releases/build2/`. Build 1, with the saves and the log from before the update, is in `../vita/backup/superchix76_2026-12-20_before_build2/`. Either can be installed over the other. Saves are in `ux0:/data/SuperChix76/` and are not touched.
+
+## Sending files
+
+Open the FTP server in VitaShell, then run [to_vita.sh](../scripts/to_vita.sh) from the repository's main folder. Add the address at the end if it has changed.
 
 ```zsh
-# ใน   ใส่เลข IP ต่อท้ายได้ถ้าเปลี่ยน
-scripts/to_vita.sh vpk      # ตัวติดตั้ง ไปที่ ux0:/downloads/SuperChix76.vpk (ราว 5 วินาที) ผู้ใช้ต้องกดติดตั้งเองใน VitaShell
-scripts/to_vita.sh data     # ไฟล์เกมและอิมเมจแผ่น 214 MB ไปที่ ux0:/data/SuperChix76/ (ราว 3 นาที) ไม่ทับของเดิมเพราะมีเซฟอยู่
-scripts/to_vita.sh check    # อ่านกลับมาเทียบทุกไฟล์ (ราว 3 นาที)
+scripts/to_vita.sh vpk      # the installer, to ux0:/downloads/SuperChix76.vpk. Install it by hand in VitaShell
+scripts/to_vita.sh data     # game files and disc image, 214 MB, about 3 minutes. Refuses if the folder exists, because of the saves
+scripts/to_vita.sh check    # reads everything back and compares it, about 3 minutes
 ```
 
-- log ของเกมอยู่ที่ `ux0:/data/SuperChix76/sc76.log` เขียนทับทุกครั้งที่เปิด ถ้าเด้งจะมีไฟล์ `ux0:/data/psp2core-*-eboot.bin.psp2dmp` ด้วย
-- ถ้าจะวัดอีก ให้สร้าง `sc76.cfg` ที่มีบรรทัด `timing_log=on` log จะมีบรรทัด `perf:` ทุก 5 วินาที (ตอนนี้เอาออกแล้ว log ปกติยังบอกเฟรมเรตทุก 10 วินาที)
-- โปรไฟล์ความเร็วของ PSVshell อยู่ที่ `ur0:/data/PSVshell/profiles/<รหัสเกม>` ไฟล์ละ 28 ไบต์ ของ NFS ตั้ง CPU ไว้ 500 MHz ของ SuperChix (`SCHIX0076`) ยังไม่มี พอร์ตตั้งเองที่ 444 MHz
+## Logs and settings
 
-ค่าใน `sc76.cfg` ที่ผู้เล่นอาจใช้: `music_volume` และ `effects_volume` (0 ถึง 100), `fit_4_3=pillarbox` (เมนูเป็น 4:3 มีขอบดำ แทนการยืดเต็มจอ)
+- The log is `ux0:/data/SuperChix76/sc76.log`. Every start overwrites it. A crash also leaves `ux0:/data/psp2core-*-eboot.bin.psp2dmp`.
+- `timing_log=on` in `sc76.cfg` adds a `perf:` line every five seconds.
+- PSVshell keeps its profiles in `ur0:/data/PSVshell/profiles/`, one file of 28 bytes per title. There is none for `SCHIX0076`. The port sets 444 MHz itself.
+- Settings a player may want: `music_volume` and `effects_volume` from 0 to 100, and `fit_4_3=pillarbox` for a 4:3 menu with black bars.

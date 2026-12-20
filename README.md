@@ -1,72 +1,89 @@
-# SuperChix '76 บน PS Vita
+# SuperChix '76 on PS Vita
 
-พอร์ตเกมแข่งรถบน Windows ปี 2000 (Fiendish Games / Small Rockets) ลง PS Vita แบบ native: แปลงโค้ด x86 ของเกมเป็น C++ ล่วงหน้า คอมไพล์เป็น ARM และเขียนตัววาดภาพใหม่ด้วย GXM ไม่มี emulator ตอนเล่น
+A native PS Vita port of SuperChix '76, a Windows racing game from 2000 by Fiendish Games and Small Rockets. The game's x86 code is translated to C++ ahead of time and compiled for ARM. A new renderer replaces the DirectX one. Nothing is emulated while you play.
 
-> **ใช้ส่วนตัวเท่านั้น** repo นี้ต้องเป็น private ใบอนุญาตของเกมห้ามแจกและห้ามทำงานดัดแปลง ตัวติดตั้งในหน้า Releases มีโค้ดที่แปลงจากเกมและภาพของเกมอยู่ ดู [docs/1-game.md](docs/1-game.md)
+This repository is private and has to stay private. The game's licence forbids redistribution and derivative works, and the installer under Releases contains translated game code and game artwork. See [docs/1-game.md](docs/1-game.md).
 
-## สถานะ
+## Status
 
-เล่นได้บนเครื่องจริงแล้ว (20 ธ.ค. 2026) ไม่มีงานค้าง
+Finished and played on a real Vita on 20 Dec 2026.
 
-| เรื่อง | ผลบนเครื่องจริง |
+| Measured on the Vita | Result |
 |---|---|
-| เฟรมเรตตอนแข่ง | Amazon เฉลี่ย 47, Amazon กลับทาง 42, Desert 45 fps (เกมจำกัดไว้ที่ 50) |
-| โหลดเข้าแข่ง | 2.3 ถึง 3.0 วินาที (เดิมราว 12) |
-| กลับเมนู | 1.2 ถึง 1.5 วินาที (เดิม 12.4) |
-| ยังไม่ได้วัด | สนาม England, Frisco และ Cop Chase |
+| Frame rate, Amazon | 47 fps on average |
+| Frame rate, Amazon backward | 42 fps on average |
+| Frame rate, Desert | 45 fps on average |
+| Loading a race | 2.3 to 3.0 seconds, was about 12 |
+| Returning to the menu | 1.2 to 1.5 seconds, was 12.4 |
 
-## ติดตั้งบน Vita
+The game itself caps races at 50 fps. England, Frisco and Cop Chase have not been measured on the Vita yet.
 
-ต้องมี HENkaku/Enso กับ VitaShell และไฟล์เกมจากแผ่น CD ของตัวเอง ใน repo และในตัวติดตั้งไม่มีไฟล์เกมหรืออิมเมจแผ่น
+## Install
 
-1. ติดตั้ง `SuperChix76.vpk` จากหน้า Releases ด้วย VitaShell
-2. วางไฟล์เกมที่ติดตั้งแล้วจากชุด CD กับอิมเมจแผ่น (`.cue` และ `.bin`) ไว้ที่ `ux0:/data/SuperChix76/` ถ้าไฟล์ขาด เกมจะบอกชื่อไฟล์บนจอ
-3. มี [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker) จะดีกว่า เพราะพอร์ตใช้คอร์ที่ 4 ได้
+You need a Vita with HENkaku or Enso, VitaShell, and the game files from your own CD. Neither this repository nor the installer contains the game files or the disc image.
 
-ถ้ามีไฟล์ครบในเครื่อง Mac แล้ว `scripts/to_vita.sh` ส่งให้ผ่าน FTP ของ VitaShell ได้
+1. Install `SuperChix76.vpk` from the Releases page with VitaShell.
+2. Copy the installed files of the CD edition and the disc image (`.cue` and `.bin`) to `ux0:/data/SuperChix76/`. If a file is missing, the game shows its name on the screen.
+3. Optional: install [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker). The port then uses the fourth CPU core as well.
 
-## คอมไพล์เอง
+`scripts/to_vita.sh` sends the files from a Mac over VitaShell's FTP server.
 
-ต้องมี [VitaSDK](https://vitasdk.org) ที่ `tools/vitasdk/`, Python venv ที่ `tools/venv/` (`pip install -r port/recompiler/requirements.txt capstone unicorn numpy Pillow`) และไฟล์เกมจากชุด CD ที่ `original/game/_dir0/`
+## Controls
+
+| Vita | Menu | Race |
+|---|---|---|
+| D-pad, left stick | Move between buttons | Steer |
+| Cross, R | Select (Cross) | Accelerate |
+| Square, L | | Brake, reverse |
+| Circle | Back | Handbrake |
+| Triangle | | Change camera |
+| Start | Next, start the race | Pause |
+| Select | | Horn |
+
+On the Options page, up and down choose an item and left and right change it. Menu buttons can also be touched. The keyboard layout for playing on a Mac is printed by `play-vita.command`.
+
+## Build
+
+You need [VitaSDK](https://vitasdk.org) in `tools/vitasdk/`, a Python environment in `tools/venv/` (`pip install -r port/recompiler/requirements.txt unicorn numpy Pillow`), and the CD edition's files in `original/game/_dir0/`.
 
 ```zsh
 cd port
 for m in d5use d5usex disw8r sc76; do
   ../tools/venv/bin/python generate_sc76.py --module $m --game ../original/game/_dir0 --out generated/$m
 done
-../tools/venv/bin/python build.py --release -j 8     # ได้ build/sc76.vpk (ราว 3 นาที)
+../tools/venv/bin/python build.py --release -j 8
 ```
 
-ถ้าไม่มีโฟลเดอร์ `livearea/` (ทำจากภาพในเกมด้วย `scripts/livearea.py`) ตัวติดตั้งจะใช้ไอคอนกลางๆ ใน `port/assets/`
+This takes about three minutes and writes `build/sc76.vpk`. Without a `livearea/` folder, which `scripts/livearea.py` makes from the game's own pictures, the installer gets the plain icons in `port/assets/`.
 
-## โฟลเดอร์
+## Folders
 
-| โฟลเดอร์ | ของข้างใน | ใน git |
+| Folder | Contents | In git |
 |---|---|---|
-| `port/` | ตัวพอร์ต: `src/` โค้ด, `include/`, `recompiler/` ตัวแปลงโค้ด, `shaders/`, `tests/` สคริปต์เทส | ใช่ |
-| `port/generated/` `port/build/` `port/tmp/` | โค้ดที่แปลงแล้ว, ไฟล์ที่คอมไพล์, ผลเทส | ไม่ |
-| `docs/` | เอกสาร | ใช่ |
-| `scripts/` | เครื่องมือวิเคราะห์ วัดความเร็ว และติดตั้ง | ใช่ |
-| `analysis/` | แผนที่โค้ด และ log จากเครื่องจริง | บางส่วน |
-| `analysis/decomp/` | โค้ดเกมที่ถอดเป็น C | ไม่ |
-| `original/` | ของจากผู้ใช้: `archives/` ไฟล์ zip, `image/` อิมเมจ CD, `disc/` ไฟล์ในแผ่น, `game/` ไฟล์เกมที่แตกแล้ว, `rip/` ฉบับขายออนไลน์ | ไม่ |
-| `livearea/` | ไอคอนและภาพ LiveArea ที่ทำจากภาพในเกม | ไม่ |
-| `releases/` | ตัวที่คอมไพล์แล้ว `build2/` คือตัวที่อยู่บนเครื่องจริงตอนนี้ | ไม่ |
-| `emu/` | Vita3K **ของผู้ใช้** อย่าเทสในนี้ ใช้ `scripts/testemu.sh` สร้าง `emu2/` กับ `emu3/` | ไม่ |
-| `wine/` | Wine สำหรับรันเกมต้นฉบับ เปิดด้วย `play-cd.command` | แค่สคริปต์ |
-| `tools/` | VitaSDK, Python venv, ตัวถอดโค้ด | แค่สคริปต์ |
-| `test-app/` | แอปทดสอบ VitaSDK | ใช่ |
+| `port/` | The port: `src/`, `include/`, `recompiler/`, `shaders/`, `tests/` | Yes |
+| `port/generated/`, `port/build/`, `port/tmp/` | Translated code, compiled files, test results | No |
+| `docs/` | Documents | Yes |
+| `scripts/` | Tools for analysis, measuring and installing | Yes |
+| `analysis/` | Code map and logs from the Vita | Partly |
+| `analysis/decomp/` | Game code decompiled to C | No |
+| `original/` | `archives/` zip files, `image/` CD image, `disc/` files on the CD, `game/` installed game, `rip/` online edition | No |
+| `livearea/` | Icon and LiveArea pictures made from game artwork | No |
+| `releases/` | Finished builds. `build2/` is the one on the Vita | No |
+| `emu/` | Vita3K for playing on the Mac. Tests run in copies made by `scripts/testemu.sh` | No |
+| `wine/` | Wine for running the original game, started with `play-cd.command` | Scripts only |
+| `tools/` | VitaSDK, Python environment, decompiler scripts | Scripts only |
+| `test-app/` | Small program that checks VitaSDK | Yes |
 
-เล่นบน Mac: ดับเบิลคลิก `play-vita.command`
+To play on the Mac, double-click `play-vita.command`.
 
-## เอกสาร
+## Documents
 
-1. [ตัวเกมและผลวิเคราะห์](docs/1-game.md) รวมเรื่องใบอนุญาต
-2. [วิธีที่ใช้พอร์ต](docs/2-port.md) และหน้าที่ของแต่ละไฟล์
-3. [การเทสและความเร็ว](docs/3-testing.md)
-4. [บนเครื่อง Vita จริง](docs/4-on-the-vita.md) รวมเวลาโหลด
-5. [คำสั่ง เครื่องมือ และเรื่องที่ควรรู้](docs/5-commands.md)
+1. [The game, its files and its licence](docs/1-game.md)
+2. [How the port works](docs/2-port.md)
+3. [Tests and speed](docs/3-testing.md)
+4. [Results on the Vita](docs/4-on-the-vita.md)
+5. [Commands, tools and notes](docs/5-commands.md)
 
-## เครดิต
+## Credits
 
-ตัวแปลงโค้ดและรันไทม์มาจาก [UG1VITA](https://github.com/NDRWhun/UG1VITA) ของ NDRWhun (MIT, [ใบอนุญาต](port/LICENSE.ug1vita)) ตัวถอด JPEG คือ [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) 2.1.5.1 ([ใบอนุญาต](port/src/third_party/jpeg/LICENSE.md)) สร้างด้วย [VitaSDK](https://vitasdk.org) และเทสด้วย [Vita3K](https://vita3k.org)
+The recompiler and the runtime come from [UG1VITA](https://github.com/NDRWhun/UG1VITA) by NDRWhun (MIT, [licence](port/LICENSE.ug1vita)). JPEG files are decoded with [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) 2.1.5.1 ([licence](port/src/third_party/jpeg/LICENSE.md)). Built with [VitaSDK](https://vitasdk.org) and tested with [Vita3K](https://vita3k.org).

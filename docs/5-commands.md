@@ -1,53 +1,60 @@
-# คำสั่ง เครื่องมือ และเรื่องที่ควรรู้
+# Commands, tools and notes
 
-## คำสั่งที่ใช้บ่อย
+## Commands
 
-รันจากโฟลเดอร์ที่ระบุในแต่ละชุด
+From the main folder:
 
 ```zsh
-# --- ในโฟลเดอร์หลักของ repo ---
-./play-vita.command                        # เล่นพอร์ตบน Vita3K (emulator ของผู้ใช้)
-scripts/handover.sh                        # ติดตั้ง build ล่าสุดลง emu/ และคืนค่าเป็นครั้งแรก เติม "port/build/eboot.bin keep" ถ้าจะเก็บเซฟ
-wine/play-cd.command                       # เล่นชุด CD ต้นฉบับบน Mac (ใส่อิมเมจแผ่นให้ แล้วถอดตอนปิดเกม)
-
-# --- ใน port/ ---
-../tools/venv/bin/python build.py --release -j 8     # คอมไพล์เฉพาะไฟล์ที่เปลี่ยน (ราว 10 วินาที ทั้งหมดราว 3 นาที) ได้ build/sc76.vpk
-tests/regen.sh                               # แปลงโค้ดเกมใหม่แล้วคอมไพล์ ผลอยู่ใน tmp/build.out (ใช้หลังแก้ generate_sc76.py)
-../scripts/testemu.sh                      # สร้าง emulator สำหรับเทส (emu2 และ emu3) จาก emu/ ต้องทำก่อนใช้สคริปต์เทสข้างล่าง
-./play.sh <ชื่อ> 100 < tests/input/rec0s.txt         # รันสคริปต์เทสใน emu2 ภาพอยู่ใน tmp/shots/ log อยู่ใน tmp/<ชื่อ>.log
-tests/ab.sh tests/input/rec0s.txt <ชื่อ>              # เทียบโค้ดที่แปลงกับโค้ด NEON ทุกเฟรม ไม่พิมพ์ความต่าง = ตรงกัน
-tests/tracks.sh <ชื่อ> 0 2 4 7                # เทียบแบบเดียวกันใน 4 สนาม พร้อมวัดเวลาของเฟรมหนัก (ราว 6 นาที)
-../tools/venv/bin/python -I ../scripts/replay.py tmp/<ชื่อ>.snap build/sc76.elf --top 40   # เวลาต่อฟังก์ชันของหนึ่งเฟรม (--translated, --alignment)
-tests/easy.sh on                             # ข้อมูลเทสใน emu2: คู่แข่งช้า แข่งรอบเดียว ปลดล็อกครบ (off = คืนค่าเกมจริง)
-tests/allsnaps.sh                            # เก็บ snapshot ก่อนโหลดเมนูและ 4 สนาม ด้วย build ล่าสุด (ราว 1 นาที ต้องทำใหม่ทุกครั้งที่คอมไพล์)
-tests/lall.sh menu load0 load2 load4 load7   # เล่นการโหลดซ้ำจาก snapshot: เวลา และเทียบหน่วยความจำของเกมกับโค้ดที่แปลง (ราว 1 นาทีต่อชื่อ)
-
-# --- ในโฟลเดอร์หลักของ repo ---
-tools/venv/bin/python -I scripts/fn.py analysis/decomp/hotchix2.c 00460470          # โค้ด C ของฟังก์ชัน
-tools/venv/bin/python scripts/loadtime.py port/tmp/load0.snap port/build/sc76.elf --data emu2/portable/fs/ux0/data/SuperChix76 --top 60   # เวลาต่อฟังก์ชันของการโหลดทั้งสนาม (--tree 4102c0, --alignment, เมนูใช้ --until 5)
-tools/venv/bin/python scripts/x86dis.py original/game/_dir0/HotChix2.exe 0x460470 0x460960   # โค้ดเครื่องของฟังก์ชัน
-python3 -I scripts/pe.py original/game/_dir0/HotChix2.exe                   # ดู import/export ของ exe
-python3 -I scripts/codemap.py original/game/_dir0/HotChix2.exe analysis/hotchix2_functions.json   # แผนที่โค้ด
+./play-vita.command            # play the port in Vita3K
+scripts/handover.sh            # install the latest build in emu/ and reset it. Add "port/build/eboot.bin keep" to keep the saves
+wine/play-cd.command           # play the original CD edition in Wine
 ```
 
-## เครื่องมือที่ใช้
+From `port/`:
 
-| เครื่องมือ | รุ่น | อยู่ที่ |
+```zsh
+../tools/venv/bin/python build.py --release -j 8    # compile what has changed, about 10 seconds, or 3 minutes for everything
+tests/regen.sh                                      # translate the game again and compile. Output in tmp/build.out
+../scripts/testemu.sh                               # make the test emulators emu2 and emu3. Needed for everything below
+./play.sh <name> 100 < tests/input/rec0s.txt        # run a test script. Pictures in tmp/shots/, log in tmp/<name>.log
+tests/ab.sh tests/input/rec0s.txt <name>            # compare translated and NEON code frame by frame. Prints only differences
+tests/tracks.sh <name> 0 2 4 7                      # the same on four tracks, with the time of a heavy frame. About 6 minutes
+tests/easy.sh on                                    # test data for emu2: slow rivals, one lap, all unlocked. "off" restores the game's own
+tests/allsnaps.sh                                   # snapshots before loading the menu and four tracks. Repeat after each compile
+tests/lall.sh menu load0 load2 load4 load7          # replay the loading from the snapshots: time and memory comparison
+../tools/venv/bin/python -I ../scripts/replay.py tmp/<name>.snap build/sc76.elf --top 40    # time per function of one frame
+```
+
+From the main folder, for analysis:
+
+```zsh
+tools/venv/bin/python -I scripts/fn.py analysis/decomp/hotchix2.c 00460470                  # C code of a function
+tools/venv/bin/python scripts/x86dis.py original/game/_dir0/HotChix2.exe 0x460470 0x460960  # machine code of a function
+python3 -I scripts/pe.py original/game/_dir0/HotChix2.exe                                   # imports and exports
+python3 -I scripts/codemap.py original/game/_dir0/HotChix2.exe analysis/hotchix2_functions.json
+tools/venv/bin/python scripts/loadtime.py port/tmp/load0.snap port/build/sc76.elf \
+  --data emu2/portable/fs/ux0/data/SuperChix76 --top 60                                     # time per function while loading a track
+```
+
+`replay.py` also takes `--translated` and `--alignment`. `loadtime.py` takes `--alignment`, `--tree 4102c0`, and `--until 5` for the menu.
+
+## Tools
+
+| Tool | Version | Location |
 |---|---|---|
-| [Vita3K](https://github.com/Vita3K/Vita3K) | 0.2.1 build 4696 (arm64) | `emu/` ข้อมูลอยู่ใน `portable/` ไม่เขียนลง `~/Library/Application Support` ไม่ได้ลงเฟิร์มแวร์ (พอร์ตนี้ไม่ต้องใช้) |
-| [VitaSDK](https://github.com/vitasdk/autobuilds) | snapshot 2026-12-16, GCC 15.2.0 | `tools/vitasdk/` |
-| [Wine](https://github.com/Gcenx/macOS_Wine_builds) | 11.23 devel (ผ่าน Rosetta) | `wine/` รันผ่าน `run.sh` ซึ่งใช้ sandbox ตาม `game.sb` |
-| capstone, unicorn, numpy, Pillow (Python) | จาก pip | `tools/venv/` |
-| [Ghidra](https://github.com/NationalSecurityAgency/ghidra) และ JDK | 12.2 และ 25 | **ลบแล้วเพื่อคืนพื้นที่** ผลที่ถอดแล้วอยู่ใน `analysis/decomp/` ถ้าต้องใช้อีกให้รัน `tools/dl/get.sh` แล้ว `tools/decompile.sh` |
-| REA (MCP) และ rizin | 7.2.0 และ 0.9.1 (Homebrew มีอยู่แล้ว) | วิเคราะห์โค้ด |
-| [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 2.1.5.1 (BSD/IJG) | `port/src/third_party/jpeg/` เฉพาะตัวถอดภาพ ไฟล์ต้นทาง `tools/dl/jpeg/` SHA-256 `61846251941e5791005fb7face196eec24541fce04f12570c308557529e92c75` |
-| ตัวแปลงโค้ดและ header ของ UG1VITA | 1.0.2 (MIT) | `port/recompiler/`, `include/` และ `src/lib/` ใน `port/` เพิ่มคำสั่ง MMX 5 ชนิด |
-| GitHub CLI (`gh`), `curl`, Python 3, sqlite3 | ของเครื่อง Mac | |
+| [Vita3K](https://github.com/Vita3K/Vita3K) | 0.2.1 build 4696 (arm64) | `emu/`, with its data in `portable/`. No firmware installed, the port does not need it |
+| [VitaSDK](https://github.com/vitasdk/autobuilds) | Snapshot 2026-12-16, GCC 15.2.0 | `tools/vitasdk/` |
+| [Wine](https://github.com/Gcenx/macOS_Wine_builds) | 11.23 devel, through Rosetta | `wine/`. `run.sh` starts it in a sandbox (`game.sb`) without network |
+| capstone, unicorn, numpy, Pillow | From pip | `tools/venv/` |
+| [Ghidra](https://github.com/NationalSecurityAgency/ghidra) and a JDK | 12.2 and 25 | Deleted to save space. To decompile again, run `tools/dl/get.sh`, then `tools/decompile.sh` |
+| REA and rizin | 7.2.0 and 0.9.1 | Installed on the Mac |
+| [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 2.1.5.1 (BSD and IJG) | `port/src/third_party/jpeg/`, decoder only. Archive SHA-256 `61846251941e5791005fb7face196eec24541fce04f12570c308557529e92c75` |
+| UG1VITA recompiler and runtime | 1.0.2 (MIT) | `port/recompiler/`, `port/include/`, `port/src/lib/`. Five MMX instructions were added |
 
-## เรื่องที่ควรรู้
+## Notes
 
-- `HotChix2.exe` เรียกฟังก์ชันวาดภาพตามชื่อที่ `did3d.dll` ส่งออก ค่า `Driver=d3d` ใน `hcgs.ini` น่าจะเป็นตัวเลือกว่าใช้ DLL ไหน ยังไม่ได้ยืนยัน
-- Wine 11.23 บน Rosetta ทำให้เกมเด้งตอนเปิดเป็นบางครั้ง เปิด `WINEDEBUG=+seh,+loaddll` ไว้แล้วนิ่งขึ้น (`play-cd.command` ตั้งให้แล้ว) ถ้ายังเด้งให้เปิดใหม่ ห้ามใช้ `+snoop` หรือ `+relay` เพราะเด้งหรือช้ามาก
-- `wine/prefix/drive_c/SuperChix-CD` ปิดเพลงไว้ (`MusicStatus=0`) เพราะอิมเมจที่ใส่มีแต่แทร็กข้อมูล และใช้ `d5use.dll` รุ่น พ.ย. 2000 (`D5use.dll.file29`) ที่ build ใกล้กับตัวเกม
-- ในชุดติดตั้ง SuperChix มี DLL ชื่อซ้ำต่างแค่ตัวพิมพ์ สคริปต์ `iscab6.py` จึงเติม `.fileNN` ท้ายชื่อไฟล์ที่ซ้ำ
-- ซอร์สใน git คือตัวเดียวกับ build 2 ที่อยู่บนเครื่อง (พิสูจน์ 20 ธ.ค. 2026 ด้วยการ clone ใหม่แล้วคอมไพล์) แต่ถ้าคอมไพล์จากศูนย์ hash จะไม่ตรงกับ build 2 เพราะตอนนั้นมี 36 ไฟล์ที่คอมไพล์ไว้ก่อนเพิ่ม flag 2 ตัว และ `d5use` กับ `d5usex` แปลงไว้ก่อนปรับตัวแปลงโค้ด ผลการเล่นเหมือนกัน (เทียบภาพแข่ง 1,248 เฟรม) ตอนนี้ `build.py` คอมไพล์ใหม่เองเมื่อ flag เปลี่ยนแล้ว
+- `HotChix2.exe` finds drawing functions by the names that `did3d.dll` exports. `Driver=d3d` in `hcgs.ini` probably selects the library. This is not confirmed.
+- Wine 11.23 under Rosetta sometimes crashes when the game starts. `WINEDEBUG=+seh,+loaddll` makes it more stable, and `play-cd.command` sets it. If it still crashes, start it again. Do not use `+snoop` or `+relay`.
+- `wine/prefix/drive_c/SuperChix-CD` has music turned off (`MusicStatus=0`), because only the data track is mounted there. It uses the `d5use.dll` from November 2000 (`D5use.dll.file29`), which is closest to the game's build.
+- The installer contains libraries whose names differ only in upper and lower case. `iscab6.py` adds `.fileNN` to the duplicates.
+- The source in git is the source of build 2. This was confirmed on 20 Dec 2026 with a fresh clone. A build from scratch has a different hash for two reasons: 36 files of build 2 were compiled before two compiler flags were added, and `d5use` and `d5usex` were translated before the last change to the recompiler. Both play the same, compared over 1,248 race frames. `build.py` now compiles a file again when its flags change.

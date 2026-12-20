@@ -1,53 +1,55 @@
-# การเทสและความเร็ว
+# Tests and speed
 
-## ผลเทส
+## Test results
 
-พอร์ตนี้ใช้ชุด CD ตัวเต็ม จึงมีครบทุกสนาม ทุกรถ และเพลงในแผ่น ไม่ใช่เดโม ปุ่มบังคับอยู่ใน [play-vita.command](../play-vita.command)
+The port uses the full CD edition, with every track, every car and the CD music.
 
-ผลเทสบน Vita3K (20 ธ.ค. 2026 ขับด้วยสคริปต์ ไม่ใช่คนเล่น) "build 1" คือตัวแรกที่ลงเครื่องจริง "build 2" คือตัวที่โหลดเร็วขึ้น ซึ่งอยู่บนเครื่องจริงตอนนี้:
+Tests ran in Vita3K on 20 Dec 2026, driven by scripts. Build 1 is the first one that was installed on the Vita. Build 2 loads faster and is the one installed now.
 
-| สิ่งที่เทส | ผล |
+| Test | Result |
 |---|---|
-| แชมเปียนชิปครบ 9 สนาม จนขึ้น "You are the Super Chix of '76!" | ผ่าน ใช้ข้อมูลเทสที่คู่แข่งช้าและแข่งรอบเดียว (ก่อน build 1) |
-| แชมเปียนชิปชุดที่ 3 ทั้งชุดด้วยปุ่มล้วน | ผ่านทั้ง build 1 และ 2 (ข้อมูลเทสเดียวกัน) |
-| แข่งเต็ม 2 รอบกับคู่แข่งจริง สนาม Frisco กลับทาง | ผ่าน (build 1) |
-| อีก 8 สนาม สนามละ 15 วินาทีถึง 1 นาที และเมนูหยุด | ผ่าน (build 1) |
-| Cop Chase เต็ม 2 รอบ แล้วเริ่มใหม่จากเมนู | ผ่าน (build 1) build 2 ลองแค่โหลดกับช่วงต้น |
-| Options ทุกข้อ, เซฟ, ทุกความละเอียด, แตะจอ, ไฟล์ขาด, ไม่มีแผ่น | ผ่าน (ก่อน build 1) build 2 ลองซ้ำเฉพาะ Options |
-| เข้าแข่งแล้วกลับเมนู 6 รอบติดกัน, รีบกดผ่านเมนูตอนการ์ดช้า (จำลอง 8 ms ต่อไฟล์) | ผ่าน (build 2) |
-| ภาพแข่งทุกเฟรมเทียบกับโค้ดที่แปลงมาตรงๆ 4 สนาม สนามละราว 1,200 ภาพ | เหมือนกันทุกไบต์ (build 2) |
-| ที่อยู่หน่วยความจำที่ Vita จริงไม่ยอมให้อ่าน (emulator มองไม่เห็น) | ไม่พบ ทั้งในโค้ดที่แปลงและโค้ด NEON (4 สนาม) build 2 ตรวจช่วงโหลดเมนูและ 4 สนามเพิ่ม |
-| กดปุ่มถึงภาพเปลี่ยน (ไม่รวมจอ) | ระหว่างแข่งเฉลี่ย 16 ถึง 26 ms มีบางเฟรมช้ากว่านั้นตามภาระของ Mac ดูได้จากบรรทัด `input to picture` ใน log |
+| All nine championship races up to "You are the Super Chix of '76!" | Passed before build 1, with slow rivals and one lap per race |
+| Third championship, buttons only | Passed with builds 1 and 2, same test data |
+| Two full laps against normal rivals, Frisco backward | Passed with build 1 |
+| The other eight races for 15 seconds to 1 minute each, and the pause menu | Passed with build 1 |
+| Cop Chase for two laps, then a restart from its menu | Passed with build 1. With build 2 only loading and the first part were run |
+| All options, saving, all resolutions, touch, missing files, no disc | Passed before build 1. With build 2 only the options were repeated |
+| Six times from menu to race and back, and a hurried player with a slow card (8 ms added per file) | Passed with build 2 |
+| Every frame of a race against the plain translated code, four tracks, about 1,200 frames each | Identical with build 2 |
+| Memory addresses that a real Vita refuses and an emulator accepts | None found in four tracks. Build 2 was also checked while loading the menu and four tracks |
+| Time from button press to a new frame, without the display | 16 to 26 ms on average in a race. Some frames took longer when the Mac was busy. The log line is `input to picture` |
 
-ยังไม่ได้ทำ:
+Still open: England, Frisco and Cop Chase on the real Vita.
 
-- สนาม England, Frisco และ Cop Chase บนเครื่องจริง (วัดแล้ว Amazon กับ Desert)
+## Things that look odd but are intended
 
-เรื่องที่อาจสงสัยตอนเล่น:
+- "Visit website" in the menu does nothing.
+- The original shows about 60 frames of a camera flying along the track before the start lights. Build 2 runs this without showing it, which takes 0.1 to 0.2 seconds. The game uses the flight to upload textures and to calculate the light on every object, so removing it would move that work into the race. The 860 race frames that follow are the same either way. `track_survey=1` in `sc76.cfg` shows it again. In the code, state 0xd entered from 0xb calls `0x417a30`, then `0x496090`, which draws with flag 7. The value 4 in that flag shows the frame.
+- The odd numbers that used to flash up before a race (LAP 5, PLACE 4) came from that flight and are gone in build 2.
+- The player's picture flickers on the Overall Standings page. The original does the same.
+- There is no mouse pointer. The D-pad moves from button to button.
 
-- ปุ่ม "Visit website" ในเมนูไม่ทำอะไร ตั้งใจไว้แบบนั้น
-- ช่วงกล้องวิ่งดูสนามราว 60 ภาพก่อนไฟปล่อยตัวเป็นของเกมเดิม ใน build 2 **ไม่แสดงแล้ว** แต่ยังคำนวณอยู่เบื้องหลังราว 0.1 ถึง 0.2 วินาที เพราะเกมใช้ช่วงนี้เตรียมของ 2 อย่าง: ภาพพื้นผิว และสีของแสงบนวัตถุทุกชิ้นตลอดสนาม ถ้าตัดทิ้งเลย งานนี้จะไปโผล่ตอนแข่ง เทียบแล้วการแข่งหลังจากนั้นเหมือนกับตอนที่แสดงครบทุกภาพ (860 ภาพ) อยากเห็นของเดิมให้ใส่ `track_survey=1` ใน `sc76.cfg` รายละเอียดโค้ด: สถานะ 0xd ที่มาจาก 0xb เรียก `0x417a30` แล้ว `0x496090` เดินตามจุดบนถนน วาดด้วย flag 7 ซึ่ง 4 คือให้ขึ้นจอ
-- ตัวเลขหลอก (LAP 5, PLACE 4) ที่เคยแวบขึ้นตอนเข้าแข่ง มาจากช่วงสำรวจสนามนี้เอง build 2 จึงไม่มีแล้ว
-- รูปของผู้เล่นกะพริบในหน้า Overall Standings เป็นของเกมเดิม
-- ไม่มีลูกศรเมาส์ตามที่ผู้ใช้ขอ D-pad เลื่อนไปทีละปุ่ม หรือแตะปุ่มที่จอ
+## Speed
 
-## ความเร็วและวิธีตรวจ
+CPU time for one heavy frame, with eight cars at the start, calculated at 444 MHz:
 
-เวลาของ CPU ต่อหนึ่งเฟรมที่หนัก (รถ 8 คันตอนออกตัว) คำนวณที่ 444 MHz:
-
-| สนาม | โค้ดที่แปลงมาตรงๆ | ตอนนี้ |
+| Track | Translated code | Now |
 |---|---|---|
 | Amazon | 42.6 ms | 20.7 ms |
 | Desert | 33.9 ms | 19.3 ms |
 | England | 33.0 ms | 15.5 ms |
 | Frisco | 46.6 ms | 17.8 ms |
 
-- ตัวเลขนี้ **ไม่ได้วัดจากเครื่องจริง** ได้จากการเล่นคำสั่งของเฟรมนั้นซ้ำใน Unicorn แล้วคิดเวลาตามแบบจำลอง Cortex-A9 อย่างง่าย ซึ่งถือว่าข้อมูลอยู่ในแคชแล้ว เครื่องจริงช้ากว่านี้ราว 1.3 เท่า (Amazon ช่วงหนักวัดได้ 27.9 ms [บนเครื่องจริง](4-on-the-vita.md)) เกมเองวาดภาพแข่งไม่เกิน 50 fps
-- ที่เร็วขึ้นมาจากการเขียนฟังก์ชันหนัก 24 ตัวของเกมใหม่ด้วย NEON รายชื่ออยู่ในตัวแปร `NATIVE` ของ `generate_sc76.py` (รวมกับอีก 13 ตัวของการโหลดเป็น 37)
-- ทุกตัวเทียบกับโค้ดที่แปลงแล้วตรงกันทุกจุดยอดและทุกสี ใน 4 สนาม สนามละ 1,200 ถึง 1,300 เฟรม ถ้าสงสัยว่าภาพเพี้ยนเพราะโค้ดใหม่ ให้ใส่ `translated=1` ใน `sc76.cfg` เกมจะกลับไปใช้โค้ดที่แปลง
-- วิธีเพิ่มอีกตัว: ใส่ที่อยู่ฟังก์ชันใน `NATIVE` เขียน `void sub_xxxxxx(App* app, CPU& cpu)` ใน namespace `sc76::native` รัน `tests/regen.sh` แล้วเทียบด้วย `tests/tracks.sh`
-- ระวัง: GCC แปลงคำสั่งเปรียบเทียบ float ของ NEON เป็นโค้ดทีละตัว ให้ใช้ `less` และ `notMore` ใน `neon.h`
-- Vita3K ไม่รู้จักคำสั่ง NEON `VSUBHN` ภาพจึงเพี้ยนบน emulator ทั้งที่เครื่องจริงทำได้ ถ้าภาพเพี้ยนเฉพาะบน emulator ให้ดู `Undefined instruction` ใน `emu2/portable/run.log` (ของ libjpeg-turbo เลี่ยงไว้แล้วใน `neon-compat.h`)
-- หลังแก้โค้ด NEON ให้ตรวจที่อยู่หน่วยความจำด้วย `replay.py --alignment` เพราะ Vita3K ไม่ฟ้อง แต่เครื่องจริงจะเด้ง (ครบ 4 สนามใช้ `tests/nativealign.sh 0 2 4 7` ส่วนโค้ดตอนโหลดใช้ `loadtime.py --alignment`) ส่วนโค้ดที่แปลงให้คอมไพล์ด้วย `build.py --release --check-alignment` แล้วรัน `tests/aligncheck.sh`
+These figures were not measured on a Vita. The instructions of one frame are replayed in Unicorn and timed with a simple Cortex-A9 model that assumes all data is in the cache. The real Vita is about 1.3 times slower: the heavy part of Amazon took 27.9 ms.
 
-ตัวที่ยังกินเวลามากที่สุด ถ้าจะทำต่อ: การส่งภาพของ `did3d.cpp` (`closeDraw`), `0x458c90` และ `0x4590d0` (แปลงพิกัด), `0x4463b0` (ยาง), `0x443a50`, `0x42f3b0`, `0x441710`
+The gain comes from 24 functions rewritten with NEON. Another 13 are used for loading. All 37 are listed in `NATIVE` in `generate_sc76.py`. Each one gives the same vertices and colours as the translated code on four tracks, 1,200 to 1,300 frames each. With `translated=1` in `sc76.cfg` the game runs the translated versions, which helps to find out whether a graphics fault comes from the new code.
+
+To rewrite another function, add its address to `NATIVE`, write `void sub_xxxxxx(App* app, CPU& cpu)` in the namespace `sc76::native`, run `tests/regen.sh` and compare with `tests/tracks.sh`.
+
+The most expensive parts that are left: `closeDraw` in `did3d.cpp`, `0x458c90` and `0x4590d0` (coordinates), `0x4463b0` (tyres), `0x443a50`, `0x42f3b0` and `0x441710`.
+
+## Pitfalls with NEON
+
+- GCC turns NEON float comparisons into scalar code. Use `less` and `notMore` from `neon.h`.
+- Vita3K does not know the instruction `VSUBHN`, so pictures are garbled in the emulator although a Vita handles them. If graphics are wrong only in the emulator, look for `Undefined instruction` in `emu2/portable/run.log`. The bundled libjpeg-turbo avoids it in `neon-compat.h`.
+- Vita3K does not report unaligned addresses, but a Vita crashes on them. After changing NEON code run `tests/nativealign.sh 0 2 4 7`, and `loadtime.py --alignment` for the loading code. For translated code, compile with `build.py --release --check-alignment` and run `tests/aligncheck.sh`.
