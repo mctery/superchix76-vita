@@ -23,6 +23,13 @@
       "u": "https://github.com/mctery/superchix76-vita/releases/download/v0.1-build2/SuperChix76.vpk",
       "sz": 4304738,
       "rec": true
+    },
+    {
+      "t": "Game Files",
+      "n": "Game Files",
+      "u": "https://archive.org/download/super-chix-76-psvita-port_20261220/SuperChix76_PSVita-port.zip",
+      "sz": 221836739,
+      "xp": "ux0:data/SuperChix76"
     }
   ]
 }
