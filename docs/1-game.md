@@ -27,7 +27,7 @@ The installer on the CD holds 1,246 files. All of them are unpacked in `original
 
 ## Licence
 
-The licence is in `original/disc/manual/license.htm` and `original/game/_dir0/license.txt`. It says "REDISTRIBUTION NOT PERMITTED", forbids modification and derivative works, and forbids reverse engineering except where the law allows it. The port was made without permission from the rights holder. It is for personal use, and neither game files nor translated code are to be given to anyone.
+The licence is in `original/disc/manual/license.htm` and `original/game/_dir0/license.txt`. It says "REDISTRIBUTION NOT PERMITTED", forbids modification and derivative works, and forbids reverse engineering except where the law allows it. The port was made without permission from the rights holder. Game files are not to be given to anyone. The installer under Releases, which contains translated code, is public by the user's decision.
 
 The licence names Small Rockets in the United Kingdom, which announced its closure in July 2012. The games made at Fiendish Games, a department of Criterion, were only licensed to Small Rockets. This is stated by [Wikipedia](https://en.wikipedia.org/wiki/Small_Rockets) and by a [former developer](https://aidley.com/projects/hunt-for-the-red-baron-resurrected/). Electronic Arts bought Criterion Software in 2004, so the rights are probably there. No document confirms this for SuperChix '76, and nobody has been contacted.
 
@@ -35,14 +35,15 @@ A demo is in `original/disc/demos/sr-chix-demo-v01.exe`. Its licence allows free
 
 ## GitHub repository
 
-The repository must stay private and should have no other members, because the files under Releases contain translated game code and game artwork. Game files, the disc image, `port/generated/` and `analysis/decomp/` are not in git.
+The repository was private at first. The user made it public on purpose on 20 Dec 2026. The files under Releases contain translated game code and game artwork, so the rights holder could ask for them to be removed. Game files, the disc image, `port/generated/` and `analysis/decomp/` are not in git.
 
 ## PSVitaAlive store
 
-Listing the port in the store was considered on 20 Dec 2026 and rejected.
+The entry is in `psvitaalive/`: `apps/superchix-76.json` and the author profile `authors/mctery.json`. Both pass the checks of the generator and of the store's `validate_catalog.py`.
 
 - The [App JSON Generator](https://vegettosan.github.io/PSVitaAlive/tools/app-generator/index.html) makes a file for a pull request to the store's public catalogue. The entry needs a download link that works for everyone.
-- That would be redistribution, which the game's licence forbids. The store's rules also forbid third-party files and artwork without permission.
+- The game's licence forbids redistribution, and the store accepts only files and artwork the sender may share. There is no permission from the rights holder, so the store may refuse the entry or remove it later.
 - A private catalogue is not possible. The Vita app reads one fixed address on GitHub.
+- The download link works only while this repository is public.
 
-Permission from the rights holder would change this. The user asked about the store again on 20 Dec 2026 and chose not to pursue permission, so nothing was submitted.
+The idea was first rejected on 20 Dec 2026 because of the licence. The user decided the same day to submit the entry.

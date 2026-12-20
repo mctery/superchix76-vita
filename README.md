@@ -2,7 +2,7 @@
 
 A native PS Vita port of SuperChix '76, a Windows racing game from 2000 by Fiendish Games and Small Rockets. The game's x86 code is translated to C++ ahead of time and compiled for ARM. A new renderer replaces the DirectX one. Nothing is emulated while you play.
 
-This repository is private and has to stay private. The game's licence forbids redistribution and derivative works, and the installer under Releases contains translated game code and game artwork. See [docs/1-game.md](docs/1-game.md).
+This is an unofficial fan port, made without permission from the rights holder. The game's licence forbids redistribution and derivative works, and the installer under Releases contains translated game code and game artwork. See [docs/1-game.md](docs/1-game.md).
 
 ## Status
 
@@ -73,6 +73,7 @@ This takes about three minutes and writes `build/sc76.vpk`. Without a `livearea/
 | `wine/` | Wine for running the original game, started with `play-cd.command` | Scripts only |
 | `tools/` | VitaSDK, Python environment, decompiler scripts | Scripts only |
 | `test-app/` | Small program that checks VitaSDK | Yes |
+| `psvitaalive/` | Entry for the PSVitaAlive store | Yes |
 
 To play on the Mac, double-click `play-vita.command`.
 
