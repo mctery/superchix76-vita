@@ -46,7 +46,7 @@ The port is in the [PSVitaAlive](https://github.com/VegettoSan/PSVitaAlive) stor
 - The download link and the pictures work only while this repository is public.
 - The store copies the installer of each version to archive.org by itself.
 
-History: the idea was first rejected because of the licence. The user decided the same day to submit the entry ([pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the fork `mctery/PSVitaAlive`), withdrew it before any review and reopened it. The store's owner asked for the repository link, which was added, and accepted the request at 20:10. The icon and the pictures followed in a second request.
+History: the idea was first rejected because of the licence. The user decided the same day to submit the entry ([pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the fork `mctery/PSVitaAlive`), withdrew it before any review and reopened it. The store's owner asked for the repository link, which was added, and accepted the request at 20:10. The icon and five pictures followed in [pull request 239](https://github.com/VegettoSan/PSVitaAlive/pull/239), open on 20 Dec 2026. Until it is accepted the store shows a placeholder.
 
 ### New releases
 
