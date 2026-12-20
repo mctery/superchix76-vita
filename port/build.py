@@ -1,0 +1,114 @@
+"""Builds the port for the Vita with VitaSDK: build.py [--release] [--objects-only] [--only <substring>] [-j N]
+
+generated/  translated game code (-O1, with --release -O2), src/  runtime and port code (-O2), shaders/gxp  embedded as C arrays.
+Objects are rebuilt when a source or a header it includes changed, or the command that compiles it (kept beside it, .cmd).
+"""
+import argparse, concurrent.futures as cf, glob, os, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
+SDK = os.path.join(HERE, '..', 'tools', 'vitasdk'); BIN = os.path.join(SDK, 'bin', '')
+ENV = dict(os.environ, VITASDK=SDK, TMPDIR=os.path.join(HERE, 'tmp'))
+ARCH = '-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard'.split()
+COMMON = ARCH + ('-fno-math-errno -fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables -ffunction-sections '
+                 '-fdata-sections -MMD -DVITA -D__vita__ -DWITH_MMX -DNFSU_VERSION="0.1" -Iinclude -Isrc').split()
+CXX = ['-std=gnu++17']
+GEN = ['-O1', '-w', '-fno-tree-slp-vectorize', '-Igenerated/sc76', '-Igenerated/d5use', '-Igenerated/d5usex', '-Igenerated/disw8r']
+# Icon and LiveArea: the ones made of the game's pictures (scripts/livearea.py, for the owner's own use), else neutral drawings.
+ART = ('../livearea/', 'assets/')
+JPEG = 'src/third_party/jpeg/'                    # libjpeg-turbo, unchanged; files that others include are no sources
+INCLUDED = ('jdcolext.c', 'jdcol565.c', 'jdmrgext.c', 'jdmrg565.c', 'jstdhuff.c', 'jdcolext-neon.c', 'jdmrgext-neon.c')
+SKIP = ('src/platform/pgo', 'src/lib/winapi/imports.cpp')
+LIBS = ('-lstdc++ -lSceGxm_stub -lSceDisplay_stub -lSceCtrl_stub -lSceTouch_stub -lSceCommonDialog_stub -lSceAppUtil_stub '
+        '-lSceAudio_stub -lScePower_stub -lSceRtc_stub -lSceLibKernel_stub -lSceKernelThreadMgr_stub -lSceSysmem_stub '
+        '-lSceProcessmgr_stub -lc -lm').split()
+
+
+def stale(obj, src, cmd):
+    if not os.path.exists(obj) or not os.path.exists(obj[:-2] + '.cmd') or open(obj[:-2] + '.cmd').read() != cmd: return True
+    t = os.path.getmtime(obj); dep = obj[:-2] + '.d'; files = [src]
+    if os.path.exists(dep):
+        files += [f for f in open(dep).read().replace('\\\n', ' ').split(':', 1)[-1].split()]
+    return any(not os.path.exists(f) or os.path.getmtime(f) > t for f in files)
+
+
+def shaders():
+    os.makedirs('build/shaders', exist_ok=True); out = []
+    for f in sorted(glob.glob('shaders/gxp/*.gxp')):
+        name = os.path.basename(f)[:-4]; c = 'build/shaders/%s_gxp.c' % name; out.append(c)
+        if os.path.exists(c): continue
+        d = open(f, 'rb').read()
+        open(c, 'w').write('__attribute__((aligned(16))) const unsigned char shader_%s[] = {%s};\nconst unsigned int '
+                           'shader_%s_size = %d;\n' % (name, ','.join(map(str, d)), name, len(d)))
+    return out
+
+
+RELEASE = []    # --release: the translated code at -O2 (slow to compile, objects of its own), as the NFS port builds it
+CHECK = []      # --check-alignment: aligned float accesses of the translated code report addresses that are not (include/recomp.h)
+TRACE = []      # --trace: parts of generated files built to log their calls (src/port/functiontrace.cpp)
+
+
+def job(src):
+    traced = src.startswith('generated/') and any(t in src for t in TRACE)
+    release = RELEASE and src.startswith('generated/') and not traced and src.count('.') > 1
+    check = CHECK and src.startswith('generated/') and not traced and src.count('.') > 1 and '32a(' in open(src).read()
+    obj = 'build/obj/' + src.replace('/', '__').rsplit('.', 1)[0] + ('.trace.o' if traced else '.check.o' if check else
+                                                                     '.O2.o' if release else '.o')
+    if src.startswith(JPEG): cmd = [BIN + 'arm-vita-eabi-gcc', '-O3', '-w', '-I' + JPEG[:-1]] + COMMON
+    elif src.endswith('.c'): cmd = [BIN + 'arm-vita-eabi-gcc', '-O2'] + COMMON
+    elif src.startswith('generated/'):
+        opt = list(GEN)
+        if release and not check: opt[0] = '-O2'
+        if check: opt += ['-DRC_CHECK_ALIGNMENT']
+        if traced: opt += ['-finstrument-functions', '-finstrument-functions-exclude-file-list=include/,_inline.h']
+        if src.count('.') == 1: opt[0] = '-O0'            # registration tables: run once, slow to optimise
+        cmd = [BIN + 'arm-vita-eabi-g++'] + CXX + COMMON + opt
+    else: cmd = [BIN + 'arm-vita-eabi-g++'] + CXX + COMMON + ['-O2', '-Wall', '-Wextra', '-fno-strict-aliasing', '-fno-tree-loop-distribute-patterns'] + GEN[3:]
+    cmd += ['-c', src, '-o', obj]; text = ' '.join(cmd[1:])
+    if not stale(obj, src, text): return src, obj, None
+    r = subprocess.run(cmd, capture_output=True, text=True, env=ENV)
+    if r.returncode and os.path.exists(obj): os.remove(obj)
+    if not r.returncode: open(obj[:-2] + '.cmd', 'w').write(text)
+    return src, obj, r
+
+
+def run(*cmd):
+    r = subprocess.run(list(cmd), capture_output=True, text=True, env=ENV)
+    if r.returncode: sys.exit('%s\n%s' % (' '.join(cmd)[:200], (r.stdout + r.stderr)[-6000:]))
+    return r.stdout + r.stderr
+
+
+def main():
+    p = argparse.ArgumentParser(); p.add_argument('--objects-only', action='store_true'); p.add_argument('--only')
+    p.add_argument('-j', type=int, default=max(2, (os.cpu_count() or 4) - 2)); p.add_argument('--lines', type=int, default=12)
+    p.add_argument('--trace', default='', help='parts of generated file names, comma separated')
+    p.add_argument('--release', action='store_true', help='translated code at -O2')
+    p.add_argument('--check-alignment', action='store_true', help='report unaligned floats in the fast functions')
+    a = p.parse_args(); RELEASE[:] = [1] if a.release else []; CHECK[:] = [1] if a.check_alignment else []; TRACE[:] = [t for t in a.trace.split(',') if t]; os.makedirs('build/obj', exist_ok=True); os.makedirs('tmp', exist_ok=True)
+    src = [f for f in sorted(glob.glob('src/**/*.cpp', recursive=True)) + [c for c in sorted(glob.glob(JPEG + '**/*.c', recursive=True)) if os.path.basename(c) not in INCLUDED] + sorted(glob.glob('generated/*/*.cpp')) + shaders()
+           if not f.startswith(SKIP) and (not a.only or a.only in f)]
+    objs, bad = [], 0
+    with cf.ThreadPoolExecutor(a.j) as ex:
+        for s, o, r in ex.map(job, src):
+            objs.append(o)
+            if r is None: continue
+            if r.returncode:
+                bad += 1; errs = [l for l in r.stderr.splitlines() if 'error' in l or 'undefined' in l]
+                print('FAILED %s (%d errors)' % (s, len(errs))); print('\n'.join('   ' + l[:220] for l in errs[:a.lines]))
+            elif 'warning' in r.stderr and s.startswith('src/port'): print(r.stderr[:1500])
+    print('%d objects, %d failed' % (len(objs), bad))
+    if bad: sys.exit(1)
+    if a.objects_only or a.only: return
+    open('build/objects.txt', 'w').write('\n'.join(objs))
+    run(BIN + 'arm-vita-eabi-g++', *ARCH, '-Wl,-q', '-Wl,-T,vita.ld', '-Wl,--gc-sections', '-Wl,--undefined=sceUserMainThreadStackSize',
+        '-o', 'build/sc76.elf', '@build/objects.txt', *LIBS)
+    run(BIN + 'vita-elf-create', 'build/sc76.elf', 'build/sc76.velf')
+    run(BIN + 'vita-make-fself', '-c', '-s', 'build/sc76.velf', 'build/eboot.bin')
+    run(BIN + 'vita-mksfoex', '-s', 'TITLE_ID=SCHIX0076', '-s', 'APP_VER=00.01', '-d', 'ATTRIBUTE2=12', "SuperChix '76",
+        'build/param.sfo')
+    root = next(r for r in ART if os.path.exists(r + 'icon0.png'))
+    art = [a for f in sorted(glob.glob(root + '*.png') + glob.glob(root + 'livearea/**/*.*', recursive=True)) for a in ('-a', '%s=sce_sys/%s' % (f, f[len(root):]))]
+    run(BIN + 'vita-pack-vpk', '-s', 'build/param.sfo', '-b', 'build/eboot.bin', *art, 'build/sc76.vpk')
+    print(run(BIN + 'arm-vita-eabi-size', 'build/sc76.elf')); print('built build/sc76.vpk')
+
+
+if __name__ == '__main__':
+    main()

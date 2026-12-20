@@ -1,0 +1,47 @@
+# The game: never in git (the owner's own copy, see docs/1-game.md)
+/original/
+/livearea/
+/analysis/*
+!/analysis/cab_list.txt
+!/analysis/codemap.txt
+!/analysis/codestats.txt
+!/analysis/d3dcalls.txt
+!/analysis/pe.txt
+!/analysis/vita_logs/
+/port/generated/
+/port/analysis_*.json
+/port/generate_*.log
+/port/tests/easy-data/
+*.exe
+*.dll
+*.iso
+*.cue
+*.bin
+*.zip
+*.snap
+*.mem
+
+# Builds and results
+/releases/
+/port/build/
+/port/tmp/*
+!/port/tmp/.gitkeep
+/test-app/build/
+*.vpk
+*.elf
+
+# Programs and their data
+/emu*/
+/wine/*
+!/wine/play-cd.command
+!/wine/run.sh
+!/wine/game.sb
+/tools/*
+!/tools/decompile.sh
+!/tools/ghidra_scripts/
+!/tools/dl/
+/tools/dl/*
+!/tools/dl/get.sh
+
+__pycache__/
+.DS_Store

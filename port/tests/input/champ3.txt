@@ -1,0 +1,86 @@
+state 5 20000
+wait 2500
+press cross
+wait 1200
+press down
+wait 600
+shot set
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+shot track
+press cross
+state f 90000
+drive fast
+wait 30000
+shot r1m
+state 13 900000
+wait 1500
+shot r1f
+state 5 120000
+wait 3000
+shot r1a
+press cross
+wait 2000
+shot r1b
+press cross
+wait 2500
+shot r1c
+press cross
+wait 2000
+shot r1d
+press cross
+state f 90000
+drive fast
+wait 30000
+shot r2m
+state 13 900000
+wait 1500
+shot r2f
+state 5 120000
+wait 3000
+shot r2a
+press cross
+wait 2000
+shot r2b
+press cross
+wait 2500
+shot r2c
+press cross
+wait 2000
+shot r2d
+press cross
+state f 90000
+drive fast
+wait 30000
+shot r3m
+state 13 900000
+wait 1500
+shot r3f
+state 5 120000
+wait 3000
+shot r3a
+press cross
+wait 2000
+shot r3b
+press cross
+wait 2500
+shot r3c
+wait 4000
+shot e1
+wait 6000
+shot e2
+wait 6000
+shot e3
+press cross
+wait 5000
+shot e4
+wait 10000
+shot e5
+press cross
+wait 5000
+shot e6
+end

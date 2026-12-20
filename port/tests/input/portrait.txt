@@ -1,0 +1,43 @@
+state 5 20000
+wait 2500
+shot m0
+press cross
+wait 1200
+shot m1
+press cross
+wait 1200
+shot m2
+press cross
+wait 1200
+shot m3
+press cross
+wait 1200
+shot m4
+press cross
+state f 60000
+drive fast
+state 13 900000
+wait 1500
+shot r1f
+state 5 120000
+wait 3000
+shot r1a
+press cross
+wait 2000
+shot o0
+wait 350
+shot o1
+wait 350
+shot o2
+wait 350
+shot o3
+wait 350
+shot o4
+wait 350
+shot o5
+wait 350
+shot o6
+wait 350
+shot o7
+wait 350
+end

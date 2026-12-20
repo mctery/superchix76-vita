@@ -1,0 +1,32 @@
+state 5 60000
+wait 3000
+level 0
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+state 7 60000
+log seven
+shot l7
+state 8 60000
+log eight
+shot l8
+state 9 60000
+log nine
+shot l9
+state a 60000
+log ten
+shot la
+state b 60000
+log eleven
+shot lb
+state d 90000
+shot ld
+state f 60000
+wait 500
+end

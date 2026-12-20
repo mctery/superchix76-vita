@@ -1,0 +1,25 @@
+state 5 20000
+wait 2500
+level 8
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+state f 60000
+drive on
+wait 45000
+shot a
+wait 45000
+shot b
+state 13 600000
+wait 1500
+shot c
+state 5 120000
+wait 3000
+shot d
+end

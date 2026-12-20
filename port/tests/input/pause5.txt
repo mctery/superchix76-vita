@@ -1,0 +1,31 @@
+state 5 20000
+wait 2500
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+state f 60000
+wait 1500
+press start
+wait 900
+shot f1
+touch 0.5 0.55
+untouch
+wait 300
+shot f2
+press down
+wait 300
+shot f3
+press down
+wait 300
+shot f4
+press cross
+state 5 30000
+wait 1500
+shot f5
+end

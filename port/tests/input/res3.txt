@@ -1,0 +1,47 @@
+state 5 20000
+wait 4000
+touch 0.488 0.582
+untouch
+wait 2500
+touch 0.605 0.646
+untouch
+wait 3000
+shot r1
+touch 0.605 0.646
+untouch
+wait 3000
+shot r2
+touch 0.5 0.909
+untouch
+wait 3000
+shot menu
+touch 0.49 0.37
+untouch
+wait 2500
+touch 0.46 0.19
+untouch
+wait 2500
+touch 0.133 0.25
+untouch
+wait 2500
+touch 0.65 0.9
+untouch
+wait 2500
+touch 0.65 0.9
+untouch
+state f 90000
+drive on
+wait 8000
+drive off
+press start
+wait 1500
+press down
+wait 400
+press down
+wait 400
+press cross
+wait 2000
+state 5 20000
+wait 5000
+shot back
+end

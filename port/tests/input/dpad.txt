@@ -1,0 +1,27 @@
+state 5 20000
+wait 2500
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+state f 60000
+hold cross
+wait 3500
+press left 60
+wait 400
+press right 60
+wait 400
+press left 400
+wait 100
+shot d1
+press right 800
+shot d2
+wait 1000
+release cross
+shot d3
+end

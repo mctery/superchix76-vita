@@ -1,0 +1,20 @@
+wait 3000
+shot s1
+press cross
+state 5 30000
+wait 2500
+shot s2
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+state f 60000
+drive on
+wait 8000
+shot s3
+end

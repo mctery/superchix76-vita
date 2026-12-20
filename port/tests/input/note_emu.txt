@@ -1,0 +1,40 @@
+[info] note: converted from 192 bytes 6b3446c5: 95433295 43329543 32954332 95433295 43329543 32954332 95433295 43329543
+[info] note: converted to 256 bytes 2f985445: 95433200 95433200 95433200 95433200 95433200 95433200 95433200 95433200
+[info] note: converted from 192 bytes f68e7205: ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff
+[info] note: converted to 256 bytes a5f5e7c5: ffffff00 ffffff00 ffffff00 ffffff00 ffffff00 ffffff00 ffffff00 ffffff00
+[info] note: converted from 192 bytes f581c4c5: 20202020 20202020 20202020 20202020 20202020 20202020 20202020 20202020
+[info] note: converted to 256 bytes 483dd1c5: 20202000 20202000 20202000 20202000 20202000 20202000 20202000 20202000
+[info] note: jpeg 921600 bytes 69854c1b: ffffffff ffffffff ffffffff 80808080 80808080 80808080 ffffffff ffffffff
+[info] note: converted from 921600 bytes 69854c1b: ffffffff ffffffff ffffffff 80808080 80808080 80808080 ffffffff ffffffff
+[info] note: converted to 1228800 bytes c0fa637f: ffffff00 ffffff00 ffffff00 ffffff00 80808000 80808000 80808000 80808000
+[info] note: jpeg 192 bytes 8a64f4c5: 00000000 00000000 00000000 00000080 80808080 80000000 00000000 00000000
+[info] note: converted from 192 bytes 8a64f4c5: 00000000 00000000 00000000 00000080 80808080 80000000 00000000 00000000
+[info] note: converted to 256 bytes 544897c5: 00000000 00000000 00000000 00000000 00000000 80808000 80808000 00000000
+[info] note: jpeg 921600 bytes 69854c1b: ffffffff ffffffff ffffffff 80808080 80808080 80808080 ffffffff ffffffff
+[info] note: converted from 921600 bytes 69854c1b: ffffffff ffffffff ffffffff 80808080 80808080 80808080 ffffffff ffffffff
+[info] note: converted to 1228800 bytes c0fa637f: ffffff00 ffffff00 ffffff00 ffffff00 80808000 80808000 80808000 80808000
+[info] note: jpeg 12852 bytes fa962f7f: ffffffff ffffffff ffffffff 80808080 80808080 80808080 ffffffff ffffffff
+[info] note: converted from 12852 bytes fa962f7f: ffffffff ffffffff ffffffff 80808080 80808080 80808080 ffffffff ffffffff
+[info] note: converted to 17136 bytes 91cee467: ffffff00 ffffff00 ffffff00 ffffff00 80808000 80808000 80808000 80808000
+[info] note: jpeg 14628 bytes b62c6751: a7844ca4 8245a082 3cb89752 fffac31b 0000fffb f431003a ff99ffff 79ffff79
+[info] note: converted from 14628 bytes b62c6751: a7844ca4 8245a082 3cb89752 fffac31b 0000fffb f431003a ff99ffff 79ffff79
+[info] note: converted to 19504 bytes be77406b: 4c84a700 4582a400 3c82a000 5297b800 c3faff00 00001b00 f4fbff00 3a003100
+[info] note: jpeg 13728 bytes cb99d2e0: 0c091e22 1f322020 2c1a1a26 00000efe fdff0000 10002100 00870000 8600842b
+[info] note: converted from 13728 bytes cb99d2e0: 0c091e22 1f322020 2c1a1a26 00000efe fdff0000 10002100 00870000 8600842b
+[info] note: converted to 18304 bytes 90182600: 1e090c00 321f2200 2c202000 261a1a00 0e000000 fffdfe00 10000000 00210000
+[info] note: jpeg 16224 bytes f82d8500: c5c79848 5b59194b a21453d6 caffff00 0185c8ff ff3d3068 cc3200ad 540000af
+[info] note: converted from 16224 bytes f82d8500: c5c79848 5b59194b a21453d6 caffff00 0185c8ff ff3d3068 cc3200ad 540000af
+[info] note: converted to 21632 bytes 4cb32496: 98c7c500 595b4800 a24b1900 d6531400 ffffca00 85010000 ffffc800 68303d00
+[info] note: jpeg 13158 bytes d2049dbd: ffc60ce9 ba24d1bc 6d9aa5ab cfffffc0 ffffcaff ffaeffff 00bc0049 fd00ffbf
+[info] note: converted from 13158 bytes d2049dbd: ffc60ce9 ba24d1bc 6d9aa5ab cfffffc0 ffffcaff ffaeffff 00bc0049 fd00ffbf
+[info] note: converted to 17544 bytes 236772c1: 0cc6ff00 24bae900 6dbcd100 aba59a00 ffffcf00 ffffc000 ffffca00 ffffae00
+[info] note: jpeg 14628 bytes 3ced7246: 0f56f01a 60f61357 e60f59de 000c8500 0b87c1ff ff0300ac ca00ffab 00ff0061
+[info] note: converted from 14628 bytes 3ced7246: 0f56f01a 60f61357 e60f59de 000c8500 0b87c1ff ff0300ac ca00ffab 00ff0061
+[info] note: converted to 19504 bytes cd0d0bf4: f0560f00 f6601a00 e6571300 de590f00 850c0000 870b0000 ffffc100 ac000300
+[info] note: jpeg 15264 bytes b5fc96ff: 2869fb28 69fb2869 fb2869fb 4283ff42 83ff4482 ff7f60ff dd01ffeb 01ff9344
+[info] note: converted from 15264 bytes b5fc96ff: 2869fb28 69fb2869 fb2869fb 4283ff42 83ff4482 ff7f60ff dd01ffeb 01ff9344
+[info] note: converted to 20352 bytes 42cdfae1: fb692800 fb692800 fb692800 fb692800 ff834200 ff834200 ff824400 ff607f00
+[info] note: jpeg 15264 bytes 07218e8c: 3a77ff3f 7cff4482 ff3e7fff 00078540 87ff0006 83a5ffff 00b20000 9200aa0f
+[info] note: converted from 15264 bytes 07218e8c: 3a77ff3f 7cff4482 ff3e7fff 00078540 87ff0006 83a5ffff 00b20000 9200aa0f
+[info] note: converted to 20352 bytes 5b6ef4c6: ff773a00 ff7c3f00 ff824400 ff7f3e00 85070000 ff874000 83060000 ffffa500
+[info] note: jpeg 3072 bytes 06539bab: ffffffff ffffffff ffffffff 80808080 80808080 80808080 fcfcfcff ffffffff

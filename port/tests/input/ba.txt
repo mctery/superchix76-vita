@@ -1,0 +1,17 @@
+state 5 60000
+wait 2500
+level 0
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+state d 90000
+log loaded
+state f 60000
+log racing
+end

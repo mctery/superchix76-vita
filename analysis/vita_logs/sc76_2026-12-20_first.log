@@ -1,0 +1,716 @@
+[info] SuperChix '76 port 0.1 starting
+[info] mmx self-test passed
+[info] fpu self-test passed (170015 roundings and truncations)
+[info] config timing_log=on
+[info] cores: core 3 available (CapUnlocker), core3_tasks=helpers: helpers, io, phases and command lists there; game 0, render 1, main 0, audio 2, helpers 3, io 3
+[info] perf: timing log on (timing_log), main thread priority 160 affinity 0x10000, clocks arm 444 bus 222 gpu 222 xbar 166 MHz
+[info] perf: pf::perf::init at 0x810485d1
+[info] d5use.dll: 19 exports at 0x00500000
+[info] d5usex.dll: 11 exports at 0x00570000
+[info] disw8r.dll: 32 exports at 0x005c0000
+[info] gxm: precomputed draws
+[info] gxm: alpha-tested draws after opaque draws (alpha_draw_order=sorted)
+[info] gxm: effect and fixed-function fragment programs in half precision (shader_precision=half)
+[info] gxm: depth-tested SRCALPHA/INVSRCALPHA world draws in half precision (particle_precision=half)
+[info] gxm: gxm_textures heap +16384 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: command lists recorded by 3 thread(s): render core, core 3, core 2
+[info] gxm device ready: 960x544
+[info] disc: D: is "chix76-GS-03", serial 1702-a88f, 5 music tracks
+[info] registry: loaded ux0:data/SuperChix76/registry.txt
+[info] guest memory: 207536128 bytes at 0x84d00000, 196608 KB for blocks (free user memory at startup 307200 KB, cdram 114688 KB)
+[info] memory: free after the guest memory: user 84992 KB, cdram 72704 KB, phycont 26624 KB
+[info] entering the game
+[info] window "SuperChix '76" of class "CarSimClass": 1280x1024 at 0,0, client 1280x1024, style 0x80080000
+[info] LoadLibraryA: .\disw8R.dll started at 0x005c0000, returned 1
+[info] file ux0:data/SuperChix76/data/levels/a-rus/a-rus.ob not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/levels/proba/proba.ob not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/yellow/yellow.wlb not opened (errno 2)
+[info] audio: output 44100 Hz, 896 frames per block
+[info] did3d: StartDevice flags 0x1f 0x11, 16 bits, 640x480
+[info] did3d: mode 640x480
+[info] file ux0:data/SuperChix76/dlls.ini not opened (errno 2)
+[info] LoadLibraryA: d5use.dll started at 0x00500000, returned 1
+[info] LoadLibraryA: d5usex.dll started at 0x00570000, returned 1
+[info] cd: device opened: 0
+[info] did3d: 0.4 fps, 2076 triangles in 5 draws, 3 textures of 0 KB, input to picture 0 ms (longest 0)
+[info] gxm: back buffer 640x480 drawn offscreen, scaled to the display when shown
+[info] gxm: gxm_draws pool +512 KB
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] audio: peak 0 rms 0 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] gxm: gxm_textures heap +16384 KB
+[info] audio: peak 0 rms 0 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] perf: 3.7 fps | frame 272.5 ms (max 12371.9) = game 272.5 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 13.0 (queue 12.3) | gpu 25.7 flip 15.6 busy 2.9 (12%) | 6 calls 1615 tris (peak 2078) | preempt 30/s wait 0.13 max 37.4 ms
+[info] perf: game blocked 51.9 ms (7.4 releases, relock 0.1): other 12.1 sleep 0.0 wait 0.0 cs 0.0 file 39.7 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 206.8 | cpu lists_core3 0.0 lists_core2 0.0 render 0.8 timer 0.2 audio 3.9 | timers 00591ae0 5/s 0.80 max 37.4 ms
+[info] perf: textures 86 uploads 20.5 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 110 0.5 ms
+[info] perf: lock by thread: main 206.9 (27/s max 237.1) timer callbacks 0.0 (5/s max 0.0) | blocks: other 9 1041 KB 0.04 (search 0.01) ms virtual 4 4096 KB 0.02 (search 0.01) ms heap 83 41763 KB 0.35 (search 0.13) ms chunk 7 7168 KB 0.04 (search 0.01) ms thread 4 2056 KB 0.02 (search 0.01) ms sound 3 84 KB 0.01 (search 0.01) ms
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] audio: peak 23024 rms 1399 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] menu: page FRAME_MAIN, pointer 313 182 to 313 181
+[info] menu: page FRAME_OPTION, pointer 313 282 to 329 135
+[info] gxm: gxm_draws pool +512 KB
+[info] perf: 29.7 fps | frame 33.6 ms (max 40.5) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.0 flip 7.7 busy 3.0 (99%) | 30 calls 117 tris (peak 152) | preempt 1664/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 31.2 ms (55.8 releases, relock 0.5): other 31.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 2.4 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.8 | timers 00591ae0 5/s 0.07 max 0.5 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 2.4 (1659/s max 1.1) timer callbacks 0.0 (5/s max 0.4) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] menu: page FRAME_MAIN, pointer 325 247 to 313 181
+[info] audio: peak 26518 rms 6685 full scale 0 saturated 0 over 221312 frames, 2 buffers playing
+[info] did3d: 29.7 fps, 46 triangles in 9 draws, 72 textures of 16680 KB, input to picture 20 ms (longest 65)
+[info] perf: draw sort on, per frame: largest scene 20 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] menu: page FRAME_CHAMPSELECT, pointer 313 181 to 317 119
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.8) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.3 (queue 0.0) | gpu 2.9 flip 8.7 busy 2.9 (100%) | 13 calls 62 tris (peak 122) | preempt 1682/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 31.5 ms (56.4 releases, relock 0.5): other 31.5 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 2.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.4 timer 0.0 audio 0.8 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 2.1 (1678/s max 1.0) timer callbacks 0.0 (5/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26574 rms 5919 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] menu: page FRAME_CHIX, pointer 317 119 to 242 133
+[info] menu: page FRAME_CAR, pointer 242 133 to 415 433
+[info] perf: 29.7 fps | frame 33.6 ms (max 46.2) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.1 flip 7.7 busy 3.1 (100%) | 29 calls 259 tris (peak 1154) | preempt 1615/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.3 ms (54.2 releases, relock 0.4): other 30.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.3 | cpu lists_core3 0.0 lists_core2 0.0 render 0.4 timer 0.0 audio 0.8 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.3 (1610/s max 6.4) timer callbacks 0.0 (5/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] menu: page FRAME_CHAMPTRACK, pointer 415 433 to 415 433
+[info] did3d: mode 960x544
+[info] file ux0:data/SuperChix76/data/levels/amazon/amazon.bif not opened (errno 2)
+[info] audio: peak 27360 rms 7007 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/overlays/overlays.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/levels/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/sound/sound.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/voice/voice.bif not opened (errno 2)
+[info] did3d: mode 1 (pictures)
+[info] gxm: back buffer 960x544 drawn to the display
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: image 170x30, 32 bits
+[info] cd: device opened: 0
+[info] thread 0x3 (unnamed): entry 0x00487400, helper core 3
+[info] did3d: image 42x102, 32 bits
+[info] audio: peak 0 rms 0 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] did3d: image 46x106, 32 bits
+[info] did3d: 0.2 fps, 0 triangles in 0 draws, 49 textures of 7946 KB, input to picture 13 ms (longest 26)
+[info] perf: 2.2 fps | frame 464.6 ms (max 4662.5) = game 464.6 (preempted 0.1) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.6 (queue 0.0) | gpu 2.6 flip 8.6 busy 2.6 (100%) | 25 calls 217 tris (peak 344) | preempt 111/s wait 0.11 max 17.0 ms
+[info] perf: game blocked 96.1 ms (49.4 releases, relock 0.5): other 19.1 sleep 0.0 wait 0.0 cs 0.0 file 76.9 swap 0.0 preempt 0.1 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 368.6 | cpu lists_core3 0.0 lists_core2 0.0 render 1.7 timer 0.8 audio 7.4 | timers 00591ae0 5/s 2.24 max 17.0 ms
+[info] perf: textures 88 uploads 9.9 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 118 0.5 ms
+[info] perf: lock by thread: main 368.5 (106/s max 203.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks: other 3 3 KB 0.01 (search 0.00) ms heap 27 10202 KB 0.12 (search 0.05) ms chunk 1 1024 KB 0.01 (search 0.00) ms thread 2 1028 KB 0.01 (search 0.00) ms sound 85 4292 KB 0.36 (search 0.19) ms
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/police/police.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] audio: peak 0 rms 0 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] did3d: image 46x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] perf: 1.0 fps | frame 1029.0 ms (max 2154.1) = game 1029.0 (preempted 0.1) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 1.5 flip 5.8 busy 1.5 (100%) | 9 calls 19 tris (peak 24) | preempt 49/s wait 0.11 max 10.5 ms
+[info] perf: game blocked 217.2 ms (45.5 releases, relock 0.5): other 0.0 sleep 0.0 wait 0.0 cs 0.0 file 217.1 swap 0.0 preempt 0.1 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 811.7 | cpu lists_core3 0.0 lists_core2 0.0 render 0.6 timer 1.0 audio 15.9 | timers 00591ae0 5/s 1.04 max 10.6 ms
+[info] perf: textures 43 uploads 3.5 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 19 0.1 ms
+[info] perf: lock by thread: main 811.7 (44/s max 200.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks: heap 13 3584 KB 0.06 (search 0.03) ms chunk 6 6144 KB 0.04 (search 0.02) ms
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 0 rms 0 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] did3d: mode 2 (scenes)
+[info] cd: play track 3, sectors 48777 to 57636
+[info] did3d: two textures: operations 0 2, alpha 0 1, blended 0, fogged 1
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_draws pool +512 KB
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] gxm: gxm_draws pool +512 KB
+[info] did3d: two textures: operations 0 2, alpha 1 1, blended 1, fogged 1
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] perf: draw sort on, per frame: largest scene 100 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] perf: 27.6 fps | frame 36.2 ms (max 2120.9) = game 36.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 8.8 (queue 6.1) | gpu 16.5 flip 11.9 busy 5.6 (56%) | 512 calls 4807 tris (peak 35167) | preempt 69/s wait 0.03 max 4.8 ms
+[info] perf: game blocked 6.7 ms (2.3 releases, relock 0.0): other 5.5 sleep 0.0 wait 0.0 cs 0.0 file 1.2 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 29.5 | cpu lists_core3 1.4 lists_core2 1.6 render 2.7 timer 0.0 audio 1.0 | timers 00591ae0 5/s 0.30 max 4.9 ms
+[info] perf: textures 6 uploads 0.9 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 3 0.0 ms
+[info] perf: lock by thread: main 29.5 (64/s max 200.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks: heap 3 771 KB 0.02 (search 0.01) ms
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27722 rms 7895 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] did3d: 37.5 fps, 5503 triangles in 963 draws, 91 textures of 12209 KB, input to picture 42 ms (longest 281)
+[info] perf: 37.6 fps | frame 26.6 ms (max 32.6) = game 26.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.8 (queue 0.0) | gpu 6.7 flip 8.4 busy 6.7 (100%) | 857 calls 7068 tris (peak 7527) | preempt 85/s wait 0.02 max 2.7 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 26.5 | cpu lists_core3 2.0 lists_core2 2.3 render 3.9 timer 0.0 audio 1.6 | timers 00591ae0 5/s 0.19 max 2.8 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 26.5 (80/s max 21.3) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 829 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 27016 rms 10393 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] perf: 36.5 fps | frame 27.4 ms (max 32.4) = game 27.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.1 (queue 0.0) | gpu 7.9 flip 8.4 busy 7.9 (100%) | 775 calls 5575 tris (peak 7541) | preempt 83/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 27.4 | cpu lists_core3 1.6 lists_core2 1.8 render 3.1 timer 0.0 audio 1.7 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 27.4 (78/s max 20.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 29013 rms 11259 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 35.9 fps, 3822 triangles in 875 draws, 91 textures of 12209 KB, input to picture 48 ms (longest 60)
+[info] perf: draw sort on, per frame: largest scene 784 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 37.7 fps | frame 26.5 ms (max 30.5) = game 26.5 (preempted 0.2) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.1 (queue 0.0) | gpu 6.5 flip 8.6 busy 6.5 (100%) | 765 calls 5108 tris (peak 6817) | preempt 85/s wait 0.02 max 1.7 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 26.5 | cpu lists_core3 1.6 lists_core2 1.8 render 3.1 timer 0.0 audio 1.6 | timers 00591ae0 5/s 0.14 max 1.8 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 26.5 (80/s max 19.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (1/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 28630 rms 10425 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 39.3 fps | frame 25.4 ms (max 29.0) = game 25.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.5 (queue 0.0) | gpu 6.6 flip 8.4 busy 6.6 (100%) | 807 calls 5176 tris (peak 6381) | preempt 88/s wait 0.01 max 1.4 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 25.4 | cpu lists_core3 2.0 lists_core2 2.0 render 3.6 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.15 max 1.4 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 25.4 (83/s max 17.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27290 rms 10489 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] perf: draw sort on, per frame: largest scene 805 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] did3d: 35.4 fps, 4504 triangles in 990 draws, 91 textures of 12209 KB, input to picture 44 ms (longest 57)
+[info] perf: 35.9 fps | frame 27.9 ms (max 30.7) = game 27.9 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 4.5 (queue 0.0) | gpu 7.3 flip 8.7 busy 7.3 (100%) | 951 calls 6450 tris (peak 7604) | preempt 81/s wait 0.02 max 1.5 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 27.8 | cpu lists_core3 2.4 lists_core2 2.7 render 4.6 timer 0.0 audio 1.7 | timers 00591ae0 5/s 0.18 max 1.6 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 27.8 (76/s max 18.9) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27836 rms 10395 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] perf: draw sort on, per frame: largest scene 687 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 43.8 fps | frame 22.8 ms (max 28.2) = game 22.8 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.3 (queue 0.0) | gpu 6.6 flip 8.4 busy 6.6 (100%) | 529 calls 3798 tris (peak 5897) | preempt 110/s wait 0.01 max 0.6 ms
+[info] perf: game blocked 0.2 ms (2.4 releases, relock 0.0): other 0.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 22.6 | cpu lists_core3 1.2 lists_core2 1.3 render 2.4 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.13 max 0.7 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 22.6 (105/s max 16.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27467 rms 10228 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] did3d: 46.4 fps, 2977 triangles in 668 draws, 91 textures of 12209 KB, input to picture 41 ms (longest 59)
+[info] perf: 42.6 fps | frame 23.5 ms (max 32.3) = game 23.5 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.0 (queue 0.0) | gpu 6.6 flip 8.7 busy 6.6 (100%) | 641 calls 4009 tris (peak 7027) | preempt 103/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 0.2 ms (2.3 releases, relock 0.0): other 0.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 23.3 | cpu lists_core3 1.6 lists_core2 1.8 render 3.1 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 23.3 (98/s max 20.8) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 578 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 26129 rms 10270 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] perf: 42.1 fps | frame 23.8 ms (max 30.4) = game 23.8 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.0 (queue 0.0) | gpu 7.0 flip 8.4 busy 7.0 (100%) | 647 calls 3989 tris (peak 7056) | preempt 121/s wait 0.01 max 0.4 ms
+[info] perf: game blocked 0.5 ms (2.8 releases, relock 0.0): other 0.4 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 23.3 | cpu lists_core3 1.6 lists_core2 1.8 render 3.1 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.10 max 0.4 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 23.3 (116/s max 19.3) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27365 rms 10111 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] did3d: 37.9 fps, 3798 triangles in 1029 draws, 91 textures of 12209 KB, input to picture 43 ms (longest 61)
+[info] perf: draw sort on, per frame: largest scene 752 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 38.9 fps | frame 25.7 ms (max 30.5) = game 25.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 4.1 (queue 0.0) | gpu 8.4 flip 8.1 busy 8.4 (100%) | 800 calls 5184 tris (peak 7088) | preempt 87/s wait 0.02 max 2.2 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 25.6 | cpu lists_core3 2.2 lists_core2 2.4 render 4.1 timer 0.0 audio 1.6 | timers 00591ae0 5/s 0.20 max 2.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 25.6 (82/s max 19.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26317 rms 9654 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] perf: 41.4 fps | frame 24.1 ms (max 30.0) = game 24.1 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.8 (queue 0.0) | gpu 8.2 flip 8.6 busy 8.2 (100%) | 756 calls 5030 tris (peak 6437) | preempt 92/s wait 0.02 max 1.6 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 24.1 | cpu lists_core3 2.0 lists_core2 2.2 render 3.9 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.22 max 1.7 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 24.1 (87/s max 19.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 774 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 26360 rms 9701 full scale 0 saturated 0 over 221312 frames, 8 buffers playing
+[info] did3d: 45.7 fps, 2398 triangles in 405 draws, 91 textures of 12209 KB, input to picture 44 ms (longest 63)
+[info] perf: 42.7 fps | frame 23.4 ms (max 27.8) = game 23.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.7 (queue 0.0) | gpu 6.4 flip 8.2 busy 6.4 (100%) | 587 calls 4207 tris (peak 5996) | preempt 96/s wait 0.01 max 0.6 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 23.4 | cpu lists_core3 1.4 lists_core2 1.5 render 2.8 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.12 max 0.6 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 23.4 (91/s max 17.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27114 rms 10152 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 608 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 39.8 fps | frame 25.1 ms (max 30.0) = game 25.1 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.5 (queue 0.0) | gpu 6.3 flip 8.7 busy 6.3 (100%) | 711 calls 4932 tris (peak 6397) | preempt 90/s wait 0.02 max 1.7 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 25.1 | cpu lists_core3 1.9 lists_core2 2.0 render 3.5 timer 0.0 audio 1.6 | timers 00591ae0 5/s 0.17 max 1.8 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 25.1 (85/s max 19.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27544 rms 10140 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 49.9 fps, 2103 triangles in 427 draws, 91 textures of 12209 KB, input to picture 42 ms (longest 57)
+[info] perf: 43.6 fps | frame 22.9 ms (max 30.0) = game 22.9 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.7 (queue 0.0) | gpu 6.8 flip 8.2 busy 6.8 (100%) | 567 calls 3910 tris (peak 6009) | preempt 115/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 0.3 ms (2.5 releases, relock 0.0): other 0.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 22.6 | cpu lists_core3 1.5 lists_core2 1.5 render 2.7 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 22.6 (110/s max 18.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 632 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 27921 rms 10039 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 43.1 fps | frame 23.2 ms (max 30.0) = game 23.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.2 (queue 0.0) | gpu 5.8 flip 8.4 busy 5.8 (100%) | 483 calls 3667 tris (peak 6132) | preempt 126/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 0.5 ms (2.8 releases, relock 0.0): other 0.5 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 22.8 | cpu lists_core3 1.1 lists_core2 1.2 render 2.2 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.09 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 22.8 (122/s max 18.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25544 rms 10174 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 417 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] did3d: 42.0 fps, 3242 triangles in 755 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 56)
+[info] perf: 43.1 fps | frame 23.2 ms (max 29.5) = game 23.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.6 (queue 0.0) | gpu 5.7 flip 8.5 busy 5.7 (100%) | 545 calls 3796 tris (peak 6265) | preempt 116/s wait 0.01 max 0.6 ms
+[info] perf: game blocked 0.3 ms (2.6 releases, relock 0.0): other 0.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 22.9 | cpu lists_core3 1.3 lists_core2 1.4 render 2.6 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.14 max 0.6 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 22.9 (110/s max 18.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27042 rms 10016 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 562 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 44.0 fps | frame 22.7 ms (max 29.7) = game 22.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.0 (queue 0.0) | gpu 8.5 flip 8.5 busy 8.5 (100%) | 552 calls 3688 tris (peak 6533) | preempt 118/s wait 0.02 max 1.9 ms
+[info] perf: game blocked 0.3 ms (2.6 releases, relock 0.0): other 0.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 22.4 | cpu lists_core3 1.7 lists_core2 1.7 render 3.0 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.22 max 1.9 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 22.4 (113/s max 18.5) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27262 rms 9769 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 45.0 fps, 2529 triangles in 559 draws, 91 textures of 12209 KB, input to picture 44 ms (longest 61)
+[info] perf: 40.5 fps | frame 24.7 ms (max 29.7) = game 24.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 4.1 (queue 0.0) | gpu 8.8 flip 8.3 busy 8.8 (100%) | 797 calls 4987 tris (peak 6390) | preempt 91/s wait 0.01 max 0.8 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 24.7 | cpu lists_core3 2.3 lists_core2 2.4 render 4.2 timer 0.0 audio 1.7 | timers 00591ae0 5/s 0.21 max 1.5 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 24.7 (86/s max 18.8) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 792 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 29596 rms 11823 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 40.9 fps | frame 24.5 ms (max 29.2) = game 24.5 (preempted 0.2) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.6 (queue 0.0) | gpu 7.6 flip 8.4 busy 7.6 (100%) | 724 calls 4912 tris (peak 5804) | preempt 92/s wait 0.01 max 0.3 ms
+[info] perf: game blocked 0.1 ms (2.1 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 24.4 | cpu lists_core3 2.0 lists_core2 2.1 render 3.7 timer 0.0 audio 1.6 | timers 00591ae0 5/s 0.09 max 0.3 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 24.4 (87/s max 16.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (1/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27280 rms 9564 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 45.7 fps, 2827 triangles in 656 draws, 91 textures of 12209 KB, input to picture 43 ms (longest 55)
+[info] perf: draw sort on, per frame: largest scene 707 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 46.8 fps | frame 21.4 ms (max 25.0) = game 21.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.9 (queue 0.0) | gpu 7.0 flip 8.5 busy 7.0 (100%) | 592 calls 3941 tris (peak 4966) | preempt 116/s wait 0.01 max 0.7 ms
+[info] perf: game blocked 0.2 ms (2.4 releases, relock 0.0): other 0.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 21.2 | cpu lists_core3 1.6 lists_core2 1.7 render 2.9 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.11 max 0.8 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 21.2 (111/s max 14.3) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26586 rms 9434 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 440 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 47.7 fps | frame 20.9 ms (max 25.5) = game 20.9 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.9 (queue 0.0) | gpu 6.6 flip 8.1 busy 6.6 (100%) | 422 calls 3263 tris (peak 4952) | preempt 152/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 0.6 ms (3.1 releases, relock 0.0): other 0.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 20.3 | cpu lists_core3 1.1 lists_core2 1.1 render 2.0 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.09 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 20.3 (147/s max 14.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 28279 rms 10137 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 42.4 fps, 3480 triangles in 518 draws, 91 textures of 12209 KB, input to picture 38 ms (longest 51)
+[info] perf: 46.1 fps | frame 21.7 ms (max 25.3) = game 21.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.9 (queue 0.0) | gpu 6.5 flip 8.8 busy 6.5 (100%) | 417 calls 3788 tris (peak 6156) | preempt 149/s wait 0.01 max 0.5 ms
+[info] perf: game blocked 0.6 ms (3.1 releases, relock 0.0): other 0.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 21.1 | cpu lists_core3 1.0 lists_core2 1.1 render 2.0 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.09 max 0.5 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 21.1 (144/s max 15.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 416 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 29225 rms 11841 full scale 0 saturated 0 over 221312 frames, 11 buffers playing
+[info] perf: 48.5 fps | frame 20.6 ms (max 24.6) = game 20.6 (preempted 0.1) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.8 (queue 0.0) | gpu 6.1 flip 8.3 busy 6.1 (100%) | 373 calls 3233 tris (peak 4398) | preempt 151/s wait 0.01 max 0.8 ms
+[info] perf: game blocked 0.6 ms (3.0 releases, relock 0.0): other 0.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 20.0 | cpu lists_core3 1.0 lists_core2 0.9 render 1.9 timer 0.0 audio 1.5 | timers 00591ae0 5/s 0.15 max 0.9 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 20.0 (146/s max 14.5) timer callbacks 0.0 (5/s max 0.0) other 0.0 (1/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 29384 rms 11422 full scale 0 saturated 0 over 221312 frames, 10 buffers playing
+[info] perf: draw sort on, per frame: largest scene 366 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] did3d: 49.5 fps, 2548 triangles in 257 draws, 91 textures of 12209 KB, input to picture 37 ms (longest 51)
+[info] perf: 49.8 fps | frame 20.1 ms (max 21.8) = game 20.1 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.3 (queue 0.0) | gpu 4.7 flip 8.1 busy 4.7 (100%) | 308 calls 2698 tris (peak 3842) | preempt 245/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 1.6 ms (4.8 releases, relock 0.0): other 1.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 18.4 | cpu lists_core3 0.7 lists_core2 0.7 render 1.4 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 18.4 (240/s max 12.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] audio: peak 28005 rms 9887 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 412 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 48.7 fps | frame 20.6 ms (max 25.9) = game 20.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.2 (queue 0.0) | gpu 5.7 flip 8.3 busy 5.7 (100%) | 468 calls 3445 tris (peak 5172) | preempt 223/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 1.5 ms (4.5 releases, relock 0.0): other 1.4 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.1 | cpu lists_core3 1.2 lists_core2 1.2 render 2.2 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.09 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.1 (219/s max 14.2) timer callbacks 0.0 (5/s max 0.2) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25968 rms 9746 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 48.5 fps, 3190 triangles in 743 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 49)
+[info] perf: draw sort on, per frame: largest scene 524 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 48.7 fps | frame 20.5 ms (max 23.7) = game 20.5 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.9 (queue 0.0) | gpu 5.7 flip 8.3 busy 5.7 (100%) | 595 calls 4280 tris (peak 5188) | preempt 158/s wait 0.01 max 1.5 ms
+[info] perf: game blocked 0.7 ms (3.2 releases, relock 0.0): other 0.7 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.9 | cpu lists_core3 1.5 lists_core2 1.7 render 3.0 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.14 max 1.5 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.9 (153/s max 14.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25648 rms 10315 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 48.8 fps | frame 20.5 ms (max 22.6) = game 20.5 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.2 (queue 0.0) | gpu 5.1 flip 8.4 busy 5.1 (100%) | 460 calls 3587 tris (peak 5053) | preempt 213/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 1.3 ms (4.3 releases, relock 0.0): other 1.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.2 | cpu lists_core3 1.2 lists_core2 1.3 render 2.3 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.2 (208/s max 12.5) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 481 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 26399 rms 9759 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1766 triangles in 314 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 49)
+[info] perf: 49.4 fps | frame 20.2 ms (max 24.4) = game 20.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.2 (queue 0.0) | gpu 5.8 flip 8.6 busy 5.8 (100%) | 461 calls 3597 tris (peak 5027) | preempt 194/s wait 0.01 max 0.9 ms
+[info] perf: game blocked 1.1 ms (3.8 releases, relock 0.0): other 1.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.2 | cpu lists_core3 1.1 lists_core2 1.2 render 2.3 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.12 max 1.0 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.2 (189/s max 13.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 478 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 25883 rms 9346 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 48.5 fps | frame 20.6 ms (max 23.2) = game 20.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.2 (queue 0.0) | gpu 6.9 flip 8.3 busy 6.9 (100%) | 641 calls 4201 tris (peak 4715) | preempt 111/s wait 0.01 max 0.4 ms
+[info] perf: game blocked 0.1 ms (2.2 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 20.5 | cpu lists_core3 1.7 lists_core2 1.6 render 3.2 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.10 max 0.5 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 20.5 (106/s max 12.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26137 rms 10249 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 652 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] did3d: 49.7 fps, 2432 triangles in 405 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 50)
+[info] perf: 48.2 fps | frame 20.8 ms (max 23.7) = game 20.8 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.7 (queue 0.0) | gpu 7.0 flip 8.2 busy 7.0 (100%) | 561 calls 3982 tris (peak 5122) | preempt 138/s wait 0.01 max 1.6 ms
+[info] perf: game blocked 0.4 ms (2.8 releases, relock 0.0): other 0.4 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 20.3 | cpu lists_core3 1.5 lists_core2 1.4 render 2.7 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.18 max 1.6 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 20.3 (133/s max 13.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27318 rms 10289 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 446 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 49.6 fps | frame 20.2 ms (max 21.6) = game 20.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.0 (queue 0.0) | gpu 6.6 flip 8.3 busy 6.6 (100%) | 435 calls 3384 tris (peak 4308) | preempt 158/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 0.6 ms (3.1 releases, relock 0.0): other 0.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.5 | cpu lists_core3 1.1 lists_core2 1.1 render 2.1 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.5 (153/s max 12.8) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26636 rms 9487 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 46.7 fps, 2247 triangles in 440 draws, 91 textures of 12209 KB, input to picture 38 ms (longest 48)
+[info] perf: 47.7 fps | frame 21.0 ms (max 24.6) = game 21.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.4 (queue 0.0) | gpu 6.7 flip 8.5 busy 6.7 (100%) | 502 calls 4036 tris (peak 5019) | preempt 115/s wait 0.01 max 0.3 ms
+[info] perf: game blocked 0.2 ms (2.3 releases, relock 0.0): other 0.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 20.8 | cpu lists_core3 1.3 lists_core2 1.3 render 2.5 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.08 max 0.3 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 20.8 (110/s max 13.4) timer callbacks 0.0 (5/s max 0.0) other 0.0 (1/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 491 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 29267 rms 10926 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 49.6 fps | frame 20.2 ms (max 22.6) = game 20.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.0 (queue 0.0) | gpu 6.3 flip 8.3 busy 6.3 (100%) | 397 calls 3388 tris (peak 4652) | preempt 235/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 1.5 ms (4.6 releases, relock 0.0): other 1.5 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 18.6 | cpu lists_core3 1.0 lists_core2 1.1 render 2.0 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 18.6 (231/s max 11.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 390 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 25706 rms 9749 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1855 triangles in 239 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 47)
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.2) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.6 (queue 0.0) | gpu 5.8 flip 8.3 busy 5.8 (100%) | 340 calls 3031 tris (peak 3983) | preempt 296/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 2.2 ms (5.8 releases, relock 0.1): other 2.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.8 | cpu lists_core3 0.9 lists_core2 0.9 render 1.7 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.8 (290/s max 10.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25606 rms 10328 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 423 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 48.7 fps | frame 20.5 ms (max 25.1) = game 20.5 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.2 (queue 0.0) | gpu 6.3 flip 8.2 busy 6.3 (99%) | 452 calls 2992 tris (peak 5171) | preempt 193/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 1.1 ms (3.9 releases, relock 0.0): other 1.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.4 | cpu lists_core3 1.2 lists_core2 1.3 render 2.3 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.4 (188/s max 14.5) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26339 rms 9594 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 47.5 fps, 2353 triangles in 508 draws, 91 textures of 12209 KB, input to picture 38 ms (longest 52)
+[info] perf: draw sort on, per frame: largest scene 511 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 47.0 fps | frame 21.3 ms (max 24.8) = game 21.3 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.0 (queue 0.0) | gpu 6.9 flip 8.5 busy 6.9 (100%) | 576 calls 4020 tris (peak 5441) | preempt 119/s wait 0.01 max 0.7 ms
+[info] perf: game blocked 0.2 ms (2.4 releases, relock 0.0): other 0.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 21.0 | cpu lists_core3 1.6 lists_core2 1.8 render 3.0 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.10 max 0.7 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 21.0 (114/s max 13.8) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25788 rms 9597 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 507 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 47.1 fps | frame 21.2 ms (max 24.5) = game 21.2 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.9 (queue 0.0) | gpu 8.5 flip 8.5 busy 8.5 (100%) | 530 calls 4211 tris (peak 5119) | preempt 108/s wait 0.02 max 1.5 ms
+[info] perf: game blocked 0.1 ms (2.2 releases, relock 0.0): other 0.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 21.1 | cpu lists_core3 1.7 lists_core2 1.7 render 3.0 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.21 max 1.6 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 21.1 (103/s max 13.5) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25987 rms 9675 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1990 triangles in 307 draws, 91 textures of 12209 KB, input to picture 38 ms (longest 52)
+[info] perf: 50.0 fps | frame 20.0 ms (max 21.6) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.6 (queue 0.0) | gpu 6.4 flip 8.2 busy 6.4 (100%) | 315 calls 3047 tris (peak 3512) | preempt 367/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 3.0 ms (7.2 releases, relock 0.1): other 3.0 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.0 | cpu lists_core3 0.8 lists_core2 0.8 render 1.6 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.0 (362/s max 11.8) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 310 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 25733 rms 9650 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 49.0 fps | frame 20.4 ms (max 22.9) = game 20.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.0 (queue 0.0) | gpu 5.2 flip 8.1 busy 5.2 (100%) | 389 calls 3466 tris (peak 4885) | preempt 157/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 0.6 ms (3.1 releases, relock 0.0): other 0.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.8 | cpu lists_core3 1.1 lists_core2 1.1 render 2.0 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.8 (152/s max 12.5) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 428 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 25726 rms 9846 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 47.7 fps, 2218 triangles in 356 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 49)
+[info] perf: 48.0 fps | frame 20.8 ms (max 23.7) = game 20.8 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.2 (queue 0.0) | gpu 5.8 flip 8.1 busy 5.8 (100%) | 414 calls 3782 tris (peak 4877) | preempt 187/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 1.0 ms (3.8 releases, relock 0.0): other 1.0 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.8 | cpu lists_core3 1.2 lists_core2 1.2 render 2.2 timer 0.0 audio 1.4 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.8 (182/s max 13.3) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27764 rms 9784 full scale 0 saturated 0 over 221312 frames, 10 buffers playing
+[info] perf: draw sort on, per frame: largest scene 365 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 49.0 fps | frame 20.4 ms (max 24.0) = game 20.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.4 (queue 0.0) | gpu 5.5 flip 8.6 busy 5.5 (100%) | 282 calls 3209 tris (peak 4889) | preempt 212/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 1.3 ms (4.2 releases, relock 0.0): other 1.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 19.1 | cpu lists_core3 0.7 lists_core2 0.8 render 1.5 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 19.1 (207/s max 13.3) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 29023 rms 10229 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 49.9 fps, 2007 triangles in 358 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 46)
+[info] perf: draw sort on, per frame: largest scene 233 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.3) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.4 (queue 0.0) | gpu 5.1 flip 8.3 busy 5.1 (100%) | 260 calls 2558 tris (peak 3422) | preempt 285/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 2.1 ms (5.6 releases, relock 0.1): other 2.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.9 | cpu lists_core3 0.7 lists_core2 0.7 render 1.4 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.9 (280/s max 11.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27150 rms 9646 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 49.1 fps | frame 20.4 ms (max 22.9) = game 20.4 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.0 (queue 0.0) | gpu 6.4 flip 8.5 busy 6.4 (100%) | 350 calls 2975 tris (peak 4466) | preempt 253/s wait 0.01 max 0.7 ms
+[info] perf: game blocked 1.8 ms (5.0 releases, relock 0.0): other 1.8 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 18.5 | cpu lists_core3 1.1 lists_core2 1.1 render 2.0 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.11 max 0.7 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 18.5 (248/s max 12.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 348 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 26179 rms 9715 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1660 triangles in 318 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 49)
+[info] perf: 50.0 fps | frame 20.0 ms (max 21.9) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.8 (queue 0.0) | gpu 5.8 flip 8.2 busy 5.8 (100%) | 336 calls 2871 tris (peak 3899) | preempt 342/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 2.8 ms (6.8 releases, relock 0.1): other 2.8 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.3 | cpu lists_core3 1.0 lists_core2 1.0 render 1.8 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.3 (338/s max 11.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 347 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 26445 rms 10033 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.1) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.0 (queue 0.0) | gpu 5.2 flip 8.3 busy 5.2 (100%) | 392 calls 3247 tris (peak 3943) | preempt 376/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 3.2 ms (7.4 releases, relock 0.1): other 3.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 16.8 | cpu lists_core3 1.1 lists_core2 1.1 render 2.1 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 16.8 (371/s max 10.3) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26863 rms 9273 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 355 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] did3d: 50.1 fps, 1153 triangles in 164 draws, 91 textures of 12209 KB, input to picture 32 ms (longest 46)
+[info] perf: 50.0 fps | frame 20.0 ms (max 21.7) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.3 (queue 0.0) | gpu 5.2 flip 8.5 busy 5.2 (100%) | 254 calls 2255 tris (peak 3170) | preempt 468/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 4.2 ms (9.3 releases, relock 0.1): other 4.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 15.8 | cpu lists_core3 0.6 lists_core2 0.7 render 1.3 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 15.8 (463/s max 10.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25641 rms 9628 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 222 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 50.0 fps | frame 20.0 ms (max 21.6) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.1 (queue 0.0) | gpu 4.8 flip 8.7 busy 4.8 (100%) | 220 calls 2233 tris (peak 2884) | preempt 464/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 4.2 ms (9.2 releases, relock 0.1): other 4.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 15.8 | cpu lists_core3 0.6 lists_core2 0.5 render 1.2 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 15.8 (459/s max 10.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25988 rms 9323 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 50.0 fps, 1600 triangles in 306 draws, 91 textures of 12209 KB, input to picture 32 ms (longest 44)
+[info] perf: draw sort on, per frame: largest scene 284 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.3) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.6 (queue 0.0) | gpu 5.1 flip 8.5 busy 5.1 (100%) | 308 calls 2753 tris (peak 4021) | preempt 330/s wait 0.01 max 0.2 ms
+[info] perf: game blocked 2.6 ms (6.5 releases, relock 0.1): other 2.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.4 | cpu lists_core3 0.8 lists_core2 0.9 render 1.6 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.08 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.4 (325/s max 10.8) timer callbacks 0.0 (5/s max 0.2) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 28323 rms 10603 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.3) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.4 (queue 0.0) | gpu 4.8 flip 8.5 busy 4.8 (100%) | 258 calls 2282 tris (peak 3229) | preempt 474/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 4.3 ms (9.4 releases, relock 0.1): other 4.3 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 15.7 | cpu lists_core3 0.7 lists_core2 0.7 render 1.4 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 15.7 (469/s max 10.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 253 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 27824 rms 9745 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1986 triangles in 373 draws, 91 textures of 12209 KB, input to picture 31 ms (longest 45)
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.6) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.6 (queue 0.0) | gpu 4.9 flip 8.3 busy 4.9 (100%) | 323 calls 2508 tris (peak 3525) | preempt 432/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 3.8 ms (8.5 releases, relock 0.1): other 3.8 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 16.2 | cpu lists_core3 0.8 lists_core2 0.9 render 1.7 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 16.2 (427/s max 11.0) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 313 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 27143 rms 10321 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: 49.9 fps | frame 20.0 ms (max 21.8) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.1 (queue 0.0) | gpu 5.5 flip 8.6 busy 5.5 (100%) | 402 calls 3053 tris (peak 4265) | preempt 416/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 3.6 ms (8.2 releases, relock 0.1): other 3.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 16.4 | cpu lists_core3 1.1 lists_core2 1.2 render 2.1 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 16.4 (410/s max 10.4) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] perf: draw sort on, per frame: largest scene 430 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 27014 rms 9780 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1886 triangles in 339 draws, 91 textures of 12209 KB, input to picture 32 ms (longest 46)
+[info] perf: 50.0 fps | frame 20.0 ms (max 21.9) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.7 (queue 0.0) | gpu 4.8 flip 8.7 busy 4.8 (100%) | 332 calls 2810 tris (peak 4232) | preempt 432/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 3.8 ms (8.5 releases, relock 0.1): other 3.8 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 16.2 | cpu lists_core3 0.9 lists_core2 0.9 render 1.7 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.09 max 0.2 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 16.2 (426/s max 10.8) timer callbacks 0.0 (5/s max 0.1) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 26227 rms 10029 full scale 0 saturated 0 over 221312 frames, 10 buffers playing
+[info] perf: draw sort on, per frame: largest scene 365 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 50.0 fps | frame 20.0 ms (max 22.5) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 1.9 (queue 0.0) | gpu 5.2 flip 8.8 busy 5.2 (100%) | 375 calls 3124 tris (peak 4106) | preempt 371/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 3.1 ms (7.3 releases, relock 0.1): other 3.1 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 16.9 | cpu lists_core3 1.0 lists_core2 1.1 render 2.0 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 16.9 (366/s max 10.4) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25756 rms 8948 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 50.0 fps, 1753 triangles in 454 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 45)
+[info] perf: draw sort on, per frame: largest scene 385 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 50.0 fps | frame 20.0 ms (max 21.9) = game 20.0 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 2.3 (queue 0.0) | gpu 5.5 flip 8.5 busy 5.5 (100%) | 446 calls 3162 tris (peak 3731) | preempt 322/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 2.5 ms (6.3 releases, relock 0.1): other 2.5 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.5 | cpu lists_core3 1.2 lists_core2 1.3 render 2.3 timer 0.0 audio 1.3 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.5 (317/s max 10.9) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 25766 rms 10205 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] perf: draw sort on, per frame: largest scene 501 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 52.2 fps | frame 19.1 ms (max 22.4) = game 19.1 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 3.5 (queue 1.0) | gpu 8.0 flip 9.7 busy 5.7 (83%) | 497 calls 3456 tris (peak 4269) | preempt 211/s wait 0.01 max 0.4 ms
+[info] perf: game blocked 1.2 ms (3.9 releases, relock 0.0): other 1.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 17.9 | cpu lists_core3 1.4 lists_core2 1.4 render 2.6 timer 0.0 audio 1.2 | timers 00591ae0 5/s 0.09 max 0.4 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 17.9 (206/s max 12.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27978 rms 10435 full scale 0 saturated 0 over 221312 frames, 9 buffers playing
+[info] did3d: 59.9 fps, 1249 triangles in 143 draws, 91 textures of 12209 KB, input to picture 49 ms (longest 63)
+[info] perf: draw sort on, per frame: largest scene 164 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] perf: 59.9 fps | frame 16.7 ms (max 16.8) = game 16.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 14.7 (queue 13.9) | gpu 30.6 flip 16.6 busy 0.0 (0%) | 163 calls 1586 tris (peak 2218) | preempt 130/s wait 0.01 max 0.0 ms
+[info] perf: game blocked 2.2 ms (2.1 releases, relock 0.0): other 2.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 14.5 | cpu lists_core3 0.3 lists_core2 0.4 render 0.8 timer 0.0 audio 1.1 | timers 00591ae0 5/s 0.07 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 14.5 (125/s max 11.0) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: mode 1 (pictures)
+[info] audio: peak 23267 rms 6434 full scale 0 saturated 0 over 221312 frames, 1 buffers playing
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: mode 640x480
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 640x480 drawn offscreen, scaled to the display when shown
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] audio: peak 10413 rms 397 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] audio: peak 0 rms 0 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] cd: device opened: 0
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] perf: 7.7 fps | frame 129.3 ms (max 12448.2) = game 129.3 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 13.8 (queue 13.1) | gpu 28.6 flip 16.0 busy 2.7 (8%) | 130 calls 1333 tris (peak 1487) | preempt 39/s wait 0.19 max 27.1 ms
+[info] perf: game blocked 21.0 ms (4.4 releases, relock 0.1): other 2.5 sleep 0.0 wait 0.0 cs 0.0 file 18.5 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 108.4 | cpu lists_core3 0.2 lists_core2 0.3 render 0.8 timer 0.1 audio 2.7 | timers 00591ae0 5/s 1.42 max 27.2 ms
+[info] perf: textures 83 uploads 20.5 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 86 0.5 ms
+[info] perf: lock by thread: main 108.4 (34/s max 227.2) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks: other 2 2 KB 0.01 (search 0.00) ms heap 82 40395 KB 0.47 (search 0.25) ms sound 2 68 KB 0.01 (search 0.01) ms
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] menu: page FRAME_STATRACE, pointer 405 438 to 415 433
+[info] audio: peak 22705 rms 2173 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] menu: page FRAME_STATCHAMP, pointer 415 433 to 415 433
+[info] menu: page FRAME_RALLYRACE, pointer 415 433 to 415 433
+[info] perf: 29.7 fps | frame 33.7 ms (max 64.3) = game 33.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.0 flip 7.8 busy 3.0 (98%) | 52 calls 198 tris (peak 274) | preempt 1638/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.8 ms (55.0 releases, relock 0.5): other 30.7 sleep 0.0 wait 0.0 cs 0.0 file 0.1 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 2.9 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.7 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 2.9 (1633/s max 2.6) timer callbacks 0.0 (5/s max 0.1) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: 29.7 fps, 110 triangles in 21 draws, 72 textures of 16680 KB, input to picture 40 ms (longest 63)
+[info] perf: draw sort on, per frame: largest scene 84 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] menu: page FRAME_STATCHAMP, pointer 144 433 to 415 433
+[info] audio: peak 26102 rms 6937 full scale 0 saturated 0 over 221312 frames, 1 buffers playing
+[info] menu: page FRAME_RALLYRACE, pointer 415 433 to 415 433
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.4) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.0 flip 9.6 busy 3.0 (100%) | 39 calls 129 tris (peak 148) | preempt 1663/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 31.2 ms (55.8 releases, relock 0.5): other 31.2 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 2.4 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.8 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 2.4 (1658/s max 1.1) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 27080 rms 5733 full scale 0 saturated 0 over 221312 frames, 2 buffers playing
+[info] menu: page FRAME_STATRACE, pointer 144 433 to 415 433
+[info] menu: page FRAME_STATCHAMP, pointer 415 433 to 415 433
+[info] menu: page FRAME_RALLYRACE, pointer 415 433 to 415 433
+[info] perf: 29.7 fps | frame 33.6 ms (max 49.9) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.0 flip 8.1 busy 3.0 (100%) | 45 calls 185 tris (peak 346) | preempt 1649/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.9 ms (55.3 releases, relock 0.5): other 30.9 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 2.7 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.8 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 2.7 (1644/s max 6.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: 29.7 fps, 334 triangles in 39 draws, 72 textures of 16680 KB, input to picture 13 ms (longest 28)
+[info] menu: page FRAME_CHAMPTRACK, pointer 415 433 to 415 433
+[info] perf: draw sort on, per frame: largest scene 42 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 27070 rms 7896 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 8.1 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1631/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.7 releases, relock 0.4): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.7 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1626/s max 1.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 19651 rms 4025 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 9.2 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1634/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.8 releases, relock 0.5): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1629/s max 1.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: 29.8 fps, 334 triangles in 39 draws, 72 textures of 16680 KB, input to picture 14 ms (longest 22)
+[info] perf: draw sort on, per frame: largest scene 40 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 19221 rms 4079 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 7.5 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1633/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.8 releases, relock 0.5): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1628/s max 1.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 19318 rms 3705 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 9.1 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1633/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.5 ms (54.7 releases, relock 0.4): other 30.5 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1628/s max 1.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: 29.7 fps, 334 triangles in 39 draws, 72 textures of 16680 KB, input to picture 14 ms (longest 22)
+[info] perf: draw sort on, per frame: largest scene 40 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 19551 rms 3770 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.0) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 8.3 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1635/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.8 releases, relock 0.5): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1630/s max 1.6) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 19156 rms 3901 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 8.0 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1632/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.7 releases, relock 0.5): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1627/s max 1.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: 29.7 fps, 334 triangles in 39 draws, 72 textures of 16680 KB, input to picture 14 ms (longest 22)
+[info] perf: draw sort on, per frame: largest scene 40 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 19280 rms 4142 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 8.8 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1633/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.7 releases, relock 0.5): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1628/s max 1.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 19563 rms 3961 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.7 ms (max 34.3) = game 33.7 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.4 (queue 0.0) | gpu 3.2 flip 7.6 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1630/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.7 releases, relock 0.4): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1625/s max 1.9) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] did3d: 29.7 fps, 334 triangles in 39 draws, 72 textures of 16680 KB, input to picture 14 ms (longest 22)
+[info] perf: draw sort on, per frame: largest scene 40 draws, 0.0 alpha-tested, HSR flush transitions 0.0 -> 0.0; all scenes 0.0 -> 0.0
+[info] audio: peak 19624 rms 3845 full scale 0 saturated 0 over 221312 frames, 0 buffers playing
+[info] perf: 29.7 fps | frame 33.6 ms (max 34.1) = game 33.6 (preempted 0.0) + wait 0.0 (fence 0.0) + gil 0.0 | render 0.5 (queue 0.0) | gpu 3.2 flip 8.4 busy 3.2 (100%) | 40 calls 346 tris (peak 346) | preempt 1632/s wait 0.01 max 0.1 ms
+[info] perf: game blocked 30.6 ms (54.7 releases, relock 0.4): other 30.6 sleep 0.0 wait 0.0 cs 0.0 file 0.0 swap 0.0 preempt 0.0 | lock held: game 0.0 timer 0.0 io 0.0 helper 0.0 main 3.1 | cpu lists_core3 0.0 lists_core2 0.0 render 0.5 timer 0.0 audio 0.6 | timers 00591ae0 5/s 0.05 max 0.1 ms
+[info] perf: textures 0 uploads 0.0 MB (0 on workers, 0.0 ms) | read-backs 0 0.0 MB 0.0 ms | cache 0 hits 0 evictions, 0.0 MB in 0 levels | waits render 0 0.0 ms game 0 0.0 ms | guest blocks 0 0.0 ms
+[info] perf: lock by thread: main 3.1 (1627/s max 1.7) timer callbacks 0.0 (5/s max 0.0) other 0.0 (0/s max 0.0) | blocks:
+[info] perf: audio renders unlocked 0 0.00 ms locked 0 0.00 ms () | loop unlocked 0 0.00 ms (0.00 ms per run, max 0.00), locked ticks 0 callbacks 0 notifications 0 library calls 0 | bank code 0 runs 0.00 ms (0 native 0 interpreted) 0 instructions 0 decodes | output 0 samples saturated 0 high 0 low
+[info] audio: peak 19253 rms 4154 full scale 0 saturated 0 over 221312 frames, 0 buffers playing

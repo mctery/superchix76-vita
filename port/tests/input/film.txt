@@ -1,0 +1,16 @@
+state 5 60000
+wait 3000
+level 0
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+wait 1200
+press cross
+state d 90000
+state f 60000
+wait 500
+end

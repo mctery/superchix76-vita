@@ -1,0 +1,155 @@
+state 5 60000
+wait 2500
+level 0
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+wait 400
+press cross
+state f 90000
+wait 700
+shot c0
+press start
+wait 600
+touch 0.5 0.55
+untouch
+wait 250
+press down
+wait 250
+press down
+wait 250
+press cross
+state 5 30000
+wait 1500
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+wait 400
+press cross
+state f 90000
+wait 700
+shot c1
+press start
+wait 600
+touch 0.5 0.55
+untouch
+wait 250
+press down
+wait 250
+press down
+wait 250
+press cross
+state 5 30000
+wait 1500
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+wait 400
+press cross
+state f 90000
+wait 700
+shot c2
+press start
+wait 600
+touch 0.5 0.55
+untouch
+wait 250
+press down
+wait 250
+press down
+wait 250
+press cross
+state 5 30000
+wait 1500
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+wait 400
+press cross
+state f 90000
+wait 700
+shot c3
+press start
+wait 600
+touch 0.5 0.55
+untouch
+wait 250
+press down
+wait 250
+press down
+wait 250
+press cross
+state 5 30000
+wait 1500
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+wait 400
+press cross
+state f 90000
+wait 700
+shot c4
+press start
+wait 600
+touch 0.5 0.55
+untouch
+wait 250
+press down
+wait 250
+press down
+wait 250
+press cross
+state 5 30000
+wait 1500
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+press cross
+wait 700
+wait 400
+press cross
+state f 90000
+wait 700
+shot c5
+press start
+wait 600
+touch 0.5 0.55
+untouch
+wait 250
+press down
+wait 250
+press down
+wait 250
+press cross
+state 5 30000
+wait 1500
+shot end
+end

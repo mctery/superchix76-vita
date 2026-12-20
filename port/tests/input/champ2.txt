@@ -1,0 +1,4 @@
+state 5 60000
+wait 3000
+shot m
+end

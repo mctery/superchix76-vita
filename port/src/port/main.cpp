@@ -1,0 +1,170 @@
+// SuperChix '76 for the PS Vita: starts the translated HotChix2.exe with the user's own files.
+// ux0:data/SuperChix76/ holds the installed game folder of the CD edition, the user's CD image (.cue and .bin, or disc.iso
+// without the music), sc76.cfg, registry.txt and sc76.log.
+#include "did3d.h"
+#include "guest_module.h"
+#include "preload.h"
+
+#include <fpu.h>
+#include <lib/file.h>
+#include <lib/guest.h>
+#include <lib/registry.h>
+#include <mmx.h>
+#include <platform/config.h>
+#include <native.h>
+#include <platform/cores.h>
+#include <platform/gxm.h>
+#include <platform/log.h>
+#include <platform/perf.h>
+#include <sc76.h>
+#include <winapi/extra.h>
+#include <winapi/kernel32.h>
+#include <psp2/ctrl.h>
+#include <psp2/kernel/processmgr.h>
+#include <psp2/power.h>
+#include <sys/stat.h>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+extern "C" {
+int          _newlib_heap_size_user      = 48 * 1024 * 1024;
+unsigned int sceUserMainThreadStackSize  = 4 * 1024 * 1024;
+}
+
+namespace d5use { void registerModule(win32::WinApplication& app); }
+namespace d5usex { void registerModule(win32::WinApplication& app); }
+namespace disw8r { void registerModule(win32::WinApplication& app); }
+
+namespace pf { extern void (*g_showFatal)(const char* message); }     // log.cpp
+namespace port { void notice(const std::string& title, const std::string& text); void showFatal(const char* message); }    // notice.cpp
+namespace win32 { void traceCalls(WinApplication& app); void traceFunctions(WinApplication& app); void checkFiles(); }   // calltrace.cpp, functiontrace.cpp, filecheck.cpp
+
+static const std::string s_data = "ux0:data/SuperChix76";
+
+// The system folder the game checks its DirectX version in (winapi_extra.cpp has the versions).
+static void makeSystemFolder()
+{
+    mkdir((s_data + "/windows").c_str(), 0777);
+    mkdir((s_data + "/windows/system").c_str(), 0777);
+    for (const char* name : { "ddraw.dll", "d3dim.dll", "dsound.dll", "dinput.dll" })
+    {
+        if (FILE* file = fopen((s_data + "/windows/system/" + name).c_str(), "ab"))
+            fclose(file);
+    }
+}
+
+// The game ships set to the keyboard and to 640x480. The first start chooses the joystick, so the left stick steers by its
+// position, and the Vita's own resolution; afterwards the choice is the player's (Options, or hcgs.ini).
+static void firstStart()
+{
+    const std::string marker = s_data + "/windows/vita-setup.txt", settings = s_data + "/hcgs.ini";
+    if (FILE* file = fopen(marker.c_str(), "rb"))
+    {
+        fclose(file);
+        return;
+    }
+    std::string text;
+    if (FILE* file = fopen(settings.c_str(), "rb"))
+    {
+        char buffer[512];
+        for (size_t n; (n = fread(buffer, 1, sizeof(buffer), file)) > 0; )
+            text.append(buffer, n);
+        fclose(file);
+    }
+    for (const char* line : { "Controls=1", "Resolution=960x544x16" })
+    {
+        const size_t name = strchr(line, '=') - line + 1, at = text.find(std::string(line, name));
+        if (at != std::string::npos)
+            text.replace(at, strcspn(text.c_str() + at, "\r\n"), line);
+    }
+    if (FILE* file = text.empty() ? nullptr : fopen(settings.c_str(), "wb"))
+    {
+        fwrite(text.data(), 1, text.size(), file);
+        fclose(file);
+    }
+    if (FILE* file = fopen(marker.c_str(), "wb"))
+    {
+        fputs("hcgs.ini was set to Controls=1 (analog steering) and Resolution=960x544x16 at the first start.\n", file);
+        fclose(file);
+    }
+}
+
+int main(int, char**)
+{
+    scePowerSetArmClockFrequency(444);
+    scePowerSetBusClockFrequency(222);
+    scePowerSetGpuClockFrequency(222);
+    scePowerSetGpuXbarClockFrequency(166);
+    mkdir("ux0:data", 0777);
+    mkdir(s_data.c_str(), 0777);
+    pf::logInit((s_data + "/sc76.log").c_str());
+    pf::logInfo("SuperChix '76 port %s starting", NFSU_VERSION);
+    x86::mmxSelfTest();
+    x86::fpuSelfTest();
+    pf::Config::load((s_data + "/sc76.cfg").c_str());
+    rc::g_translated = pf::Config::getInt("translated", 0) != 0;        // tests: without the native functions
+    pf::cores::init();
+    pf::perf::init(pf::Config::getBool("timing_log", false), false);
+    sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
+    pf::g_showFatal = &port::showFatal;
+
+    GuestModule exe, jpeg, audio, software;
+    if (!exe.load(s_data + "/HotChix2.exe", "37ae3161d8b66542c0eb39e94269877f5f284660bcd0cbe52371891486175437", 0, nullptr)
+        || !jpeg.load(s_data + "/d5use.dll", "735b07dd8e5c9eb2c6dabeb6edc7956946d9105cbfda4f03086fa0fd2cff9f0c", 0x500000, "d5use.dll")
+        || !audio.load(s_data + "/d5usex.dll", "d06d14673b0c2ddb0d5f3bb97b91518158d55e87de75cfd0d798d5941ffc4c4c", 0x570000,
+                       "d5usex.dll")
+        || !software.load(s_data + "/disw8R.dll", "0c297072f80a3751929fd47da6f47f2362d225cc820a4a5e4727a19758c8a85a", 0x5c0000,
+                          "disw8r.dll"))
+    {
+        port::notice("Game files needed", "This port does not contain the game. Copy the installed game folder of your SuperChix '76 CD to the "
+                     "memory card, so that this file exists:\n\n    ux0:data/SuperChix76/HotChix2.exe\n\nOnly the CD edition fits. If the "
+                     "file is there already, it is another edition or damaged; ux0:data/SuperChix76/sc76.log names the file.");
+        pf::g_showFatal = nullptr;
+        pf::fatal("the game files are missing or not the CD edition");
+    }
+    std::vector<win32::Section> sections = exe.sections;
+    sections.insert(sections.end(), jpeg.sections.begin(), jpeg.sections.end());
+    sections.insert(sections.end(), audio.sections.begin(), audio.sections.end());
+    sections.insert(sections.end(), software.sections.begin(), software.sections.end());
+
+    if (!pf::gxm::Device::get().init())
+        pf::fatal("graphics initialisation failed");
+    port::preload::start(s_data + "/");
+    makeSystemFolder();
+    firstStart();
+    if (!win32::disc::insert(s_data.c_str(), (s_data + "/disc").c_str()))
+        port::notice("Game CD needed", "The game looks for its CD, and there is none. Copy the image of your own SuperChix '76 CD (the .cue "
+                     "and the .bin file) to\n\n    ux0:data/SuperChix76/\n\nThe music is played from it as well.");
+    win32::File::setDataDirectory((s_data + "/").c_str());
+    win32::registry::load((s_data + "/registry.txt").c_str());
+    win32::kernel32::setModulePath("C:\\HotChix2.exe");
+    win32::kernel32::setResourceSection(0x400000, exe.resources);
+    {
+        sc76::Application app("\"C:\\HotChix2.exe\"", sections);
+        d5use::registerModule(app);
+        d5usex::registerModule(app);
+        disw8r::registerModule(app);
+        did3d::install(&app);
+        // The Options menu offers the resolutions of a table in the game's data: 640x480, 800x600, 1024x768, 1280x1024. The
+        // Vita's own takes the place of the third. The game derives the height of its view from the mode, so nothing is
+        // stretched in it.
+        const x86::reg32 screen[2] = { 960, 544 };
+        memcpy(win32::g_guestBase + 0x4bc158, screen, sizeof(screen));
+        win32::traceCalls(app);
+        win32::traceFunctions(app);
+        exe = jpeg = audio = software = GuestModule();
+        if (!win32::File::setCurrentDirectory("C:\\"))
+            pf::fatal("the game folder is missing");
+        if (pf::Config::getBool("file_check", false))
+            win32::checkFiles();
+        pf::logInfo("entering the game");
+        app.execute();
+    }
+    pf::logInfo("exiting");
+    did3d::shutdown();
+    pf::gxm::Device::get().shutdown();
+    pf::logShutdown();
+    sceKernelExitProcess(0);
+    return 0;
+}

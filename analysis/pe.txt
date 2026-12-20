@@ -1,0 +1,113 @@
+
+##### HotChix2.exe 897024 linker 6.0 built 2000-12-02 base 0x400000 entry 0xa1ca0 image 0xf7000 relocs 0
+   .text    va   0x1000 vs  0xac326 raw  0xad000 entropy 6.50 <- entry
+   .rdata   va  0xae000 vs   0x66ac raw   0x7000 entropy 4.10 
+   .data    va  0xb5000 vs  0x40e60 raw  0x25000 entropy 3.66 
+   .rsrc    va  0xf6000 vs    0x918 raw   0x1000 entropy 2.27 
+  import ole32.dll 2 CoInitialize CoUninitialize
+  import DINPUT.dll 1 DirectInputCreateA
+  import DSOUND.dll 1 #1
+  import IMM32.dll 1 ImmAssociateContext
+  import VERSION.dll 3 GetFileVersionInfoSizeA GetFileVersionInfoA VerQueryValueA
+  import WINMM.dll 10 mmioAdvance mmioSetInfo mmioDescend mmioGetInfo mmioAscend mmioSeek timeGetTime mmioClose mmioOpenA mmioRead
+  import MSACM32.dll 7 acmStreamUnprepareHeader acmMetrics acmStreamPrepareHeader acmStreamConvert acmStreamOpen acmStreamSize acmStreamClose
+  import KERNEL32.dll 99 GetCPInfo GetTimeZoneInformation VirtualFree SetStdHandle SetEnvironmentVariableA CompareStringA GetACP GetOEMCP CompareStringW GetPrivateProfileStringA GetPrivateProfileIntA WritePrivateProfileStringA GetProcAddress LoadLibraryA DeleteFileA GlobalMemoryStatus GetSystemDirectoryA SetCurrentDirectoryA CreateEventA OpenEventA SetThreadPriority GetCurrentThread SetPriorityClass GetCurrentProcess VirtualAlloc RtlUnwind GetModuleFileNameA QueryPerformanceFrequency LeaveCriticalSection EnterCriticalSection FreeLibrary GetLastError InitializeCriticalSection DeleteCriticalSection OutputDebugStringA Sleep CreateThread CloseHandle CreateFileA WriteFile SetFilePointer ReadFile SetEvent ResetEvent WaitForMultipleObjects GlobalLock GlobalAlloc GlobalFree GlobalUnlock GlobalHandle GlobalReAlloc GetFileAttributesA GetFileSize FindClose FindNextFileA FindFirstFileA FileTimeToSystemTime HeapDestroy ExitT
+  import USER32.dll 31 MoveWindow MessageBoxA PostQuitMessage ShowCursor wsprintfA GetFocus SendMessageA SetCursorPos GetWindowLongA SetWindowPos BeginPaint EndPaint DefWindowProcA GetWindowRect LoadIconA LoadCursorA RegisterClassA AdjustWindowRect CreateWindowExA UpdateWindow GetDesktopWindow GetDC SetCapture ShowWindow PeekMessageA GetMessageA TranslateMessage DispatchMessageA ReleaseCapture SystemParametersInfoA DestroyWindow
+  import GDI32.dll 7 GetStockObject SelectObject SetTextColor SetTextAlign SetBkMode GetDeviceCaps TextOutA
+  import SHELL32.dll 1 ShellExecuteA
+
+##### commonr.dll 130560 linker 4.20 built 2000-03-24 base 0x10000000 entry 0xe580 image 0x25000 relocs 4556
+   .text    va   0x1000 vs  0x172da raw  0x17400 entropy 6.52 <- entry
+   .rdata   va  0x19000 vs   0x306a raw   0x3200 entropy 5.27 
+   .data    va  0x1d000 vs   0x4b30 raw   0x3200 entropy 4.05 
+   .idata   va  0x22000 vs    0x940 raw    0xa00 entropy 5.08 
+   .reloc   va  0x23000 vs   0x160c raw   0x1800 entropy 5.65 
+  import WINMM.dll 1 timeGetTime
+  import KERNEL32.dll 85 InitializeCriticalSection GetCurrentThreadId TlsAlloc TlsFree CreateFileA ReadFile WriteFile CloseHandle GetFileSize SetFilePointer GetFileTime DeleteFileA FindFirstFileA GetFileAttributesA FindClose FindNextFileA OutputDebugStringA FileTimeToSystemTime CreateDirectoryA RemoveDirectoryA GlobalLock GlobalAlloc GlobalFree GlobalUnlock GlobalHandle GlobalReAlloc DebugBreak lstrlenA _lclose FlushFileBuffers _lwrite _llseek OpenFile HeapDestroy CompareStringA SetStdHandle GetLastError FileTimeToLocalFileTime GetCurrentDirectoryA GetFullPathNameA GetDriveTypeA GetCommandLineA GetProcAddress GetModuleHandleA GetVersion HeapFree SetEnvironmentVariableA HeapReAlloc DeleteCriticalSection EnterCriticalSection LeaveCriticalSection ExitProcess MultiByteToWideChar LCMapStringA WideCharToMultiByte LCMapStringW HeapAlloc TerminateProcess GetCurrentProcess TlsSetValue SetLastError TlsGetValue FreeEnviron
+  import USER32.dll 3 wsprintfA GetFocus MessageBoxA
+  exports 287 DiAcos DiAl2DProjPoint2Line DiAlConstructByProjections DiAlCrossFloatSpheres DiAlCrossSnippetWithXZChain DiAlDecomposeAsScalar DiAlDecomposeVectorByDir DiAlDistV3dToLine DiAlEqualizeProjections DiAlFindMaxRadius DiAlFindMinMax DiAlFindVerticesPlace DiAlFloat2Long DiAlGetAlpha DiAlGetClosestSnipPointInSphere DiAlGetLineConeIntersection DiAlGetLinesIntersectionPoint DiAlGetNearestPointIdx DiAlGetPhi DiAlGetPlaneLineIntersection DiAlGetPointProjectToSnippet DiAlGetProjections2Line DiAlGetRaySnipIntersectionPoint DiAlGetUpAlpha DiAlGetVectorsAngle DiAlGetVisionPairOfPolygon DiAlIsLinesIntersected DiAlIsPointInXZPolygon DiAlIsSnippetIntersectBBox DiAlIsZeroInPolygon DiAlLineCircleCollision DiAlLineCrossPlane DiAlLineCrossTriangle DiAlLineCrossTriangleSlow DiAlLineDirCircleCollision DiAlPointInsidePoly DiAlProjPoint2Line DiAlRotateV2d DiAlSetFpuRoundMode DiAlSetVector DiAlSetVectorLength DiAlSphereCrossPlane DiAlSphereCrossPoly DiAlSplitPolygonToConvex DiAlSystemClose DiAlSystemOpen DiAlVectorLength DiAlVectors2DDist DiAlVectorsDist DiBBoxInBBox DiBBoxIntersected DiBBoxUnite DiCos DiCpuGetFamily DiCpuGetVendorString DiCpuIsMMXSupport DiCpuIsXMMSupport DiCpuSystemClose DiCpuSystemOpen DiErrorSystemStart DiErrorSystemStop DiFRandomIn DiFileClose DiFileCreate DiFileDelete DiFileExist DiFileForAllInFolderEx DiFileGetAttributes DiFileGetPos DiFileGetSize DiFileGetTime DiFileIOSystemClose DiFileIOSystemOpen DiFileOpen DiFilePAKAddCodingProcedure DiFilePAKCloseAllPAK DiFilePAKClosePAK DiFilePAKCreatePAK DiFilePAKDisable DiFilePAKEnable DiFilePAKGetPrority DiFilePAKOpenPAK DiFilePAKSetPrority DiFilePAKSystemClose DiFilePAKSystemOpen DiFileRead DiFileSeek DiFileTimeCompare DiFileWrite DiFpuFloat2LongClosest DiFpuFloat2LongNegInf DiFpuFloat2LongPosInf DiFpuFloat2LongTruncate DiFpuRound
+
+##### d5use.dll 278528 linker 6.0 built 1999-09-10 base 0x10000000 entry 0x2c9f2 image 0x46000 relocs 6836
+   .text    va   0x1000 vs  0x35095 raw  0x36000 entropy 6.57 <- entry
+   .rdata   va  0x37000 vs   0x7251 raw   0x8000 entropy 6.80 
+   .data    va  0x3f000 vs   0x43bc raw   0x3000 entropy 5.03 
+   .reloc   va  0x44000 vs   0x1de2 raw   0x2000 entropy 6.07 
+  import WSOCK32.dll 14 #3 #23 #12 #2 #1 #9 #116 #115 #111 #4 #16 #19 #52 #13
+  import WINMM.dll 1 timeGetTime
+  import KERNEL32.dll 64 SetEndOfFile SetStdHandle GetStringTypeW GetStringTypeA IsBadCodePtr GetLastError CreateMutexA CloseHandle OpenMutexA ReleaseMutex GetModuleFileNameA OutputDebugStringA GetComputerNameA GetVolumeInformationA CreateDirectoryA GetCommandLineA VirtualAlloc GetCurrentProcessId CreateFileA GetFileAttributesA SetFilePointer ReadFile GetOEMCP GetACP GetCPInfo GetModuleHandleA GetProcAddress WriteFile GetEnvironmentStringsW GetEnvironmentStrings WideCharToMultiByte FreeEnvironmentStringsW FreeEnvironmentStringsA GetStartupInfoA GetFileType GetStdHandle SetHandleCount VirtualFree HeapCreate HeapDestroy HeapReAlloc LCMapStringA SetEnvironmentVariableA CompareStringW CompareStringA MultiByteToWideChar FlushFileBuffers IsBadWritePtr IsBadReadPtr SetUnhandledExceptionFilter LoadLibraryA LCMapStringW HeapAlloc GetExitCodeProcess GetVersion RtlUnwind ExitProcess TerminateProcess GetCurrentProcess WaitF
+  import USER32.dll 25 SetWindowTextA MessageBoxA LoadCursorA RegisterClassA CreateWindowExA UpdateWindow GetSystemMetrics MoveWindow PeekMessageA TranslateMessage DispatchMessageA PostQuitMessage DestroyWindow GetClientRect GetWindowRect ShowWindow SetCursor ShowCursor ReleaseCapture SetCapture GetFocus ValidateRect SendMessageA InvalidateRect DefWindowProcA
+  import ADVAPI32.dll 9 RegEnumKeyExA RegDeleteKeyA RegDeleteValueA GetUserNameA RegOpenKeyExA RegQueryValueExA RegCreateKeyExA RegSetValueExA RegCloseKey
+  import ole32.dll 1 CoInitialize
+  exports 19 Di5Buy Di5BuyPossible Di5CheckIsKeyLocked Di5GetPropertyKey Di5GetRunState Di5LaunchBrowser Di5SetRunState Di5UseCreateEmptyJpeg Di5UseDestroyJpeg Di5UseGetJpegDesc Di5UseGetJpegHeight Di5UseGetJpegWidth Di5UseLockJpegPixels Di5UseReadJpeg Di5UseReadJpegFromMemory Di5UseSetJpegCompression Di5UseUnlockJpegPixels Di5UseWriteJpeg Di5UseWriteJpegToMemory
+
+##### D5use.dll.file29 413696 linker 6.0 built 2000-11-24 base 0x10000000 entry 0x439a2 image 0x66000 relocs 10128
+   .text    va   0x1000 vs  0x4fa9c raw  0x50000 entropy 6.65 <- entry
+   .rdata   va  0x51000 vs   0x9bf1 raw   0xa000 entropy 7.03 
+   .data    va  0x5b000 vs   0x7d8c raw   0x7000 entropy 4.88 
+   .reloc   va  0x63000 vs   0x2c30 raw   0x3000 entropy 6.02 
+  import WSOCK32.dll 14 #9 #13 #12 #2 #111 #52 #16 #19 #4 #115 #116 #3 #1 #23
+  import WINMM.dll 1 timeGetTime
+  import KERNEL32.dll 76 GetFileAttributesA LCMapStringA CreateFileA SetEnvironmentVariableA CompareStringW CompareStringA SetStdHandle GetWindowsDirectoryA GetLastError CreateMutexA OpenMutexA ReleaseMutex CloseHandle Sleep GetModuleFileNameA OutputDebugStringA GetComputerNameA GetVolumeInformationA GetModuleHandleA GetProcAddress LoadLibraryA GetStringTypeW GetStringTypeA MultiByteToWideChar GetTimeZoneInformation LCMapStringW GetCPInfo GetCurrentDirectoryA GetFullPathNameA SetFilePointer IsBadWritePtr VirtualAlloc FlushFileBuffers ReadFile FindFirstFileA GetEnvironmentStringsW GetEnvironmentStrings WideCharToMultiByte FreeEnvironmentStringsW FreeEnvironmentStringsA GetStartupInfoA GetFileType GetStdHandle SetHandleCount VirtualFree HeapCreate HeapDestroy RtlUnwind CreateProcessA WaitForSingleObject SetUnhandledExceptionFilter IsBadReadPtr IsBadCodePtr RaiseException SetEndOfFile GetACP GetOEMCP WriteFile GetE
+  import USER32.dll 29 ShowCursor ReleaseCapture TranslateMessage DispatchMessageA PeekMessageA SetWindowTextA UpdateWindow LoadCursorA FindWindowA MessageBoxA RegisterClassA CreateWindowExA AdjustWindowRect GetSystemMetrics MoveWindow GetForegroundWindow IsIconic SetCursor DestroyWindow PostQuitMessage GetClientRect GetWindowRect ShowWindow DefWindowProcA InvalidateRect SetCapture GetFocus ValidateRect SendMessageA
+  import ADVAPI32.dll 9 RegDeleteValueA RegEnumKeyExA RegDeleteKeyA GetUserNameA RegOpenKeyExA RegQueryValueExA RegCreateKeyExA RegSetValueExA RegCloseKey
+  import SHELL32.dll 2 ShellExecuteA FindExecutableA
+  import ole32.dll 3 CoCreateGuid CoInitialize CoUninitialize
+  exports 19 Di5Buy Di5BuyPossible Di5CheckIsKeyLocked Di5GetPropertyKey Di5GetRunState Di5LaunchBrowser Di5SetRunState Di5UseCreateEmptyJpeg Di5UseDestroyJpeg Di5UseGetJpegDesc Di5UseGetJpegHeight Di5UseGetJpegWidth Di5UseLockJpegPixels Di5UseReadJpeg Di5UseReadJpegFromMemory Di5UseSetJpegCompression Di5UseUnlockJpegPixels Di5UseWriteJpeg Di5UseWriteJpegToMemory
+
+##### d5usex.dll 299008 linker 6.0 built 2000-11-25 base 0x10000000 entry 0x23e72 image 0x4a000 relocs 10836
+   .text    va   0x1000 vs  0x31d3c raw  0x32000 entropy 6.67 <- entry
+   .rdata   va  0x33000 vs   0x8409 raw   0x9000 entropy 6.92 
+   .data    va  0x3c000 vs   0xaf00 raw   0xa000 entropy 5.66 
+   .reloc   va  0x47000 vs   0x2e82 raw   0x3000 entropy 6.32 
+  import USER32.dll 31 SetWindowTextA GetClassNameA GetWindowTextA SendMessageA IsIconic UpdateWindow LoadCursorA FindWindowA RegisterClassA CreateWindowExA AdjustWindowRect GetSystemMetrics MoveWindow GetForegroundWindow PeekMessageA TranslateMessage DispatchMessageA PostQuitMessage GetClientRect GetWindowRect ShowWindow MessageBoxA DestroyWindow DefWindowProcA InvalidateRect ShowCursor SetCursor ValidateRect GetFocus SetCapture ReleaseCapture
+  import WINMM.dll 26 timeSetEvent timeBeginPeriod timeGetDevCaps timeEndPeriod timeKillEvent mmioClose mmioAscend mmioRead mmioDescend mmioOpenA mmioSeek mmioSetInfo mmioAdvance mmioGetInfo mixerOpen mixerGetLineInfoA mixerGetNumDevs mixerGetDevCapsA mixerGetLineControlsA mixerSetControlDetails mixerGetControlDetailsA mixerClose mciGetErrorStringA mciSendStringA mciSendCommandA timeGetTime
+  import DSOUND.dll 1 #1
+  import ole32.dll 4 CoCreateGuid CoCreateInstance CoUninitialize CoInitialize
+  import KERNEL32.dll 86 HeapDestroy FreeEnvironmentStringsA GlobalLock SetEnvironmentVariableA CompareStringW CompareStringA RaiseException SetEndOfFile IsBadCodePtr IsBadReadPtr SetUnhandledExceptionFilter GetStringTypeW GetStringTypeA GetTimeZoneInformation LCMapStringW LCMapStringA CreateFileA FileTimeToSystemTime FindClose GetFileAttributesA IsBadWritePtr GetOEMCP GetProcAddress LoadLibraryA GetModuleFileNameA GetModuleHandleA GetLastError CreateMutexA OpenMutexA ReleaseMutex CloseHandle GetWindowsDirectoryA GetDiskFreeSpaceA Sleep OutputDebugStringA GetComputerNameA GetVolumeInformationA MultiByteToWideChar CreateThread CreateEventA WaitForMultipleObjects WaitForSingleObject SetEvent GlobalFree GlobalUnlock GlobalHandle SetStdHandle GlobalAlloc GetCommandLineA GetVersion GetExitCodeProcess CreateProcessA DeleteFileA RemoveDirectoryA GetACP VirtualFree FileTimeToLocalFileTime GetDriveTypeA FindFirstFileA Mo
+  import ADVAPI32.dll 9 RegOpenKeyExA RegDeleteValueA RegEnumKeyExA RegDeleteKeyA GetUserNameA RegQueryValueExA RegCreateKeyExA RegSetValueExA RegCloseKey
+  import SHELL32.dll 2 FindExecutableA ShellExecuteA
+  exports 11 D5AppIsLocked D5AppSetRunState D5AudioReinit D5AudioTrackPause D5AudioTrackPlay D5AudioTrackRewind D5AudioTrackSelect D5AudioTrackStop D5AudioTrackVolumeSet D5SystemClose D5SystemOpen
+
+##### did3d.dll 131072 linker 6.0 built 2000-04-06 base 0x10000000 entry 0xe5ea image 0x21000 relocs 2948
+   .text    va   0x1000 vs  0x1358a raw  0x14000 entropy 6.36 <- entry
+   .rdata   va  0x15000 vs   0x2a0f raw   0x3000 entropy 6.20 
+   .data    va  0x18000 vs   0x5cf8 raw   0x5000 entropy 4.96 
+   .rsrc    va  0x1e000 vs    0x280 raw   0x1000 entropy 0.68 
+   .reloc   va  0x1f000 vs   0x12ee raw   0x2000 entropy 3.18 
+  import WINMM.dll 1 timeGetTime
+  import DDRAW.dll 2 DirectDrawCreateClipper DirectDrawCreate
+  import KERNEL32.dll 70 ReadFile OutputDebugStringA SetFilePointer InitializeCriticalSection DeleteCriticalSection LeaveCriticalSection EnterCriticalSection CreateEventA WriteFile CloseHandle SetEndOfFile FreeLibrary GetProcAddress LoadLibraryA GetVersionExA Sleep ResumeThread SetThreadPriority SetPriorityClass CreateThread SuspendThread GetSystemInfo GetTempFileNameA CreateFileA ResetEvent GetLastError WaitForMultipleObjects SetEvent GetCommandLineA GetFileType GetStdHandle FlushFileBuffers HeapFree HeapAlloc HeapReAlloc GetVersion HeapDestroy HeapCreate VirtualFree ExitProcess VirtualAlloc GetModuleHandleA TerminateProcess GetCurrentProcess GetCurrentThreadId TlsSetValue TlsAlloc TlsFree SetLastError TlsGetValue SetHandleCount GetACP GetStartupInfoA GetModuleFileNameA FreeEnvironmentStringsA FreeEnvironmentStringsW WideCharToMultiByte GetEnvironmentStrings GetEnvironmentStringsW InterlockedDecrement Interlock
+  import USER32.dll 7 GetDesktopWindow ClientToScreen MessageBoxA DestroyWindow SendMessageA GetSystemMetrics GetFocus
+  import GDI32.dll 8 CreatePen TextOutA SetTextColor DeleteObject SetBkMode SelectObject SetTextAlign CreateFontA
+  exports 32 BeginScene ConvertTexture DrawPrimitiveBegin DrawPrimitiveContinue DrawPrimitiveEnd EndScene EnumerateDevices GetDriverCaps GetDriverName GetRenderState GetState GetTextureFormats ImageLoad ImageUnload LoadTexture LockTexture PictureAdd PictureMoveTo PictureRemove PictureSetRect QueryTexture ReloadTexture SendCommand SetBackdrop SetRenderState SetState StartDevice StartDriver StopDevice StopDriver UnloadTexture UnlockTexture
+
+##### txdconvert.dll 91648 linker 4.20 built 2000-03-25 base 0x10000000 entry 0x6a40 image 0x1d000 relocs 3232
+   .text    va   0x1000 vs   0xe1f0 raw   0xe200 entropy 6.46 <- entry
+   .rdata   va  0x10000 vs   0x13c5 raw   0x1400 entropy 4.23 
+   .data    va  0x12000 vs   0x6578 raw   0x3200 entropy 3.30 
+   .idata   va  0x19000 vs    0x880 raw    0xa00 entropy 4.80 
+   .reloc   va  0x1a000 vs   0x2e3a raw   0x3000 entropy 2.49 
+  import CommonR.dll 26 DiStreamDestroy DiStreamCreate DiFileForAllInFolderEx DiStreamRead _DiMemFreeCheck _DiMemAllocCheck DiStreamSeek DiStreamGetPos DiFileOpen DiFileClose DiStreamGetFileName DiStreamWrite _DiMemManagerCreateCheck DiMemManagerDestroy DiMemManagerAllocate DiMemManagerFree DiRingPartSearch DiSetLastError _DiMemReallocCheck DiStringExtractFileExt DiStringBuildIndexedName DiFileDelete DiStringBuildImageMaskFileName DiStringRemoveExt DiSqrt DiPathUseCurrentDir
+  import KERNEL32.dll 51 HeapDestroy GetLastError HeapCreate SetHandleCount GetFileType GetStdHandle VirtualFree HeapFree GetModuleFileNameA GetCPInfo GetACP GetOEMCP FreeEnvironmentStringsA MultiByteToWideChar GetEnvironmentStrings FreeEnvironmentStringsW GetEnvironmentStringsW WideCharToMultiByte WriteFile InitializeCriticalSection EnterCriticalSection LeaveCriticalSection TlsSetValue TlsFree TlsGetValue VirtualAlloc SetFilePointer GetStringTypeA GetStringTypeW LCMapStringA LCMapStringW SetStdHandle FlushFileBuffers GetLocaleInfoA GetLocaleInfoW CloseHandle TerminateProcess GetCurrentThreadId GetCurrentProcess GetModuleHandleA ExitProcess GetVersion HeapAlloc GetCommandLineA LoadLibraryA FreeLibrary GetStartupInfoA GetProcAddress DeleteCriticalSection TlsAlloc SetLastError
+  import USER32.dll 0 
+  exports 2 DiTxdDecompress DiTxdDecompressDirectory
+
+##### srkey.exe 192512 linker 6.0 built 2000-11-22 base 0x400000 entry 0x12fd4 image 0x33000 relocs 0
+   .text    va   0x1000 vs  0x1cb30 raw  0x1d000 entropy 6.68 <- entry
+   .rdata   va  0x1e000 vs   0x62a2 raw   0x7000 entropy 6.89 
+   .data    va  0x25000 vs   0x820c raw   0x5000 entropy 4.59 
+   .rsrc    va  0x2e000 vs   0x46f0 raw   0x5000 entropy 3.69 
+  import KERNEL32.dll 73 GetModuleFileNameA HeapDestroy GetFullPathNameA WriteFile HeapReAlloc SetEnvironmentVariableA GetCPInfo GetACP GetProcAddress LoadLibraryA GetModuleHandleA ReleaseMutex Sleep GetLastError CreateMutexA OutputDebugStringA GetComputerNameA GetVolumeInformationA OpenMutexA CloseHandle GetWindowsDirectoryA GetStartupInfoA GetCommandLineA GetVersion ExitProcess DeleteFileA RemoveDirectoryA FindClose FileTimeToSystemTime FileTimeToLocalFileTime GetDriveTypeA FindFirstFileA MoveFileA CreateDirectoryA FindNextFileA GetExitCodeProcess WaitForSingleObject CreateProcessA HeapFree HeapAlloc SetEndOfFile CompareStringW RtlUnwind GetOEMCP TerminateProcess GetCurrentProcess UnhandledExceptionFilter FreeEnvironmentStringsA FreeEnvironmentStringsW WideCharToMultiByte GetEnvironmentStrings GetEnvironmentStringsW SetHandleCount GetStdHandle GetFileType GetSystemDirectoryA HeapCreate VirtualFree GetTimeZoneI
+  import USER32.dll 37 PeekMessageA MessageBeep DestroyWindow DefWindowProcA IsIconic SendMessageA ValidateRect GetFocus SetCapture ReleaseCapture ShowCursor SetCursor ShowWindow GetClientRect PostQuitMessage DispatchMessageA TranslateMessage MessageBoxA GetForegroundWindow AdjustWindowRect CreateWindowExA RegisterClassA FindWindowA LoadCursorA UpdateWindow SetWindowTextA GetDlgItem SetFocus GetWindowRect GetSystemMetrics MoveWindow InvalidateRect SetDlgItemTextA SendDlgItemMessageA GetDlgItemTextA EndDialog DialogBoxParamA
+  import WINMM.dll 1 timeGetTime
+  import ADVAPI32.dll 9 RegSetValueExA RegDeleteKeyA RegQueryValueExA GetUserNameA RegCreateKeyExA RegEnumKeyExA RegDeleteValueA RegOpenKeyExA RegCloseKey
+  import SHELL32.dll 2 ShellExecuteA FindExecutableA
+  import ole32.dll 3 CoUninitialize CoCreateGuid CoInitialize
+
+##### UnChix.dll 28672 linker 6.0 built 2000-12-01 base 0x10000000 entry 0x1159 image 0x7000 relocs 940
+   .text    va   0x1000 vs   0x2b26 raw   0x3000 entropy 6.18 <- entry
+   .rdata   va   0x4000 vs    0x86b raw   0x1000 entropy 3.34 
+   .data    va   0x5000 vs    0x900 raw   0x1000 entropy 0.71 
+   .reloc   va   0x6000 vs    0x48c raw   0x1000 entropy 2.21 
+  import KERNEL32.dll 44 GetEnvironmentStringsW GetCommandLineA GetVersion ExitProcess TerminateProcess GetCurrentProcess GetCurrentThreadId TlsSetValue TlsAlloc TlsFree TlsGetValue SetHandleCount GetStdHandle GetFileType GetStartupInfoA DeleteCriticalSection GetModuleFileNameA FreeEnvironmentStringsA FreeEnvironmentStringsW WideCharToMultiByte GetEnvironmentStrings WinExec HeapDestroy HeapCreate VirtualFree HeapFree WriteFile InitializeCriticalSection EnterCriticalSection LeaveCriticalSection HeapAlloc GetCPInfo GetACP GetOEMCP VirtualAlloc HeapReAlloc GetProcAddress LoadLibraryA MultiByteToWideChar LCMapStringA LCMapStringW GetStringTypeA GetStringTypeW RtlUnwind
+  exports 2 UninstInitialize UninstUnInitialize

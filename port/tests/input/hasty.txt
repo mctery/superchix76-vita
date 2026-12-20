@@ -1,0 +1,50 @@
+wait 300
+press cross
+wait 200
+press cross
+state 5 60000
+wait 300
+press cross
+wait 300
+press cross
+wait 300
+press cross
+wait 300
+press cross
+wait 300
+press cross
+wait 600
+press cross
+state d 90000
+shot lights
+state f 60000
+wait 1000
+shot race
+press start
+wait 500
+shot pause
+touch 0.5 0.55
+untouch
+wait 200
+press down
+wait 200
+press down
+wait 200
+press cross
+state 5 30000
+wait 200
+press cross
+wait 300
+press cross
+wait 300
+press cross
+wait 300
+press cross
+wait 300
+press cross
+wait 600
+press cross
+state d 90000
+wait 500
+shot again
+end

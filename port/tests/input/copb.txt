@@ -1,0 +1,48 @@
+state 5 20000
+wait 2500
+press down
+wait 500
+shot m0
+press cross
+wait 1500
+shot m1
+press cross
+wait 1500
+shot m2
+press cross
+wait 1500
+shot m3
+press cross
+wait 1500
+shot m4
+press cross
+state f 60000
+drive on
+wait 8000
+shot c1
+state 13 600000
+wait 1500
+shot c2
+state 16 60000
+wait 2500
+shot c3
+drive off
+press cross
+wait 2000
+state f 90000
+wait 3000
+shot c4
+drive on
+state 13 600000
+state 16 60000
+wait 2500
+shot c5
+press down
+wait 600
+shot c6
+press cross
+wait 2000
+state 5 60000
+wait 5000
+shot c7
+end

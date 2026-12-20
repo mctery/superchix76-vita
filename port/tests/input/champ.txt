@@ -1,0 +1,19 @@
+state 5 60000
+wait 3000
+level 0
+press cross
+wait 900
+shot a
+press cross
+wait 900
+shot b
+press cross
+wait 900
+shot c
+press cross
+wait 900
+shot d
+press cross
+wait 900
+shot e
+end

@@ -1,0 +1,5 @@
+HotChix2.exe text 705318 covered 46.8% functions 2114 instructions 111251 {'int': 102333, 'x87': 8403, 'mmx': 515} {'call mem': 616, 'call reg': 282, 'jmp table': 50, 'jmp mem': 19, 'call table': 4}
+commonr.dll text 94938 covered 27.2% functions 194 instructions 8975 {'int': 8765, 'x87': 210} {'call mem': 110, 'call reg': 45, 'jmp table': 8, 'jmp mem': 4}
+did3d.dll text 79242 covered 51.4% functions 266 instructions 14985 {'int': 14864, 'x87': 121} {'call mem': 255, 'call reg': 60, 'jmp table': 22, 'jmp mem': 3, 'call table': 3}
+txdconvert.dll text 57840 covered 55.5% functions 195 instructions 11113 {'int': 10630, 'x87': 208, 'mmx': 275} {'jmp mem': 20, 'call mem': 115, 'call reg': 61, 'jmp table': 9}
+d5usex.dll text 204092 covered 87.9% functions 1080 instructions 65666 {'int': 64528, 'x87': 1138} {'call mem': 1553, 'call reg': 105, 'jmp table': 40, 'jmp mem': 5, 'call table': 3, 'jmp reg': 3}

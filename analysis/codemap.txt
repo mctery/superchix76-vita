@@ -1,0 +1,132 @@
+functions 3229 total size 1703594 source-file strings 131 functions tagged 216
+00402a90-00402a90    1  D:\HC2\src\Cb\A9Coeff.c
+00404040-00404040    1  D:\HC2\src\Cb\A9Lmar.c
+00407dd0-00407dd0    1  D:\HC2\src\Sfx\Source\Ca3DFog.c
+00408bf0-00408bf0    1  D:\HC2\src\Sfx\Source\Ca3DText.c
+0040a730-0040ab70    2  D:\HC2\src\Sfx\Source\Cabklgt.c
+0040dcd0-0040dcd0    1  D:\HC2\src\CaChamp.c
+00411b10-00411b10    1  D:\HC2\src\CaDatDsc.c
+00413cc0-00414da0    3  D:\HC2\src\cockpit\CaElFrm.c
+004159b0-00415ff0    3  D:\HC2\src\Sfx\Source\CaFlag.c
+004160d0-004160d0    1  D:\HC2\src\Sfx\Source\CaFlare.c
+00418f80-00418f80    1  D:\HC2\src\CaGmStat.c
+0041ad50-0041ad50    1  D:\HC2\src\CaId.c
+0041bc40-0041bc40    1  D:\HC2\src\Col\CaImMain.c
+0041d6a0-0041d6a0    1  D:\HC2\src\menu\CaInMenu.c
+0041f030-0041f030    1  D:\HC2\src\CaJoystk.c
+0041f290-0041f290    1  D:\HC2\src\Sfx\Source\CaLFrame.c
+0041fa40-0041fc80    2  D:\HC2\src\Sfx\Source\CaLtDiv.c
+00422410-00422410    1  D:\HC2\src\Sfx\Source\CaLtHous.c
+00422930-00422930    1  D:\HC2\src\CaMain.c
+004237e0-00423de0    2  D:\HC2\src\Sfx\Source\CaMap.c
+00424550-00424550    1  D:\HC2\src\CaMater.c
+004270c0-004270c0    1  D:\HC2\src\menu\CaMnDev.c
+0042d090-0042d090    1  D:\HC2\src\menu\CAMnObj.c
+004334e0-00433760    2  D:\HC2\src\Sfx\Source\CaPLamp.c
+004351a0-004351a0    1  D:\HC2\src\Sfx\Source\CaPoster.c
+004353f0-004353f0    1  D:\HC2\src\cockpit\CaPrgBar.c
+004371c0-004371c0    1  D:\HC2\src\Sfx\Source\CaRefGla.c
+00439810-00439810    1  D:\HC2\src\Cb\CaRoad.c
+0043a820-0043a820    1  D:\HC2\src\CaScnBrd.c
+0043a970-0043a970    1  D:\HC2\src\CaScrt.c
+0043b930-0043b930    1  D:\HC2\src\Sfx\Source\Cashdw.c
+00440b20-00440b20    1  D:\HC2\src\Sfx\Source\CaSShad.c
+00446ef0-004472f0    2  D:\HC2\src\CaWorld.c
+00448120-00448240    2  D:\HC2\src\Sfx\Source\Cazrange.c
+00448790-00448790    1  D:\HC2\src\Sfx\Source\DiMOLCol.c
+00448ca0-00448e20    3  D:\HC2\src\Sfx\Source\DiMovObj.c
+0044c580-0044c730    2  D:\Engine6\TOOLS\fmenu\Source\DiMnText.c
+0044e7f0-0044e7f0    1  D:\Engine6\TOOLS\fmenu\Source\DiMnSys.c
+0044f040-0044f2b0    2  D:\Engine6\TOOLS\fmenu\Source\DiMnTxIn.c
+00455700-00456350    5  D:\Engine6\Graphics\Clump\DiSpline.c
+004568c0-004568c0    1  D:\Engine6\Graphics\Clump\DiClump.c
+00459820-00459d80    6  D:\Engine6\Graphics\Driver\Hld\DiHLDRnd.c
+0045aef0-0045ba50    3  D:\Engine6\Graphics\Driver\Hld\DiGeoCtr.c
+0045be50-0045c080    2  D:\Engine6\Graphics\Clump\DiGFrame.c
+0045c890-0045c890    1  D:\Engine6\Graphics\Driver\Hld\DiImmSrv.c
+0045cb20-0045d590    7  D:\Engine6\Graphics\TexMat\DiMater.c
+0045d9a0-0045db00    2  D:\Engine6\Graphics\TexMat\DiTextur.c
+0045e360-0045eab0    4  D:\Engine6\Graphics\TexMat\DiTexUtl.c
+0045f510-0045f510    1  D:\Engine6\Graphics\TexMat\DiGFile.c
+0045fe50-00460d50    7  D:\Engine6\Graphics\Light\DiLight.c
+00460df0-00460df0    1  D:\Engine6\Graphics\Driver\Hld\DiHLDimg.c
+00461d30-00461d30    1  D:\Engine6\Graphics\Clump\DiCamera.c
+00462570-00462860    3  D:\Engine6\Graphics\TexMat\DiImage.c
+00465710-00465710    1  D:\Engine6\Graphics\TexMat\DiMatUtl.c
+004661c0-004661c0    1  D:\Engine6\Graphics\Driver\Hld\DiHLDTex.c
+00466340-00466340    1  D:\Engine6\Graphics\Clump\DiBFrame.c
+004686d0-004686d0    1  D:\Engine6\Graphics\Driver\Hld\DiDLoad.c
+004690d0-004690d0    1  D:\Engine6\Graphics\Driver\Hld\DiHLDPf.c
+004692f0-00469500    2  D:\Engine6\Graphics\TexMat\DiGFile2.c
+00469630-004696d0    2  D:\Engine6\Graphics\Light\DiLtMMX.c
+0046add0-0046add0    1  D:\Engine6\Graphics\TexMat\DiTIFF.c
+0046b660-0046b760    2  D:\Engine6\common\DiMemory.c
+0046bb20-0046bb20    1  D:\Engine6\common\DiMatrix.c
+0046d3c0-0046d3c0    1  D:\Engine6\common\DiAlgbra.c
+0046f030-0046f360    2  D:\Engine6\common\DiStream.c
+0046f800-0046f800    1  D:\Engine6\common\DiFile.c
+00470370-00470370    1  D:\Engine6\common\DiPath.c
+004710f0-004711c0    2  D:\Engine6\common\DiList.c
+004712f0-004713f0    2  D:\Engine6\common\DiLnkLst.c
+004722e0-004722e0    1  D:\Engine6\Convert\Import\DiCnvr.c
+004727d0-00473650    2  D:\Engine6\Convert\Import\DiCnvgeo.c
+00473730-00473730    1  D:\Engine6\Convert\Export\Dibio.c
+00473df0-00473df0    1  D:\Engine6\Convert\Import\DiCnv.c
+00475c30-00475c30    1  D:\Engine6\Convert\Import\DiAniCnv.c
+00476580-00477e30    5  D:\Engine6\Convert\Import\DiSWCnv.c
+004783e0-004783e0    1  D:\Engine6\Convert\Export\Geomat.cpp
+00479440-0047d470   11  D:\Engine6\Convert\Export\Geortxt.c
+0047e9b0-0047ee50    2  D:\Engine6\Convert\Import\DiSWNrml.c
+0047eea0-0047ef40    2  D:\Engine6\Convert\Import\DiSWBld.c
+0047fff0-00480eb0    2  D:\Engine6\skeleton\Sound\DiLLSnd.c
+00481690-00481810    2  D:\Engine6\skeleton\Objects\Source\DiObject.c
+004825e0-00482a80    4  D:\Engine6\skeleton\Collis\DiColMdl.c
+00483390-00483cf0    4  D:\Engine6\skeleton\Input\Source\DiCtrl.c
+00484280-00484280    1  D:\Engine6\skeleton\Collis\DiColDtc.c
+00485630-00485740    2  D:\Engine6\skeleton\Collis\DiColBBx.c
+00486e80-004871a0    3  D:\Engine6\skeleton\Sound\DiPacWav.c
+004873b0-004873b0    1  D:\Engine6\skeleton\Sound\DiVoQue.c
+00488470-004885d0    2  D:\Engine6\skeleton\Objects\Source\DiReplay.c
+00489da0-00489fd0    2  D:\Engine6\skeleton\Input\Source\DiInput.c
+0048a2f0-0048a2f0    1  D:\Engine6\skeleton\Objects\Source\DiTie.c
+0048ac90-0048b190    2  D:\Engine6\skeleton\Sound\DiHLSnd.c
+0048b450-0048b450    1  D:\Engine6\skeleton\Anim\DiAnSet.c
+0048bf80-0048c610    3  D:\Engine6\skeleton\Anim\DiAnSkel.c
+0048cba0-0048cba0    1  D:\Engine6\skeleton\World\Source\DiSector.c
+0048db30-0048de10    2  D:\Engine6\skeleton\World\Source\DiSwBio.c
+0048e5f0-0048e5f0    1  D:\Engine6\skeleton\Input\Source\DirectX.c
+0048feb0-004907c0    5  D:\Engine6\tools\IniDB\DiTable.c
+00490e60-00491780    4  D:\Engine6\tools\3DFont\Source\Di3DText.c
+00491bc0-00492110    2  D:\Engine6\tools\3DFont\Source\Di3DFont.c
+00492230-00492230    1  D:\Engine6\tools\2DUtils\Source\Di25Text.c
+00493360-00493360    1  D:\Engine6\tools\Waypnt\Source\DiWaypnt.c
+00493d60-00493d60    1  D:\Engine6\tools\Sfx\Source\DiTrail.c
+004942a0-004942a0    1  D:\Engine6\tools\Sfx\Source\DiLevPol.c
+00494b80-00494b80    1  D:\Engine6\tools\Sfx\Source\DiEnvSp.c
+004961f0-004961f0    1  D:\Engine6\tools\FileTool\DiDepend.c
+00497fb0-004980c0    2  D:\Engine6\tools\Volumes\Source\DiShTex.c
+00498fd0-00499090    2  D:\Engine6\tools\Volumes\Source\DiFSVol.c
+00499860-00499af0    2  D:\Engine6\tools\Lensfl\Diltfrm.c
+0049ad30-0049ad30    1  D:\Engine6\tools\2DUtils\Source\Di2Dfunc.c
+0049b090-0049b150    2  D:\Engine6\TOOLS\waves\Source\DiSWaves.c
+0049b750-0049b750    1  D:\Engine6\TOOLS\waves\Source\DiSwVs.c
+0049bd10-0049c890    3  D:\Engine6\tools\BkgrdMusic\DiBkSnd.c
+0049caa0-0049caa0    1  D:\Engine6\TOOLS\waves\Source\DiSwRnd.c
+0049edb0-0049edb0    1  D:\Engine6\TOOLS\waves\Source\DiSwMak.c
+004abef0-004acfc0    4  D:\Engine6\Graphics\Driver\Hld\DiGeoFit.c
+   (no reference found)  ?D:\HC2\src\Sfx\Source\CaDent.c
+   (no reference found)  D:\Engine6\Convert\Export\Geo.c
+   (no reference found)  D:\Engine6\DIVEGATE\Di5Image.c
+   (no reference found)  D:\Engine6\Graphics\TexMat\DiBMP.c
+   (no reference found)  D:\Engine6\TOOLS\fmenu\Source\DiMnRot.c
+   (no reference found)  D:\Engine6\tools\Volumes\Source\DiSndVlm.c
+   (no reference found)  D:\HC2\src\CaCdesc.c
+   (no reference found)  D:\HC2\src\CaInput.c
+   (no reference found)  D:\HC2\src\CaRdSpl.c
+   (no reference found)  D:\HC2\src\CaSctRnd.c
+   (no reference found)  D:\HC2\src\Sfx\Source\CaBox.c
+   (no reference found)  D:\HC2\src\Sfx\Source\CaEnvCub.c
+   (no reference found)  D:\HC2\src\Sfx\Source\CaMirror.c
+   (no reference found)  D:\HC2\src\Sfx\Source\CaUmbr.c
+   (no reference found)  D:\HC2\src\cockpit\CaSpeed.c
+   (no reference found)  D:\HC2\src\cockpit\CaSrvFrm.c

@@ -1,0 +1,11 @@
+(version 1)
+; Runs the 2000-era Windows binaries under Wine: no network, writes only inside the project, home folder unreadable.
+(allow default)
+(deny network*)
+(allow network* (local unix-socket) (remote unix-socket))
+(deny file-write*)
+(allow file-write* (subpath (param "PROJ")))
+(allow file-write* (regex #"^/private/tmp/\.wine-") (regex #"^/private/var/folders/") (literal "/dev/null") (literal "/dev/zero") (regex #"^/dev/tty") (literal "/dev/dtracehelper"))
+(deny file-read* (subpath (param "HOME")))
+(allow file-read* (subpath (param "PROJ")))
+(allow file-read-metadata (subpath (param "HOME")))

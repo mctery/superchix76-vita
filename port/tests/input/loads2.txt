@@ -1,0 +1,40 @@
+state 5 60000
+wait 2500
+level 0
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 1200
+press cross
+state f 90000
+wait 1500
+press start
+wait 900
+touch 0.5 0.55
+untouch
+wait 300
+press down
+wait 300
+press down
+wait 300
+press cross
+state 5 30000
+wait 2500
+shot menu2
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 1200
+press cross
+state f 90000
+wait 2500
+shot race2
+end

@@ -1,0 +1,22 @@
+state 5 60000
+wait 2500
+shot menu
+level 0
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+shot track
+press cross
+state d 90000
+shot lights
+state f 60000
+drive on
+wait 6000
+shot race
+drive off
+end

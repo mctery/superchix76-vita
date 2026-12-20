@@ -1,0 +1,529 @@
+[info] SuperChix '76 port 0.1 starting
+[info] mmx self-test passed
+[info] fpu self-test passed (170015 roundings and truncations)
+[info] cores: core 3 available (CapUnlocker), core3_tasks=helpers: helpers, io, phases and command lists there; game 0, render 1, main 0, audio 2, helpers 3, io 3
+[info] perf: timing log off (timing_log), main thread priority 160 affinity 0x10000, clocks arm 444 bus 222 gpu 222 xbar 166 MHz
+[info] d5use.dll: 19 exports at 0x00500000
+[info] d5usex.dll: 11 exports at 0x00570000
+[info] disw8r.dll: 32 exports at 0x005c0000
+[info] gxm: precomputed draws
+[info] gxm: alpha-tested draws after opaque draws (alpha_draw_order=sorted)
+[info] gxm: effect and fixed-function fragment programs in half precision (shader_precision=half)
+[info] gxm: depth-tested SRCALPHA/INVSRCALPHA world draws in half precision (particle_precision=half)
+[info] gxm: gxm_textures heap +16384 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: command lists recorded by 3 thread(s): render core, core 3, core 2
+[info] gxm device ready: 960x544
+[info] disc: D: is "chix76-GS-03", serial 1702-a88f, 5 music tracks
+[info] registry: loaded ux0:data/SuperChix76/registry.txt
+[info] guest memory: 207536128 bytes at 0x84d00000, 196608 KB for blocks (free user memory at startup 307200 KB, cdram 114688 KB)
+[info] memory: free after the guest memory: user 84992 KB, cdram 72704 KB, phycont 26624 KB
+[info] entering the game
+[info] window "SuperChix '76" of class "CarSimClass": 1280x1024 at 0,0, client 1280x1024, style 0x80080000
+[info] LoadLibraryA: .\disw8R.dll started at 0x005c0000, returned 1
+[info] file ux0:data/SuperChix76/data/levels/a-rus/a-rus.ob not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/levels/proba/proba.ob not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/yellow/yellow.wlb not opened (errno 2)
+[info] pictures: 3 helpers, memory for the menu yes, for a track yes; 46080 KB left
+[info] audio: output 44100 Hz, 896 frames per block
+[info] did3d: StartDevice flags 0x1f 0x11, 16 bits, 640x480
+[info] did3d: mode 640x480
+[info] file ux0:data/SuperChix76/dlls.ini not opened (errno 2)
+[info] LoadLibraryA: d5use.dll started at 0x00500000, returned 1
+[info] LoadLibraryA: d5usex.dll started at 0x00570000, returned 1
+[info] cd: device opened: 0
+[info] did3d: 0.4 fps, 2076 triangles in 5 draws, 3 textures of 0 KB, input to picture 0 ms (longest 0)
+[info] gxm: back buffer 640x480 drawn offscreen, scaled to the display when shown
+[info] gxm: gxm_draws pool +512 KB
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] gxm: gxm_textures heap +16384 KB
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] loading: menu in 2151 ms, 178 files from memory, pictures: 104 read ahead, 15 waited for, 0 by the game itself; shown 10, 85 ms
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] menu: page FRAME_MAIN, pointer 313 182 to 313 181
+[info] menu: page FRAME_CHAMPSELECT, pointer 313 181 to 317 119
+[info] menu: page FRAME_CHIX, pointer 317 119 to 242 133
+[info] gxm: gxm_draws pool +512 KB
+[info] menu: page FRAME_CAR, pointer 242 133 to 415 433
+[error] sceKernelSignalSema failed: 0x80028103
+[info] menu: page FRAME_CHAMPTRACK, pointer 415 433 to 415 433
+[info] did3d: mode 960x544
+[info] file ux0:data/SuperChix76/data/levels/amazon/amazon.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/overlays/overlays.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/levels/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/sound/sound.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/voice/voice.bif not opened (errno 2)
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 960x544 drawn to the display
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: image 170x30, 32 bits
+[info] cd: device opened: 0
+[info] thread 0x3 (unnamed): entry 0x00487400, helper core 3
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/police/police.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] did3d: image 46x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] did3d: mode 2 (scenes)
+[info] loading: race in 2291 ms, 430 files from memory, pictures: 197 read ahead, 0 waited for, 0 by the game itself; shown 11, 24 ms
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: two textures: operations 0 2, alpha 0 1, blended 0, fogged 1
+[info] did3d: 2.8 fps, 27274 triangles in 3531 draws, 91 textures of 12209 KB, input to picture 21 ms (longest 66)
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_draws pool +512 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] did3d: 39.5 fps, 3589 triangles in 741 draws, 91 textures of 12209 KB, input to picture 45 ms (longest 291)
+[info] did3d: 36.1 fps, 4576 triangles in 858 draws, 91 textures of 12209 KB, input to picture 45 ms (longest 55)
+[info] did3d: 43.4 fps, 3748 triangles in 756 draws, 91 textures of 12209 KB, input to picture 43 ms (longest 56)
+[info] did3d: two textures: operations 0 2, alpha 1 1, blended 1, fogged 1
+[info] did3d: 36.0 fps, 4262 triangles in 909 draws, 91 textures of 12209 KB, input to picture 41 ms (longest 59)
+[info] did3d: 40.0 fps, 3753 triangles in 655 draws, 91 textures of 12209 KB, input to picture 49 ms (longest 65)
+[info] did3d: 47.8 fps, 2302 triangles in 447 draws, 91 textures of 12209 KB, input to picture 41 ms (longest 53)
+[info] did3d: 49.2 fps, 1197 triangles in 133 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 54)
+[info] did3d: 40.6 fps, 2175 triangles in 631 draws, 91 textures of 12209 KB, input to picture 40 ms (longest 55)
+[info] did3d: 49.2 fps, 2450 triangles in 510 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 54)
+[info] did3d: 50.0 fps, 2725 triangles in 320 draws, 91 textures of 12209 KB, input to picture 37 ms (longest 48)
+[info] did3d: 49.6 fps, 2617 triangles in 498 draws, 91 textures of 12209 KB, input to picture 38 ms (longest 52)
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 47.1 fps, 3437 triangles in 626 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 47)
+[info] did3d: 50.0 fps, 2178 triangles in 444 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 48)
+[info] did3d: 49.2 fps, 2818 triangles in 642 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 46)
+[info] did3d: 50.0 fps, 2559 triangles in 532 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 45)
+[info] did3d: 50.0 fps, 2448 triangles in 382 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 48)
+[info] did3d: 43.5 fps, 2483 triangles in 569 draws, 91 textures of 12209 KB, input to picture 37 ms (longest 52)
+[info] did3d: 50.1 fps, 2218 triangles in 354 draws, 91 textures of 12209 KB, input to picture 40 ms (longest 54)
+[info] did3d: 50.0 fps, 2147 triangles in 424 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 45)
+[info] did3d: 50.0 fps, 1917 triangles in 157 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 48)
+[info] did3d: 48.3 fps, 1925 triangles in 435 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 48)
+[info] did3d: 50.0 fps, 1835 triangles in 303 draws, 91 textures of 12209 KB, input to picture 33 ms (longest 47)
+[info] did3d: 49.8 fps, 2213 triangles in 365 draws, 91 textures of 12209 KB, input to picture 30 ms (longest 42)
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 49.8 fps, 2032 triangles in 472 draws, 91 textures of 12209 KB, input to picture 32 ms (longest 45)
+[info] did3d: 50.0 fps, 1931 triangles in 336 draws, 91 textures of 12209 KB, input to picture 33 ms (longest 45)
+[info] did3d: 50.0 fps, 1977 triangles in 411 draws, 91 textures of 12209 KB, input to picture 32 ms (longest 44)
+[info] preload: 1151 files, 21280 KB in memory after 284010 ms (listing 433 ms)
+[info] did3d: 59.9 fps, 1221 triangles in 142 draws, 91 textures of 12209 KB, input to picture 40 ms (longest 63)
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: mode 640x480
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 640x480 drawn offscreen, scaled to the display when shown
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] cd: device opened: 0
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] loading: menu in 1167 ms, 185 files from memory, pictures: 119 read ahead, 0 waited for, 0 by the game itself; shown 10, 86 ms
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] menu: page FRAME_STATRACE, pointer 405 438 to 415 433
+[info] did3d: 29.7 fps, 270 triangles in 69 draws, 72 textures of 16680 KB, input to picture 49 ms (longest 63)
+[info] menu: page FRAME_STATCHAMP, pointer 415 433 to 415 433
+[info] menu: page FRAME_CHAMPTRACK, pointer 415 433 to 415 433
+[info] did3d: mode 960x544
+[info] file ux0:data/SuperChix76/data/levels/amazon/amazon.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/overlays/overlays.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/levels/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/sound/sound.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/voice/voice.bif not opened (errno 2)
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 960x544 drawn to the display
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: image 170x30, 32 bits
+[info] cd: device opened: 0
+[info] thread 0x4 (unnamed): entry 0x00487400, helper core 3
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/police/police.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] did3d: image 46x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] did3d: mode 2 (scenes)
+[info] loading: race in 2332 ms, 430 files from memory, pictures: 197 read ahead, 0 waited for, 0 by the game itself; shown 11, 2 ms
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 41.9 fps, 4856 triangles in 614 draws, 91 textures of 12209 KB, input to picture 29 ms (longest 264)
+[info] did3d: 32.8 fps, 3933 triangles in 825 draws, 91 textures of 12209 KB, input to picture 49 ms (longest 60)
+[info] did3d: 38.3 fps, 3322 triangles in 687 draws, 91 textures of 12209 KB, input to picture 45 ms (longest 60)
+[info] did3d: 40.0 fps, 3108 triangles in 452 draws, 91 textures of 12209 KB, input to picture 44 ms (longest 63)
+[info] did3d: 37.9 fps, 3686 triangles in 553 draws, 91 textures of 12209 KB, input to picture 43 ms (longest 58)
+[info] did3d: 44.5 fps, 2199 triangles in 333 draws, 91 textures of 12209 KB, input to picture 40 ms (longest 53)
+[info] did3d: 29.5 fps, 3663 triangles in 559 draws, 91 textures of 12209 KB, input to picture 47 ms (longest 63)
+[info] did3d: 44.6 fps, 3063 triangles in 713 draws, 91 textures of 12209 KB, input to picture 45 ms (longest 61)
+[info] did3d: 43.7 fps, 1868 triangles in 389 draws, 91 textures of 12209 KB, input to picture 47 ms (longest 61)
+[info] did3d: 47.8 fps, 1830 triangles in 287 draws, 91 textures of 12209 KB, input to picture 41 ms (longest 56)
+[info] did3d: 34.9 fps, 3181 triangles in 986 draws, 91 textures of 12209 KB, input to picture 47 ms (longest 65)
+[info] did3d: 48.5 fps, 2152 triangles in 360 draws, 91 textures of 12209 KB, input to picture 45 ms (longest 68)
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 45.9 fps, 2921 triangles in 587 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 58)
+[info] did3d: 37.7 fps, 3377 triangles in 805 draws, 91 textures of 12209 KB, input to picture 42 ms (longest 54)
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 33.1 fps, 4236 triangles in 856 draws, 91 textures of 12209 KB, input to picture 44 ms (longest 151)
+[info] did3d: 35.9 fps, 4232 triangles in 1013 draws, 91 textures of 12209 KB, input to picture 48 ms (longest 60)
+[info] did3d: 39.3 fps, 2888 triangles in 522 draws, 91 textures of 12209 KB, input to picture 47 ms (longest 60)
+[info] did3d: 46.2 fps, 1827 triangles in 295 draws, 91 textures of 12209 KB, input to picture 43 ms (longest 65)
+[info] did3d: 41.9 fps, 2778 triangles in 494 draws, 91 textures of 12209 KB, input to picture 40 ms (longest 55)
+[info] did3d: 41.6 fps, 3172 triangles in 619 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 54)
+[info] did3d: 34.4 fps, 3880 triangles in 721 draws, 91 textures of 12209 KB, input to picture 46 ms (longest 58)
+[info] did3d: 38.9 fps, 2759 triangles in 522 draws, 91 textures of 12209 KB, input to picture 46 ms (longest 60)
+[info] did3d: 37.5 fps, 3215 triangles in 629 draws, 91 textures of 12209 KB, input to picture 43 ms (longest 56)
+[info] did3d: 35.7 fps, 3367 triangles in 772 draws, 91 textures of 12209 KB, input to picture 42 ms (longest 56)
+[info] did3d: 39.9 fps, 2167 triangles in 464 draws, 91 textures of 12209 KB, input to picture 48 ms (longest 64)
+[info] cd: play track 3, sectors 48777 to 57636
+[info] did3d: 39.7 fps, 1395 triangles in 181 draws, 91 textures of 12209 KB, input to picture 41 ms (longest 55)
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 38.2 fps, 3309 triangles in 741 draws, 91 textures of 12209 KB, input to picture 41 ms (longest 54)
+[info] did3d: 36.6 fps, 3492 triangles in 745 draws, 91 textures of 12209 KB, input to picture 45 ms (longest 58)
+[info] did3d: 43.1 fps, 2780 triangles in 626 draws, 91 textures of 12209 KB, input to picture 42 ms (longest 56)
+[info] did3d: 44.3 fps, 2637 triangles in 537 draws, 91 textures of 12209 KB, input to picture 39 ms (longest 52)
+[info] did3d: 50.0 fps, 1717 triangles in 286 draws, 91 textures of 12209 KB, input to picture 37 ms (longest 53)
+[info] did3d: 46.4 fps, 2416 triangles in 463 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 46)
+[info] did3d: 49.8 fps, 1479 triangles in 270 draws, 91 textures of 12209 KB, input to picture 33 ms (longest 49)
+[info] did3d: 46.6 fps, 1458 triangles in 241 draws, 91 textures of 12209 KB, input to picture 37 ms (longest 52)
+[info] did3d: 49.4 fps, 1771 triangles in 199 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 47)
+[info] did3d: 48.2 fps, 2134 triangles in 394 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 49)
+[info] did3d: 46.2 fps, 2032 triangles in 438 draws, 91 textures of 12209 KB, input to picture 34 ms (longest 47)
+[info] cd: play track 3, sectors 48777 to 57636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 48.0 fps, 1823 triangles in 427 draws, 91 textures of 12209 KB, input to picture 40 ms (longest 53)
+[info] did3d: 50.1 fps, 1836 triangles in 244 draws, 91 textures of 12209 KB, input to picture 34 ms (longest 46)
+[info] did3d: 49.1 fps, 2158 triangles in 427 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 46)
+[info] did3d: 49.9 fps, 1757 triangles in 350 draws, 91 textures of 12209 KB, input to picture 36 ms (longest 49)
+[info] did3d: 52.4 fps, 1862 triangles in 335 draws, 91 textures of 12209 KB, input to picture 35 ms (longest 45)
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: mode 640x480
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 640x480 drawn offscreen, scaled to the display when shown
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] cd: device opened: 0
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] loading: menu in 1333 ms, 185 files from memory, pictures: 119 read ahead, 0 waited for, 0 by the game itself; shown 10, 90 ms
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] menu: page FRAME_STATRACE, pointer 405 438 to 415 433
+[info] menu: page FRAME_CHAMPTRACK, pointer 415 433 to 415 433
+[info] did3d: mode 960x544
+[info] file ux0:data/SuperChix76/data/levels/desert/desert.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/menu/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/overlays/overlays.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/levels/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/common/common.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/sound/sound.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/voice/voice.bif not opened (errno 2)
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 960x544 drawn to the display
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: image 170x30, 32 bits
+[info] cd: device opened: 0
+[info] thread 0x5 (unnamed): entry 0x00487400, helper core 3
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/police/police.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang1/mustang1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam/transam.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/transam1/transam1.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero1/camero1.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] file ux0:data/SuperChix76/data/cars/corvette/corvette.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/camero/camero.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/mustang/mustang.bif not opened (errno 2)
+[info] file ux0:data/SuperChix76/data/cars/corvette_r/corvette_r.bif not opened (errno 2)
+[info] did3d: image 48x106, 32 bits
+[info] did3d: mode 2 (scenes)
+[info] loading: race in 3034 ms, 422 files from memory, pictures: 186 read ahead, 0 waited for, 0 by the game itself; shown 11, 1 ms
+[info] cd: play track 4, sectors 57636 to 66636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 47.0 fps, 5402 triangles in 614 draws, 111 textures of 15400 KB, input to picture 27 ms (longest 129)
+[info] did3d: 36.6 fps, 4091 triangles in 845 draws, 111 textures of 15400 KB, input to picture 43 ms (longest 57)
+[info] did3d: 36.9 fps, 1797 triangles in 229 draws, 111 textures of 15400 KB, input to picture 44 ms (longest 61)
+[info] did3d: 47.4 fps, 2654 triangles in 282 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 49)
+[info] did3d: 50.0 fps, 1093 triangles in 84 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 48)
+[info] did3d: 50.0 fps, 2178 triangles in 317 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 45)
+[info] did3d: 48.9 fps, 2557 triangles in 377 draws, 111 textures of 15400 KB, input to picture 33 ms (longest 44)
+[info] did3d: 48.6 fps, 2613 triangles in 442 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 44)
+[info] did3d: 50.1 fps, 1382 triangles in 141 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 49)
+[info] did3d: 41.5 fps, 4243 triangles in 676 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 47)
+[info] did3d: 37.0 fps, 2941 triangles in 391 draws, 111 textures of 15400 KB, input to picture 40 ms (longest 54)
+[info] did3d: 41.7 fps, 2542 triangles in 360 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 46)
+[info] cd: play track 4, sectors 57636 to 66636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 48.7 fps, 2692 triangles in 450 draws, 111 textures of 15400 KB, input to picture 39 ms (longest 53)
+[info] did3d: 40.6 fps, 1912 triangles in 229 draws, 111 textures of 15400 KB, input to picture 39 ms (longest 53)
+[info] cd: play track 4, sectors 57636 to 66636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 38.7 fps, 5892 triangles in 857 draws, 111 textures of 15400 KB, input to picture 44 ms (longest 188)
+[info] did3d: 39.2 fps, 4014 triangles in 621 draws, 111 textures of 15400 KB, input to picture 42 ms (longest 57)
+[info] cd: play track 4, sectors 57636 to 66636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 34.7 fps, 6109 triangles in 870 draws, 111 textures of 15400 KB, input to picture 44 ms (longest 182)
+[info] did3d: 38.4 fps, 3718 triangles in 584 draws, 111 textures of 15400 KB, input to picture 45 ms (longest 61)
+[info] did3d: 48.6 fps, 1619 triangles in 224 draws, 111 textures of 15400 KB, input to picture 44 ms (longest 66)
+[info] did3d: 49.3 fps, 2189 triangles in 291 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 46)
+[info] did3d: 44.2 fps, 3093 triangles in 548 draws, 111 textures of 15400 KB, input to picture 33 ms (longest 46)
+[info] did3d: 48.3 fps, 2504 triangles in 405 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 48)
+[info] did3d: 50.0 fps, 2095 triangles in 305 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 47)
+[info] did3d: 46.0 fps, 2514 triangles in 531 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 46)
+[info] did3d: 49.5 fps, 2447 triangles in 388 draws, 111 textures of 15400 KB, input to picture 33 ms (longest 46)
+[info] did3d: 36.1 fps, 3704 triangles in 255 draws, 111 textures of 15400 KB, input to picture 40 ms (longest 49)
+[info] did3d: 44.6 fps, 2617 triangles in 370 draws, 111 textures of 15400 KB, input to picture 37 ms (longest 52)
+[info] did3d: 40.4 fps, 2333 triangles in 492 draws, 111 textures of 15400 KB, input to picture 39 ms (longest 49)
+[info] cd: play track 4, sectors 57636 to 66636
+[error] sceKernelSignalSema failed: 0x80028103
+[error] sceKernelSignalSema failed: 0x80028103
+[info] did3d: 45.1 fps, 3004 triangles in 389 draws, 111 textures of 15400 KB, input to picture 38 ms (longest 53)
+[info] did3d: 50.0 fps, 1465 triangles in 176 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 46)
+[info] did3d: 50.0 fps, 1444 triangles in 157 draws, 111 textures of 15400 KB, input to picture 30 ms (longest 41)
+[info] did3d: 49.9 fps, 2091 triangles in 351 draws, 111 textures of 15400 KB, input to picture 31 ms (longest 43)
+[info] did3d: 50.0 fps, 2051 triangles in 184 draws, 111 textures of 15400 KB, input to picture 31 ms (longest 42)
+[info] did3d: 50.0 fps, 1307 triangles in 146 draws, 111 textures of 15400 KB, input to picture 33 ms (longest 46)
+[info] did3d: 50.0 fps, 1618 triangles in 289 draws, 111 textures of 15400 KB, input to picture 34 ms (longest 44)
+[info] did3d: 49.9 fps, 1912 triangles in 335 draws, 111 textures of 15400 KB, input to picture 31 ms (longest 44)
+[info] did3d: 39.1 fps, 2953 triangles in 194 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 47)
+[info] did3d: 46.5 fps, 2582 triangles in 268 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 47)
+[info] did3d: 50.0 fps, 2070 triangles in 383 draws, 111 textures of 15400 KB, input to picture 35 ms (longest 46)
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: mode 640x480
+[info] did3d: image 640x480, 32 bits
+[info] gxm: back buffer 640x480 drawn offscreen, scaled to the display when shown
+[info] did3d: image 42x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 44x104, 32 bits
+[info] did3d: image 52x104, 32 bits
+[info] did3d: image 43x102, 32 bits
+[info] did3d: image 46x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] did3d: image 48x106, 32 bits
+[info] cd: device opened: 0
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] loading: menu in 1451 ms, 185 files from memory, pictures: 119 read ahead, 0 waited for, 0 by the game itself; shown 10, 80 ms
+[error] sceKernelSignalSema failed: 0x80028103
+[info] autosave: progress written
+[info] menu: page FRAME_STATRACE, pointer 405 438 to 415 433
+[info] did3d: 29.3 fps, 272 triangles in 70 draws, 72 textures of 16680 KB, input to picture 35 ms (longest 47)
+[info] menu: page FRAME_SUCCESSFINISHCHAMP, pointer 415 433 to 136 433
+[info] menu: page FRAME_MAIN, pointer 417 434 to 313 181
+[info] menu: page FRAME_OPTION, pointer 325 297 to 329 135
+[info] did3d: 29.8 fps, 150 triangles in 40 draws, 72 textures of 16680 KB, input to picture 12 ms (longest 21)
+[info] did3d: 29.7 fps, 150 triangles in 40 draws, 72 textures of 16680 KB, input to picture 13 ms (longest 21)
+[info] menu: page FRAME_MAIN, pointer 319 435 to 313 181
+[info] did3d: mode 1 (pictures)
+[info] did3d: image 640x480, 32 bits
+[info] did3d: image 8x8, 32 bits, colour key
+[info] did3d: mode 2 (scenes)
+[info] did3d: StopDevice
+[info] exiting

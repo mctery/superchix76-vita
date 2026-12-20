@@ -1,0 +1,1891 @@
+// did3d.dll for the Vita: the renderer driver of the game (32 cdecl functions it loads by name), written on pf::gxm.
+//
+// The Windows driver draws with Direct3D 6. The game transforms and lights its own vertices, so a draw is a list of
+// screen positions with 1/w, a diffuse colour, a specular colour whose alpha is the fog factor (255: no fog), and up
+// to two textures. A scene collects its draws per layer; EndScene draws the layers in ascending order, opaque draws
+// before blended ones, then the 2D pictures of the mode. Everything runs on the calling thread, as the original does
+// with the flag the game starts it with (0x10).
+//
+// The embedded fixed-function programs have one texture and no fog, so a draw becomes up to three passes:
+//   1  texture * diffuse, the diffuse colour already multiplied by the fog factor
+//   2  the second texture (multiplied, or blended by its alpha)
+//   3  added: specular * factor + fog colour * (1 - factor), only when one of the vertices needs it
+#include "did3d.h"
+#include "neon.h"
+#include "record.h"
+
+#include <lib/input.h>
+#include <lib/heap.h>
+#include <lib/library.h>
+#include <lib/winapp.h>
+#include <platform/config.h>
+#include <platform/gxm.h>
+#include <platform/log.h>
+#include <platform/perf.h>
+#include <platform/render.h>
+#include <platform/time.h>
+
+#include <algorithm>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace port { uint32_t takeInputTime(); }                        // input.cpp
+namespace win32 { void hidePointer(WinApplication* app); }          // mainloop.cpp
+
+namespace did3d
+{
+
+using x86::reg32;
+namespace render = pf::render;
+typedef win32::WinApplication App;
+typedef x86::CPU CPU;
+
+namespace
+{
+
+enum : uint32_t
+{
+    VideoMemory     = 48 * 1024 * 1024,
+    MaxTextureSize  = 1024,
+    MagicDriver     = 0x44334400,
+    MagicTexture    = 0x44334454,
+    MagicImage      = 0x00990033,
+    MagicPicture    = 0x66557799
+};
+
+// D3DCMP and D3DBLEND values as in render::DrawState.
+enum { CmpLess = 2, CmpEqual = 3, CmpLessEqual = 4, CmpAlways = 8 };
+enum { BlendZero = 1, BlendOne = 2, BlendSrcColor = 3, BlendSrcAlpha = 5, BlendInvSrcAlpha = 6 };
+
+struct PixelFormat
+{
+    uint32_t    bits, a, r, g, b;
+};
+const PixelFormat s_formats[] = { { 32, 0, 0xff0000, 0xff00, 0xff }, { 32, 0xff000000, 0xff0000, 0xff00, 0xff } };
+
+struct Texture
+{
+    render::TextureStorage* storage;
+    uint16_t    width, height;
+    uint8_t     levels;
+    bool        alpha, dirty;
+    PixelFormat format;
+    reg32       handle;
+    reg32       copy[8];            // guest copies of the levels of a texture the game locks
+};
+
+struct Image                        // ImageLoad: a 2D bitmap with an optional colour key
+{
+    render::TextureStorage* storage;
+    uint32_t    width, height;
+    bool        keyed;
+    int         references;
+    reg32       handle;
+};
+
+struct Picture                      // PictureAdd: an image shown at a place in one of the modes
+{
+    Image*      image;
+    int         left, right, top, bottom;
+    uint32_t    mode;
+    reg32       handle;
+};
+
+// Render states copied into every draw (the 40-byte block of the original).
+struct States
+{
+    uint32_t    factor;
+    uint32_t    fog;
+    uint32_t    depthFunc;
+    uint32_t    cull;
+    uint32_t    address[2][2];      // [u, v][stage]: 1 wrap, 2 mirror, 3 clamp, 4 border
+    uint32_t    linear;
+};
+
+struct Draw
+{
+    uint8_t     type;               // 1 list, 2 strip, 3 fan
+    uint8_t     blend;
+    uint8_t     textureCount;
+    uint8_t     operation[2];
+    bool        added;              // a vertex needs the third pass
+    bool        fogged;
+    uint32_t    layer;
+    Texture*    texture[2];
+    States      states;
+    const Vertex* vertices;         // in the frame's arena: diffuse is pass 1's colour, specular pass 3's
+    const uint16_t* indices;        // there too
+    uint32_t    vertexCount, indexCount;
+    uint32_t    firstSpot, firstCorner;     // of a blended draw: its vertices in s_spots, its indices in s_corners
+    uint32_t    next;                       // draw of its group
+};
+
+// The frame's arena is memory the GPU reads: quick to write in order, very slow to read for the CPU. So the positions and
+// indices of blended draws, which are sorted and compared, are kept here as well.
+struct Spot { float x, y, z; };
+
+struct Layer
+{
+    uint32_t    id, sort, order;    // sort 1: as submitted, 2: by depth (order 1: far to near)
+};
+
+struct Triangle
+{
+    uint32_t    draw;
+    uint16_t    index[3];
+    float       depth;
+};
+
+// An array that grows and is not cleared: only for plain data that is written at once.
+template<class T> struct Pile
+{
+    T*          data = nullptr;
+    uint32_t    count = 0, capacity = 0;
+    T* add(uint32_t n)
+    {
+        if (count + n > capacity)
+        {
+            capacity = std::max(count + n, capacity * 2);
+            data = static_cast<T*>(realloc(data, capacity * sizeof(T)));
+        }
+        count += n;
+        return data + count - n;
+    }
+    T* take(uint32_t n) { count = 0; return add(n); }       // for n values, the old ones are lost
+    T& operator[](uint32_t i) { return data[i]; }
+};
+
+// The draws of one layer, opaque or blended, in the order they came.
+struct Group { uint64_t key; uint32_t first, last, count; };
+
+template<class T> inline void zero(T& object)               // a few words: quicker than memset
+{
+    static_assert(sizeof(T) % 4 == 0, "words");
+    uint32_t* p = reinterpret_cast<uint32_t*>(&object);
+    uint32_t n = sizeof(T) / 4;
+    for (; n >= 4; n -= 4, p += 4)
+        vst1q_u32(p, vdupq_n_u32(0));
+    for (; n; --n)
+        *p++ = 0;
+}
+
+// ---- State ---------------------------------------------------------------------------------------------------------
+
+reg32                       s_driver;
+uint32_t                    s_width = 640, s_height = 480, s_bits = 16;
+uint32_t                    s_mode = 2;             // SetState 9: 1 pictures only, 2 scenes
+uint32_t                    s_background;           // 0xRRGGBB
+uint32_t                    s_fogColor;
+float                       s_fogStart, s_fogEnd;
+States                      s_states;
+bool                        s_vsync = true;
+
+render::DepthStorage*       s_depth;
+uint32_t                    s_depthWidth, s_depthHeight;
+render::Frame*              s_frame;
+uint32_t                    s_vertexConstants[2];   // diffuse used, white
+uint32_t                    s_fragmentConstants[2]; // texture * colour; colour with the texture's alpha
+uint8_t                     s_layoutBase, s_layoutSecond, s_layoutAdded;
+
+bool                        s_sceneOpen;
+bool                        s_hidden;               // the game draws, but nothing of it goes any further (hide)
+uint32_t                    s_sceneFlags;
+std::vector<Draw>           s_draws;
+std::vector<Layer>          s_layers;
+std::vector<Triangle>       s_triangles;
+std::vector<Group>          s_groups;
+Pile<Spot>                  s_spots;
+Pile<uint16_t>              s_corners, s_list;      // s_list: triangles on their way to emitBlended
+Pile<float>                 s_boxes;                // there: left, top, right and bottom ends of each triangle
+
+reg32                       s_vertices, s_indices;  // guest memory the game writes a draw into
+bool                        s_drawOpen;
+Draw                        s_draw;
+uint32_t                    s_reserved, s_used;
+
+std::vector<Texture*>       s_textures;
+std::vector<Picture*>       s_pictures;
+uint32_t                    s_textureBytes;
+
+uint32_t                    s_scenes, s_frames, s_fpsFrames, s_fpsTime;
+float                       s_fps;
+uint32_t                    s_triangleCount, s_drawCount, s_lastTriangles, s_lastDraws;
+int                         s_dump = -1;            // debug_frame_dump: log every draw of each n-th frame
+bool                        s_dumping, s_dumpNext;      // s_dumpNext: the "dump" command of a test script
+
+// ---- Helpers -------------------------------------------------------------------------------------------------------
+
+pf::gxm::Device& gpu()                              { return pf::gxm::Device::get(); }
+template<class T> T* guest(reg32 address)           { return address ? reinterpret_cast<T*>(win32::g_guestBase + address) : nullptr; }
+reg32 arg(CPU& cpu, int n)                          { reg32 v; memcpy(&v, win32::g_guestBase + cpu.esp + 4 * n, 4); return v; }
+void ret(CPU& cpu, reg32 value)                     { cpu.eax = value; cpu.esp += 4; }
+float asFloat(reg32 bits)                           { float f; memcpy(&f, &bits, 4); return f; }
+bool powerOfTwo(uint32_t v)                         { return v && !(v & (v - 1)); }
+uint32_t nextPower(uint32_t v)                      { uint32_t p = 1; while (p < v) p *= 2; return p; }
+
+
+// Host objects behind guest handles: the handle block keeps the object's address in its sixth word.
+reg32 newHandle(uint32_t magic, uint32_t bytes, void* object)
+{
+    const reg32 handle = win32::heap::allocate(bytes, true);
+    if (reg32* words = guest<reg32>(handle))
+    {
+        words[0] = magic;
+        words[5] = reg32(reinterpret_cast<uintptr_t>(object));
+    }
+    return handle;
+}
+
+template<class T> T* object(reg32 handle, uint32_t magic)
+{
+    const reg32* words = guest<reg32>(handle);
+    if (!words || words[0] != magic)
+        return nullptr;
+    return reinterpret_cast<T*>(uintptr_t(words[5]));
+}
+
+void freeHandle(reg32 handle)
+{
+    if (reg32* words = guest<reg32>(handle))
+    {
+        words[0] = words[5] = 0;
+        win32::heap::release(handle);
+    }
+}
+
+uint32_t pixelBytes(uint32_t bits)                  { return bits <= 8 ? 1 : bits == 16 ? 2 : bits == 24 ? 3 : 4; }
+
+// One channel of a source format as 8 bits.
+struct Channel
+{
+    uint32_t mask, shift, maximum;
+    explicit Channel(uint32_t m) : mask(m), shift(m ? __builtin_ctz(m) : 0), maximum(m ? m >> shift : 0) {}
+    uint32_t operator()(uint32_t p, uint32_t missing) const
+    {
+        if (!mask) return missing;
+        const uint32_t v = (p & mask) >> shift;
+        return maximum == 255 ? v : (v * 255 + maximum / 2) / maximum;
+    }
+};
+
+// Rows of source pixels to 0xAARRGGBB; with a key, pixels of that colour become transparent and the others opaque.
+void convert(const PixelFormat& f, const uint8_t* source, uint32_t pitch, uint32_t width, uint32_t height, uint32_t* out,
+             uint32_t outStride, bool keyed, uint32_t key)
+{
+    const uint32_t bytes = pixelBytes(f.bits);
+    const uint32_t colour = f.r | f.g | f.b;
+    const bool direct = bytes == 4 && f.r == 0xff0000 && f.g == 0xff00 && f.b == 0xff && (f.a == 0xff000000 || !f.a);
+    const Channel a(f.a), r(f.r), g(f.g), b(f.b);
+    for (uint32_t y = 0; y < height; ++y, source += pitch, out += outStride)
+    {
+        const uint8_t* s = source;
+        if (direct && !keyed)
+        {
+            const uint32_t opaque = f.a ? 0 : 0xff000000;
+            uint32_t x = 0;
+            for (; x + 8 <= width; x += 8)
+            {
+                vst1q_u32(out + x, vorrq_u32(vreinterpretq_u32_u8(vld1q_u8(s + 4 * x)), vdupq_n_u32(opaque)));
+                vst1q_u32(out + x + 4, vorrq_u32(vreinterpretq_u32_u8(vld1q_u8(s + 4 * x + 16)), vdupq_n_u32(opaque)));
+            }
+            for (; x < width; ++x)
+            {
+                memcpy(out + x, s + 4 * x, 4);
+                out[x] |= opaque;
+            }
+            continue;
+        }
+        for (uint32_t x = 0; x < width; ++x, s += bytes)
+        {
+            uint32_t p = 0;
+            memcpy(&p, s, bytes);
+            uint32_t c = direct ? (f.a ? p : p | 0xff000000) : a(p, 255) << 24 | r(p, 0) << 16 | g(p, 0) << 8 | b(p, 0);
+            if (keyed)
+                c = (p & colour) == (key & colour) ? 0 : c | 0xff000000;
+            out[x] = c;
+        }
+    }
+}
+
+// ---- Textures ------------------------------------------------------------------------------------------------------
+
+void upload(Texture& t, const uint8_t* const* levels)
+{
+    const bool busy = t.storage && gpu().busy(*t.storage);
+    if (!t.storage || busy)
+    {
+        render::TextureDesc desc = { pf::texture::FormatARGB8888, t.levels, false, false, t.width, t.height };
+        render::TextureStorage* fresh = gpu().createTexture(desc);
+        if (!fresh)
+        {
+            LOG_ONCE("did3d: no GPU memory for a %ux%u texture", t.width, t.height);
+            return;
+        }
+        if (t.storage)
+            gpu().release(t.storage);
+        t.storage = fresh;
+    }
+    static std::vector<uint32_t> s_pixels;
+    for (uint32_t l = 0; l < t.levels; ++l)
+    {
+        if (!levels[l])
+            continue;
+        const uint32_t w = std::max(1, t.width >> l), h = std::max(1, t.height >> l);
+        if (port::recording())
+            port::recordPixels(levels[l], w * h * pixelBytes(t.format.bits));
+        if (t.format.bits == 32 && t.format.a == 0xff000000 && t.format.r == 0xff0000 && t.format.g == 0xff00 && t.format.b == 0xff)
+        {
+            gpu().writeTexture(t.storage, 0, l, levels[l], w * 4);      // as the GPU wants them
+            continue;
+        }
+        s_pixels.resize(w * h);
+        convert(t.format, levels[l], w * pixelBytes(t.format.bits), w, h, s_pixels.data(), w, false, 0);
+        gpu().writeTexture(t.storage, 0, l, s_pixels.data(), w * 4);
+    }
+    t.dirty = false;
+}
+
+// Uploads what the game wrote since the last use.
+render::TextureStorage* ready(Texture& t)
+{
+    if (t.dirty)
+    {
+        const uint8_t* levels[8];
+        for (int i = 0; i < 8; ++i)
+            levels[i] = guest<uint8_t>(t.copy[i]);
+        upload(t, levels);
+    }
+    return t.storage;
+}
+
+// LoadTexture description: 0 size, 1 flags (8 DDS file, 0x10 and 0x20 lockable), 2 width, 3 height, 4 format,
+// 9 level count, 10 level data.
+void LoadTexture(App*, CPU& cpu)
+{
+    reg32* out = guest<reg32>(arg(cpu, 2));
+    const reg32* d = guest<reg32>(arg(cpu, 3));
+    *out = 0;
+    PixelFormat format;
+    memcpy(&format, d + 4, sizeof(format));
+    const uint32_t width = d[2], height = d[3];
+    if (d[1] & 8)
+    {
+        LOG_ONCE("did3d: LoadTexture of a DDS file is not supported");
+        return ret(cpu, 0);
+    }
+    if (!powerOfTwo(width) || !powerOfTwo(height) || width > MaxTextureSize || height > MaxTextureSize || !format.r)
+    {
+        pf::logError("did3d: LoadTexture %ux%u, %u bits refused", unsigned(width), unsigned(height), unsigned(format.bits));
+        return ret(cpu, 0);
+    }
+    Texture* t = new Texture();
+    t->width = uint16_t(width);
+    t->height = uint16_t(height);
+    t->format = format;
+    t->alpha = format.a != 0;
+    const uint8_t* levels[8] = {};
+    uint32_t count = std::min<uint32_t>(d[9], 8), bytes = 0;
+    for (uint32_t l = 0; l < count && (width >> l) && (height >> l); ++l)
+    {
+        levels[l] = guest<uint8_t>(d[10 + l]);
+        bytes += (width >> l) * (height >> l) * pixelBytes(format.bits);
+        t->levels = uint8_t(l + 1);
+    }
+    if (!t->levels)
+    {
+        delete t;
+        return ret(cpu, 0);
+    }
+    if (d[1] & 0x30)
+    {
+        for (uint32_t l = 0; l < t->levels; ++l)
+        {
+            const uint32_t size = (width >> l) * (height >> l) * pixelBytes(format.bits);
+            t->copy[l] = win32::heap::allocate(size, true);
+            if (t->copy[l] && levels[l])
+                memcpy(guest<uint8_t>(t->copy[l]), levels[l], size);
+        }
+    }
+    upload(*t, levels);
+    t->handle = newHandle(MagicTexture, 0x78, t);
+    reg32* words = guest<reg32>(t->handle);
+    if (!t->storage || !words)
+    {
+        delete t;
+        return ret(cpu, 0);
+    }
+    static uint32_t s_id = 0;
+    words[1] = ++s_id;
+    words[2] = (t->alpha ? 0x20 : 0) | (d[1] & 0x10 ? 0x500 : 0) | (d[1] & 0x20 ? 0x600 : 0);
+    words[3] = bytes;
+    words[8] = t->copy[0];
+    s_textures.push_back(t);
+    s_textureBytes += bytes;
+    *out = t->handle;
+    ret(cpu, 1);
+}
+
+void QueryTexture(App*, CPU& cpu)
+{
+    const reg32* d = guest<reg32>(arg(cpu, 2));
+    *guest<reg32>(arg(cpu, 3)) = d[1] & 8 ? 0 : 1;
+    ret(cpu, 1);
+}
+
+void ConvertTexture(App*, CPU& cpu)                 { LOG_ONCE("did3d: ConvertTexture"); ret(cpu, 0); }
+
+// The game keeps handles of textures it unloads only until the draws using them are shown; frames in flight keep the
+// storage (Device::release). Draws of an open scene may still name the texture, so it goes after the scene.
+std::vector<Texture*> s_unloaded;
+
+void destroyUnloaded()
+{
+    for (Texture* t : s_unloaded)
+    {
+        if (t->storage)
+            gpu().release(t->storage);
+        for (reg32 copy : t->copy)
+            if (copy)
+                win32::heap::release(copy);
+        const reg32* words = guest<reg32>(t->handle);
+        s_textureBytes -= words[3];
+        freeHandle(t->handle);
+        s_textures.erase(std::remove(s_textures.begin(), s_textures.end(), t), s_textures.end());
+        delete t;
+    }
+    s_unloaded.clear();
+}
+
+void UnloadTexture(App*, CPU& cpu)
+{
+    reg32* handle = guest<reg32>(arg(cpu, 2));
+    Texture* t = object<Texture>(*handle, MagicTexture);
+    *handle = 0;
+    if (!t)
+        return ret(cpu, 0);
+    s_unloaded.push_back(t);
+    if (!s_sceneOpen && s_draws.empty())
+        destroyUnloaded();
+    ret(cpu, 1);
+}
+
+// LockTexture(driver, texture, flags, level mask, out): out = width, height, bits, A, R, G, B, pitch, pointer.
+void LockTexture(App*, CPU& cpu)
+{
+    Texture* t = object<Texture>(arg(cpu, 2), MagicTexture);
+    reg32* out = guest<reg32>(arg(cpu, 5));
+    if (!t || !t->copy[0])
+        return ret(cpu, 0);
+    out[0] = t->width;
+    out[1] = t->height;
+    memcpy(out + 2, &t->format, sizeof(t->format));
+    out[7] = t->width * pixelBytes(t->format.bits);
+    out[8] = t->copy[0];
+    ret(cpu, 1);
+}
+
+void UnlockTexture(App*, CPU& cpu)
+{
+    Texture* t = object<Texture>(arg(cpu, 2), MagicTexture);
+    if (t && t->copy[0])
+        t->dirty = true;
+    ret(cpu, 1);
+}
+
+// New level data for a texture: 0 size, 1 flags, 4 level data.
+void ReloadTexture(App*, CPU& cpu)
+{
+    Texture* t = object<Texture>(arg(cpu, 2), MagicTexture);
+    const reg32* d = guest<reg32>(arg(cpu, 3));
+    if (!t || d[1])
+        return ret(cpu, 0);
+    const uint8_t* levels[8];
+    for (int i = 0; i < 8; ++i)
+        levels[i] = i < t->levels ? guest<uint8_t>(d[4 + i]) : nullptr;
+    for (int i = 0; i < t->levels; ++i)
+        if (t->copy[i] && levels[i])
+            memcpy(guest<uint8_t>(t->copy[i]), levels[i], (t->width >> i) * (t->height >> i) * pixelBytes(t->format.bits));
+    upload(*t, levels);
+    ret(cpu, 1);
+}
+
+void GetTextureFormats(App*, CPU& cpu)
+{
+    reg32* count = guest<reg32>(arg(cpu, 2));
+    const reg32 available = sizeof(s_formats) / sizeof(s_formats[0]);
+    if (*count < available)
+    {
+        *count = available;
+        return ret(cpu, 0);
+    }
+    memcpy(guest<uint8_t>(arg(cpu, 3)), s_formats, sizeof(s_formats));
+    *count = available;
+    ret(cpu, 1);
+}
+
+// ---- Frames --------------------------------------------------------------------------------------------------------
+
+void makeLayouts()
+{
+    render::VertexLayout layout;
+    memset(&layout, 0, sizeof(layout));
+    layout.stride = sizeof(Vertex);
+    layout.count = 3;
+    layout.positionT = true;
+    layout.elements[0] = render::VertexElement{ render::UsagePosition, render::TypeFloat4, offsetof(Vertex, x) };
+    layout.elements[1] = render::VertexElement{ render::UsageColor, render::TypeColor, offsetof(Vertex, diffuse) };
+    layout.elements[2] = render::VertexElement{ render::UsageTex0, render::TypeFloat2, offsetof(Vertex, uv) };
+    s_layoutBase = render::registerLayout(layout);
+    layout.elements[2].offset = offsetof(Vertex, uv) + 8;
+    s_layoutSecond = render::registerLayout(layout);
+    layout.elements[1].offset = offsetof(Vertex, specular);
+    layout.elements[2].offset = offsetof(Vertex, uv);
+    s_layoutAdded = render::registerLayout(layout);
+}
+
+uint32_t vertexConstants(bool white)
+{
+    uint32_t offset = render::NoConstants;
+    float* memory = render::allocateConstants(*s_frame, sizeof(render::FixedVertexConstants) / 4, &offset);
+    if (!memory)
+        return offset;
+    render::FixedVertexConstants& v = *reinterpret_cast<render::FixedVertexConstants*>(memory);
+    memset(&v, 0, sizeof(v));
+    v.screen[0] = 2.0f / s_width;
+    v.screen[1] = -2.0f / s_height;
+    v.screen[2] = -1.0f;
+    v.screen[3] = 1.0f;
+    v.texMatrix[0] = v.texMatrix[5] = v.texMatrix[10] = v.texMatrix[15] = 1.0f;
+    v.texPad[2] = 1.0f;
+    v.texPad[3] = -1.0f;
+    for (float& m : v.diffuseMask)
+        m = white ? 0.0f : 1.0f;
+    return offset;
+}
+
+uint32_t fragmentConstants(bool alphaOnly)
+{
+    uint32_t offset = render::NoConstants;
+    float* memory = render::allocateConstants(*s_frame, sizeof(render::FixedFragmentConstants) / 4, &offset);
+    if (!memory)
+        return offset;
+    render::FixedFragmentConstants& p = *reinterpret_cast<render::FixedFragmentConstants*>(memory);
+    memset(&p, 0, sizeof(p));
+    for (int i = 0; i < 4; ++i)
+    {
+        p.textureMask[i] = alphaOnly && i < 3 ? 0.0f : 1.0f;
+        p.scale[i] = 1.0f;
+    }
+    return offset;
+}
+
+void openFrame(App* app, CPU& cpu)
+{
+    if (s_frame)
+        return;
+    if (!s_depth || s_depthWidth != s_width || s_depthHeight != s_height)
+    {
+        if (s_depth)
+            gpu().release(s_depth);
+        s_depth = gpu().createDepth(s_width, s_height, 1);
+        s_depthWidth = s_width;
+        s_depthHeight = s_height;
+        if (!s_depth)
+            pf::fatal("did3d: no GPU memory for a %ux%u depth surface", unsigned(s_width), unsigned(s_height));
+    }
+    app->unlockContext(cpu);
+    s_frame = gpu().beginFrame(s_width, s_height);
+    app->lockContext(cpu);
+    render::Frame& f = *s_frame;
+    render::Scene& s = f.scenes[f.sceneCount++];
+    memset(&s, 0, sizeof(s));
+    s.target.depth = s_depth;
+    s.width = uint16_t(s_width);
+    s.height = uint16_t(s_height);
+    s.clearDepth = 1.0f;
+    s.depthCleared = true;
+    s_depth->lastUse = f.index;
+    f.viewports[f.viewportCount++] = render::Viewport{ 0, 0, float(s_width), float(s_height), 0.0f, 1.0f };
+    s_vertexConstants[0] = vertexConstants(false);
+    s_vertexConstants[1] = vertexConstants(true);
+    s_fragmentConstants[0] = fragmentConstants(false);
+    s_fragmentConstants[1] = fragmentConstants(true);
+    s_triangleCount = s_drawCount = 0;
+    s_dumping = (s_dump > 0 && f.index % uint32_t(s_dump) == 0) || s_dumpNext;
+    s_dumpNext = false;
+    if (s_dumping)
+        pf::logInfo("dump: frame %u %ux%u", unsigned(f.index), unsigned(s_width), unsigned(s_height));
+}
+
+render::DrawCall* newCall()
+{
+    render::Frame& f = *s_frame;
+    if (f.drawCount == f.drawCapacity)
+    {
+        LOG_ONCE("did3d: draw limit of a frame reached");
+        return nullptr;
+    }
+    render::DrawCall& d = f.draws[f.drawCount++];
+    f.scenes[0].drawCount = f.drawCount;
+    zero(d);
+    d.state.colorMask = 0xf;
+    d.state.cullMode = 1;
+    return &d;
+}
+
+void clear(bool colour, bool depth)
+{
+    if (depth && !s_frame->drawCount)
+        depth = false;                  // the frame starts with a cleared depth surface
+    if (!colour && !depth)
+        return;
+    render::DrawCall* d = newCall();
+    if (!d)
+        return;
+    static uint8_t s_layout = 0xff;
+    if (s_layout == 0xff)
+    {
+        render::VertexLayout layout;
+        memset(&layout, 0, sizeof(layout));
+        layout.stride = 12;
+        layout.count = 1;
+        layout.elements[0] = render::VertexElement{ render::UsagePosition, render::TypeFloat3, 0 };
+        s_layout = render::registerLayout(layout);
+    }
+    d->state.layout = s_layout;
+    d->state.vertexProgram = render::VpClear;
+    d->state.fragmentProgram = render::FpClear;
+    d->state.primitive = render::PrimitiveFan;
+    d->state.colorMask = colour ? 0xf : 0;
+    d->state.depthEnable = d->state.depthWrite = depth ? 1 : 0;
+    d->state.depthFunc = CmpAlways;
+    float* v = static_cast<float*>(render::allocateVertices(*s_frame, 48));
+    float* c = render::allocateConstants(*s_frame, sizeof(render::ClearFragmentConstants) / 4, &d->fragmentConstants);
+    if (!v || !c)
+    {
+        d->count = 0;
+        return;
+    }
+    const float ex = 1.0f / s_width, ey = 1.0f / s_height;     // half a pixel: centres are at integers
+    const float l = -1.0f - ex, r = 1.0f - ex, t = 1.0f + ey, b = -1.0f + ey;
+    const float quad[12] = { l, t, 1, r, t, 1, r, b, 1, l, b, 1 };
+    memcpy(v, quad, sizeof(quad));
+    memset(c, 0, sizeof(render::ClearFragmentConstants));
+    float* rgba = reinterpret_cast<render::ClearFragmentConstants*>(c)->color;
+    rgba[0] = (s_background >> 16 & 0xff) / 255.0f;
+    rgba[1] = (s_background >> 8 & 0xff) / 255.0f;
+    rgba[2] = (s_background & 0xff) / 255.0f;
+    rgba[3] = 1.0f;
+    d->vertices = v;
+    d->count = d->vertexCount = 4;
+    d->vertexConstants = render::NoConstants;
+}
+
+uint8_t address(uint32_t mode)  { return mode == 2 ? render::AddressMirror : mode == 1 ? render::AddressWrap : render::AddressClamp; }
+
+void bind(render::DrawCall& c, Texture& t, const States& s, int stage)
+{
+    render::TextureStorage* storage = ready(t);
+    c.state.textures[0] = storage;
+    if (storage)
+        storage->lastUse = s_frame->index;
+    render::Sampler& sampler = c.state.samplers[0];
+    sampler.addressU = address(s.address[0][stage]);
+    sampler.addressV = address(s.address[1][stage]);
+    sampler.filter = s.linear ? 3 : 0;
+    sampler.mip = t.levels > 1 ? render::MipPoint : render::MipNone;
+}
+
+// The passes of one draw, over its own indices or a list picked by the depth sort.
+void emit(const Draw& d, const uint16_t* indices, uint32_t count, uint8_t primitive)
+{
+    if (!count)
+        return;
+    const uint8_t depthFunc = uint8_t(d.states.depthFunc);
+    auto start = [&](uint8_t layout, bool textured) -> render::DrawCall* {
+        render::DrawCall* c = newCall();
+        if (!c)
+            return nullptr;
+        c->state.vertexProgram = render::VpFixedScreen;
+        c->state.fragmentProgram = textured ? render::FpFixedTexture : render::FpFixedColor;
+        c->state.layout = layout;
+        c->state.primitive = primitive;
+        c->state.depthEnable = 1;
+        c->state.depthFunc = depthFunc == CmpLess ? uint8_t(CmpLessEqual) : depthFunc;
+        c->state.cullMode = uint8_t(d.states.cull);
+        c->vertexConstants = s_vertexConstants[0];
+        c->fragmentConstants = s_fragmentConstants[0];
+        c->vertices = d.vertices;
+        c->indices = indices;
+        c->count = count;
+        c->vertexCount = d.vertexCount;
+        ++s_drawCount;
+        return c;
+    };
+    const bool textured = d.textureCount > 0 && d.texture[0];
+    if (render::DrawCall* c = start(s_layoutBase, textured))
+    {
+        if (textured)
+            bind(*c, *d.texture[0], d.states, 0);
+        c->state.depthFunc = depthFunc;
+        c->state.depthWrite = 1;
+        c->state.blendEnable = d.blend;
+        c->state.srcBlend = BlendSrcAlpha;
+        c->state.dstBlend = BlendInvSrcAlpha;
+    }
+    if (d.textureCount > 1 && d.texture[1])
+    {
+        if (render::DrawCall* c = start(s_layoutSecond, true))
+        {
+            bind(*c, *d.texture[1], d.states, 1);
+            c->vertexConstants = s_vertexConstants[1];
+            c->state.blendEnable = 1;
+            const bool decal = d.texture[1]->alpha && d.operation[1] != 0;
+            c->state.srcBlend = decal ? BlendSrcAlpha : BlendZero;
+            c->state.dstBlend = decal ? BlendInvSrcAlpha : BlendSrcColor;
+        }
+    }
+    if (d.added)
+    {
+        const bool alpha = d.blend && textured;
+        if (render::DrawCall* c = start(s_layoutAdded, alpha))
+        {
+            if (alpha)
+            {
+                bind(*c, *d.texture[0], d.states, 0);
+                c->fragmentConstants = s_fragmentConstants[1];
+            }
+            c->state.blendEnable = 1;
+            c->state.srcBlend = d.blend ? BlendSrcAlpha : BlendOne;
+            c->state.dstBlend = BlendOne;
+        }
+    }
+    const uint32_t emitted = primitive == render::PrimitiveTriangles ? count / 3 : count - 2;
+    s_triangleCount += emitted;
+    if (port::recording())
+        port::recordCall(emitted * 31 + d.layer);
+}
+
+struct Corners { float32x4_t x, y; };                       // of a triangle: 0, 1, 2, 0
+
+// Whether an edge of a triangle has the whole other one on its outer side.
+inline bool parted(const Corners& a, const Corners& b)
+{
+    const float32x4_t qx = vextq_f32(a.x, a.x, 1), qy = vextq_f32(a.y, a.y, 1), rx = vextq_f32(a.x, qx, 2), ry = vextq_f32(a.y, qy, 2);
+    const float32x4_t nx = vsubq_f32(a.y, qy), ny = vsubq_f32(qx, a.x);
+    const float32x4_t inside = vmlaq_f32(vmulq_f32(nx, vsubq_f32(rx, a.x)), ny, vsubq_f32(ry, a.y)), zero = vdupq_n_f32(0.0f);
+    const auto outer = [&](float32x4_t x, float32x4_t y) {
+        return notMore(vmulq_f32(vmlaq_f32(vmulq_f32(nx, vsubq_f32(x, a.x)), ny, vsubq_f32(y, a.y)), inside), zero);
+    };
+    const uint32x4_t apart = vandq_u32(vandq_u32(outer(vdupq_lane_f32(vget_low_f32(b.x), 0), vdupq_lane_f32(vget_low_f32(b.y), 0)),
+                                                 outer(vdupq_lane_f32(vget_low_f32(b.x), 1), vdupq_lane_f32(vget_low_f32(b.y), 1))),
+                                       outer(vdupq_lane_f32(vget_high_f32(b.x), 0), vdupq_lane_f32(vget_high_f32(b.y), 0)));
+    return any(vsetq_lane_u32(0, apart, 3)) != 0;
+}
+
+// Whether two triangles cover a common part of the screen. Neighbours with a common edge do not.
+bool overlap(const Spot* v, const uint16_t* a, const uint16_t* b)
+{
+    const float32x2_t none = vdup_n_f32(0.0f);              // added: there is only one zero then
+    const float32x2_t a0 = vadd_f32(vld1_f32(&v[a[0]].x), none), a1 = vadd_f32(vld1_f32(&v[a[1]].x), none), a2 = vadd_f32(vld1_f32(&v[a[2]].x), none);
+    const float32x2_t b0 = vadd_f32(vld1_f32(&v[b[0]].x), none), b1 = vadd_f32(vld1_f32(&v[b[1]].x), none), b2 = vadd_f32(vld1_f32(&v[b[2]].x), none);
+    const uint32x4_t b01 = vreinterpretq_u32_f32(vcombine_f32(b0, b1)), b20 = vreinterpretq_u32_f32(vcombine_f32(b2, b2));
+    const auto same = [&](float32x2_t p) {
+        const uint32x4_t q = vreinterpretq_u32_f32(vcombine_f32(p, p)), one = vceqq_u32(q, b01), two = vceqq_u32(q, b20);
+        const uint32x2_t both = vpmin_u32(vget_low_u32(one), vget_high_u32(one)), last = vpmin_u32(vget_low_u32(two), vget_low_u32(two));
+        return vpadd_u32(both, vreinterpret_u32_u64(vshr_n_u64(vreinterpret_u64_u32(last), 32)));       // minus the number of equal corners
+    };
+    const uint32x2_t common = vadd_u32(vadd_u32(same(a0), same(a1)), same(a2));
+    if (int32_t(vget_lane_u32(vpadd_u32(common, common), 0)) <= -2)
+        return false;
+    const auto corners = [](float32x2_t p0, float32x2_t p1, float32x2_t p2) {
+        const float32x2x2_t first = vtrn_f32(p0, p1), second = vtrn_f32(p2, p0);
+        return Corners{ vcombine_f32(first.val[0], second.val[0]), vcombine_f32(first.val[1], second.val[1]) };
+    };
+    const Corners ca = corners(a0, a1, a2), cb = corners(b0, b1, b2);
+    return !parted(ca, cb) && !parted(cb, ca);
+}
+
+// The same for a list of triangles of a blended draw. Its first pass also writes the depth of transparent parts, which would
+// keep the later passes from a triangle of the same draw behind them (a tree is two crossed pictures, and the fog is a later
+// pass). So a triangle that lies over an earlier one starts anew when those have had all their passes.
+void emitBlended(const Draw& d, const uint16_t* triangles, uint32_t count)
+{
+    uint16_t* indices = static_cast<uint16_t*>(render::allocateVertices(*s_frame, count * 2));
+    if (!indices)
+        return;
+    memcpy(indices, triangles, count * 2);
+    const Spot* spots = &s_spots[d.firstSpot];
+    const uint32_t n = count / 3, room = (n + 7) & ~3u;
+    uint32_t first = 0;
+    if ((d.added || d.textureCount > 1) && n > 1)
+    {
+        // Most triangles lie apart, which the rectangles around them tell quickly.
+        float *left = s_boxes.take(room * 4), *top = left + room, *right = top + room, *bottom = right + room;
+        for (uint32_t t = 0; t < n; ++t)
+        {
+            const float32x2_t p0 = vld1_f32(&spots[triangles[t * 3]].x), p1 = vld1_f32(&spots[triangles[t * 3 + 1]].x),
+                              p2 = vld1_f32(&spots[triangles[t * 3 + 2]].x);
+            const float32x2_t low = vmin_f32(vmin_f32(p0, p1), p2), high = vmax_f32(vmax_f32(p0, p1), p2);
+            vst1_lane_f32(left + t, low, 0);
+            vst1_lane_f32(top + t, low, 1);
+            vst1_lane_f32(right + t, high, 0);
+            vst1_lane_f32(bottom + t, high, 1);
+        }
+        float l = left[0], t = top[0], r = right[0], b = bottom[0];         // around the triangles since the first
+        for (uint32_t i = 1; i < n; ++i)
+        {
+            bool over = false;
+            if (!(right[i] <= l || left[i] >= r || bottom[i] <= t || top[i] >= b))
+            {
+                const float32x4_t il = vdupq_n_f32(left[i]), it = vdupq_n_f32(top[i]), ir = vdupq_n_f32(right[i]), ib = vdupq_n_f32(bottom[i]);
+                for (uint32_t k = first; k < i && !over; k += 4)
+                {
+                    const uint32x4_t apart = vorrq_u32(vorrq_u32(notMore(vld1q_f32(right + k), il), notMore(ir, vld1q_f32(left + k))),
+                                                       vorrq_u32(notMore(vld1q_f32(bottom + k), it), notMore(ib, vld1q_f32(top + k))));
+                    const uint32_t mask = vget_lane_u32(vreinterpret_u32_u8(vmovn_u16(vcombine_u16(vmovn_u32(apart), vmovn_u32(apart)))), 0);
+                    if (mask == 0xffffffff)
+                        continue;
+                    for (uint32_t lane = 0; lane < 4 && k + lane < i && !over; ++lane)
+                        over = !(mask >> (lane * 8) & 1) && overlap(spots, triangles + i * 3, triangles + (k + lane) * 3);
+                }
+            }
+            if (over)
+            {
+                emit(d, indices + first * 3, (i - first) * 3, render::PrimitiveTriangles);
+                first = i;
+                l = left[i], t = top[i], r = right[i], b = bottom[i];
+            }
+            else
+                l = std::min(l, left[i]), t = std::min(t, top[i]), r = std::max(r, right[i]), b = std::max(b, bottom[i]);
+        }
+    }
+    emit(d, indices + first * 3, count - first * 3, render::PrimitiveTriangles);
+}
+
+void emit(const Draw& d)
+{
+    const uint8_t primitive = d.type == 1 ? render::PrimitiveTriangles : d.type == 2 ? render::PrimitiveStrip : render::PrimitiveFan;
+    const uint32_t corners = d.indices ? d.indexCount : d.vertexCount;
+    if (d.blend && (d.added || d.textureCount > 1) && corners > 3 && d.vertexCount <= 0xffff)
+    {
+        const uint32_t triangles = d.type == 1 ? corners / 3 : corners - 2;
+        uint16_t* list = s_list.take(triangles * 3);
+        auto corner = [&](uint32_t i) { return d.indices ? s_corners[d.firstCorner + i] : uint16_t(i); };
+        for (uint32_t t = 0; t < triangles; ++t)
+        {
+            const uint32_t i = d.type == 1 ? t * 3 : t, odd = d.type == 2 && (t & 1);
+            list[t * 3] = corner(d.type == 3 ? 0 : i);
+            list[t * 3 + 1] = corner(i + (odd ? 2 : 1));
+            list[t * 3 + 2] = corner(i + (odd ? 1 : 2));
+        }
+        return emitBlended(d, list, triangles * 3);
+    }
+    if (d.indices)
+        emit(d, d.indices, d.indexCount, primitive);
+    else
+        emit(d, nullptr, d.vertexCount, primitive);
+}
+
+Layer layerOf(uint32_t id)
+{
+    for (const Layer& l : s_layers)
+        if (l.id == id)
+            return l;
+    return Layer{ id, 1, 1 };
+}
+
+// Blended draws of a layer by the depth of every triangle.
+void emitSorted(const Draw* const* draws, uint32_t count, uint32_t order)
+{
+    s_triangles.clear();
+    for (uint32_t n = 0; n < count; ++n)
+    {
+        const Draw& d = *draws[n];
+        const uint32_t corners = d.indices ? d.indexCount : d.vertexCount;
+        const Spot* spots = &s_spots[d.firstSpot];
+        auto corner = [&](uint32_t i) { return d.indices ? s_corners[d.firstCorner + i] : uint16_t(i); };
+        for (uint32_t i = 0; i + 2 < corners; i += d.type == 1 ? 3 : 1)
+        {
+            Triangle t;
+            t.draw = n;
+            t.index[0] = corner(d.type == 3 ? 0 : i);
+            t.index[1] = corner(i + (d.type == 2 && (i & 1) ? 2 : 1));
+            t.index[2] = corner(i + (d.type == 2 && (i & 1) ? 1 : 2));
+            t.depth = spots[t.index[0]].z + spots[t.index[1]].z + spots[t.index[2]].z;
+            s_triangles.push_back(t);
+        }
+    }
+    if (order == 1)
+        std::stable_sort(s_triangles.begin(), s_triangles.end(), [](const Triangle& a, const Triangle& b) { return a.depth > b.depth; });
+    else
+        std::stable_sort(s_triangles.begin(), s_triangles.end(), [](const Triangle& a, const Triangle& b) { return a.depth < b.depth; });
+    uint16_t* indices = s_list.take(uint32_t(s_triangles.size() * 3));
+    for (size_t i = 0; i < s_triangles.size();)
+    {
+        const size_t first = i;
+        for (; i < s_triangles.size() && s_triangles[i].draw == s_triangles[first].draw; ++i)
+            memcpy(indices + i * 3, s_triangles[i].index, 6);
+        emitBlended(*draws[s_triangles[first].draw], indices + first * 3, uint32_t((i - first) * 3));
+    }
+}
+
+void forgetDraws()
+{
+    s_draws.clear();
+    s_groups.clear();
+    s_spots.count = 0;
+    s_corners.count = 0;
+}
+
+// Puts a new draw behind the others of its layer.
+void group(uint32_t draw)
+{
+    Draw& d = s_draws[draw];
+    const uint64_t key = uint64_t(d.layer) << 8 | d.blend;
+    static uint32_t s_last = 0;
+    if (s_last >= s_groups.size() || s_groups[s_last].key != key)
+        for (s_last = 0; s_last < s_groups.size() && s_groups[s_last].key != key; ++s_last)
+            ;
+    d.next = ~0u;
+    if (s_last == s_groups.size())
+        return s_groups.push_back(Group{ key, draw, draw, 1 });
+    Group& g = s_groups[s_last];
+    s_draws[g.last].next = draw;
+    g.last = draw;
+    ++g.count;
+}
+
+// The layers in ascending order, in each the opaque draws before the blended ones.
+void emitScene()
+{
+    static std::vector<const Draw*> s_order;
+    std::sort(s_groups.begin(), s_groups.end(), [](const Group& a, const Group& b) { return a.key < b.key; });
+    for (const Group& g : s_groups)
+    {
+        const Layer layer = layerOf(uint32_t(g.key >> 8));
+        if ((g.key & 0xff) && layer.sort == 2)
+        {
+            s_order.clear();
+            for (uint32_t i = g.first; i != ~0u; i = s_draws[i].next)
+                s_order.push_back(&s_draws[i]);
+            emitSorted(s_order.data(), g.count, layer.order);
+        }
+        else
+            for (uint32_t i = g.first; i != ~0u; i = s_draws[i].next)
+                emit(s_draws[i]);
+    }
+    forgetDraws();
+    destroyUnloaded();
+}
+
+void emitPictures()
+{
+    for (const Picture* p : s_pictures)
+    {
+        if (p->mode != s_mode || p->right <= p->left || p->bottom <= p->top || !p->image || !p->image->storage)
+            continue;
+        Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_frame, 4 * sizeof(Vertex)));
+        render::DrawCall* c = v ? newCall() : nullptr;
+        if (!c)
+            return;
+        render::TextureStorage* storage = p->image->storage;
+        const float u = float(p->right - p->left) / storage->desc.width, t = float(p->bottom - p->top) / storage->desc.height;
+        const float x0 = p->left - 0.5f, x1 = p->right - 0.5f, y0 = p->top - 0.5f, y1 = p->bottom - 0.5f;
+        const Vertex quad[4] = { { x0, y0, 0, 1, 0xffffffff, 0, { { 0, 0 }, { 0, 0 } } }, { x1, y0, 0, 1, 0xffffffff, 0, { { u, 0 }, { 0, 0 } } },
+                                 { x1, y1, 0, 1, 0xffffffff, 0, { { u, t }, { 0, 0 } } }, { x0, y1, 0, 1, 0xffffffff, 0, { { 0, t }, { 0, 0 } } } };
+        memcpy(v, quad, sizeof(quad));
+        c->state.vertexProgram = render::VpFixedScreen;
+        c->state.fragmentProgram = render::FpFixedTexture;
+        c->state.layout = s_layoutBase;
+        c->state.primitive = render::PrimitiveFan;
+        c->state.depthEnable = 1;
+        c->state.depthFunc = CmpAlways;
+        c->state.blendEnable = p->image->keyed ? 1 : 0;
+        c->state.srcBlend = BlendSrcAlpha;
+        c->state.dstBlend = BlendInvSrcAlpha;
+        c->state.textures[0] = storage;
+        c->state.samplers[0] = render::Sampler{ render::AddressClamp, render::AddressClamp, 0, render::MipNone };
+        storage->lastUse = s_frame->index;
+        c->vertexConstants = s_vertexConstants[0];
+        c->fragmentConstants = s_fragmentConstants[0];
+        c->vertices = v;
+        c->count = c->vertexCount = 4;
+    }
+}
+
+void submit()
+{
+    s_lastTriangles = s_triangleCount;
+    s_lastDraws = s_drawCount;
+    s_frame->inputUs = port::takeInputTime();
+    gpu().submitFrame(s_frame, s_vsync ? 1 : 0);
+    s_frame = nullptr;
+}
+
+uint32_t s_shown = 0, s_waitedUs = 0;       // since the last call of shown()
+
+void present(App* app, CPU& cpu)
+{
+    if (!s_frame)
+        return;
+    if (port::recording())
+        port::recordPicture();
+    submit();
+    // One picture may be drawn while the game makes the next one. Waiting for the GPU here, not at the next BeginScene, keeps
+    // the time between reading the pad and showing the result short when the GPU is the slower one.
+    app->unlockContext(cpu);
+    const uint32_t before = pf::ticksUsLow();
+    gpu().limitFramesAhead(1);
+    s_waitedUs += pf::ticksUsLow() - before;
+    ++s_shown;
+    app->lockContext(cpu);
+    win32::Input::update();
+    const uint32_t now = pf::ticksMs();
+    ++s_frames;
+    ++s_fpsFrames;
+    if (now - s_fpsTime >= 1000)
+    {
+        s_fps = s_fpsFrames * 1000.0f / (now - s_fpsTime);
+        static uint32_t s_reports = 0;
+        if (s_reports++ % 10 == 0)
+        {
+            uint32_t delay = 0, longest = 0;
+            gpu().inputDelay(&delay, &longest);
+            pf::logInfo("did3d: %.1f fps, %u triangles in %u draws, %u textures of %u KB, input to picture %.0f ms (longest %.0f)",
+                        double(s_fps), unsigned(s_lastTriangles), unsigned(s_lastDraws), unsigned(s_textures.size()),
+                        unsigned(s_textureBytes / 1024), delay / 1000.0, longest / 1000.0);
+        }
+        s_fpsFrames = 0;
+        s_fpsTime = now;
+    }
+}
+
+// Mode 1 shows the pictures whenever one of them changes. But the display takes only one a period, and the game removes about a
+// dozen one by one when it has loaded a track: what takes something away is shown together with the next picture, or when the
+// game looks for messages (showChanges).
+bool s_changed = false;
+
+void showPictures(App* app, CPU& cpu)
+{
+    s_changed = false;
+    if (s_mode != 1 || s_sceneOpen)
+        return;
+    openFrame(app, cpu);
+    clear(true, false);
+    emitPictures();
+    present(app, cpu);
+}
+
+// ---- Scenes and draws ----------------------------------------------------------------------------------------------
+
+// BeginScene(driver, flags): 1 clear the colour, 2 clear the depth, 4 show the frame at EndScene.
+void BeginScene(App* app, CPU& cpu)
+{
+    ++s_scenes;
+    win32::hidePointer(app);
+    s_sceneFlags = arg(cpu, 2);
+    s_sceneOpen = true;
+    s_drawOpen = false;
+    forgetDraws();
+    s_layers.clear();
+    if (!s_hidden)
+    {
+        openFrame(app, cpu);
+        clear((s_sceneFlags & 1) || !s_frame->drawCount, (s_sceneFlags & 2) != 0);
+    }
+    ret(cpu, 1);
+}
+
+void EndScene(App* app, CPU& cpu)
+{
+    if (!s_sceneOpen)
+        return ret(cpu, 0);
+    s_sceneOpen = false;
+    if (s_hidden)
+    {
+        if ((s_sceneFlags & 4) && port::recording())    // the clock of a test goes on as if it had been shown
+        {
+            port::recordHidden();
+            win32::Input::update();
+        }
+    }
+    else if (s_frame)
+    {
+        emitScene();
+        emitPictures();
+        if (s_sceneFlags & 4)
+            present(app, cpu);
+    }
+    ret(cpu, 1);
+}
+
+// The pointers a draw is written through: 0 blended, 1 vertices, then address and stride of position, 1/w, diffuse,
+// specular, two texture coordinates (addresses, then strides), index count and address.
+void writeStream(reg32* out, uint32_t first, uint32_t vertices, uint32_t indices)
+{
+    const reg32 base = s_vertices + first * sizeof(Vertex);
+    for (int i = 0; i < 16; i += 4)
+        vst1q_u32(out + i, vdupq_n_u32(0));
+    out[16] = out[17] = 0;
+    out[0] = s_draw.blend;
+    out[1] = vertices;
+    const uint32_t offsets[4] = { offsetof(Vertex, x), offsetof(Vertex, rhw), offsetof(Vertex, diffuse), offsetof(Vertex, specular) };
+    for (int i = 0; i < 4; ++i)
+    {
+        out[2 + 2 * i] = base + offsets[i];
+        out[3 + 2 * i] = sizeof(Vertex);
+    }
+    for (int i = 0; i < s_draw.textureCount; ++i)
+    {
+        out[10 + i] = base + offsetof(Vertex, uv) + 8 * i;
+        out[12 + i] = sizeof(Vertex);
+    }
+    out[14] = indices;
+    out[15] = indices ? s_indices : 0;
+}
+
+// Description: 1 type (0x10000 indexed), 2 layer, 3 alpha, 4 texture count, 5 textures, 7 stage operations, 9 vertex
+// count, 10 index count.
+bool openDraw(const reg32* d, bool indexed)
+{
+    if (s_drawOpen || !s_sceneOpen)
+        return false;
+    zero(s_draw);
+    s_draw.type = uint8_t(d[1] & 0xffff);
+    s_draw.layer = d[2];
+    s_draw.textureCount = uint8_t(std::min<reg32>(d[4], 2));
+    if (d[4] > 2)
+        LOG_ONCE("did3d: a draw with %u textures", unsigned(d[4]));
+    bool alpha = s_draw.textureCount != 0;
+    for (int i = 0; i < s_draw.textureCount; ++i)
+    {
+        s_draw.texture[i] = object<Texture>(d[5 + i], MagicTexture);
+        s_draw.operation[i] = uint8_t(d[7 + i]);
+        alpha = alpha && s_draw.texture[i] && s_draw.texture[i]->alpha;
+    }
+    s_draw.blend = d[3] != 0xff || alpha;
+    s_reserved = d[9];
+    s_used = 0;
+    if (s_reserved > MaxVertices || (indexed && d[10] > MaxIndices) || s_draw.type < 1 || s_draw.type > 3)
+    {
+        LOG_ONCE("did3d: a draw of type %u with %u vertices and %u indices refused", s_draw.type, unsigned(s_reserved), unsigned(d[10]));
+        return false;
+    }
+    s_draw.indexCount = indexed ? d[10] : 0;
+    s_drawOpen = true;
+    return true;
+}
+
+void DrawPrimitiveBegin(App*, CPU& cpu)
+{
+    const reg32* d = guest<reg32>(arg(cpu, 2));
+    if (!openDraw(d, (d[1] & 0x10000) != 0))
+        return ret(cpu, 0);
+    writeStream(guest<reg32>(arg(cpu, 3)), 0, s_reserved, s_draw.indexCount);
+    ret(cpu, 1);
+}
+
+// DrawPrimitiveContinue(driver, request (1: vertices), used so far, out): more vertices behind the used ones.
+void DrawPrimitiveContinue(App*, CPU& cpu)
+{
+    const uint32_t more = guest<reg32>(arg(cpu, 2))[1];
+    const uint32_t used = arg(cpu, 3);
+    if (!s_drawOpen || s_used + used + more > MaxVertices)
+        return ret(cpu, 0);
+    s_used += used;
+    s_reserved = more;
+    writeStream(guest<reg32>(arg(cpu, 4)), s_used, more, 0);
+    ret(cpu, 1);
+}
+
+// Two vertices on their way to the GPU. The fog factor f (0..255, as 0..256) is in the specular colour's alpha:
+//   diffuse  = diffuse * f                     (its alpha stays)
+//   specular = specular * f + fog * (1 - f)    (what pass 3 adds), with the alpha of the diffuse colour
+struct Conversion
+{
+    uint8x8_t   spread = vcreate_u8(0x0707070703030303ull);
+    uint8x8_t   alpha = vcreate_u8(0xff000000ff000000ull);
+    uint8x8_t   fogColour;
+    uint16x8_t  alphaWide = vreinterpretq_u16_u64(vdupq_n_u64(0xffff000000000000ull));
+    uint16x8_t  one = vdupq_n_u16(256);
+    uint32x4_t  position = vcombine_u32(vdup_n_u32(0xffffffff), vcreate_u32(0x00000000ffffffffull));
+    uint8x8_t   added = vdup_n_u8(0), factors = vdup_n_u8(0xff);        // of all vertices: or, and
+    explicit Conversion(uint32_t fog) : fogColour(vreinterpret_u8_u32(vdup_n_u32(fog & 0xffffff))) {}
+};
+
+template<bool Fog, bool Blend> inline __attribute__((always_inline)) void convertVertices(Conversion& c, const Vertex* a, const Vertex* b, Vertex* p, Vertex* q, Spot* spots)
+{
+    const float32x4_t ones = vdupq_n_f32(1.0f), zero = vdupq_n_f32(0.0f);
+    float32x4_t pa = vld1q_f32(&a->x), pb = vld1q_f32(&b->x);
+    const uint32x2x2_t colours = vtrn_u32(vld1_u32(&a->diffuse), vld1_u32(&b->diffuse));
+    uint8x8_t diffuse = vreinterpret_u8_u32(colours.val[0]), specular = vreinterpret_u8_u32(colours.val[1]);
+    if (Fog)
+    {
+        const uint8x8_t f8 = vtbl1_u8(specular, c.spread);
+        uint16x8_t f = vmovl_u8(f8), g = vmovl_u8(vmvn_u8(f8));
+        f = vsraq_n_u16(f, f, 7);
+        g = vsraq_n_u16(g, g, 7);
+        diffuse = vshrn_n_u16(vmulq_u16(vmovl_u8(diffuse), vbslq_u16(c.alphaWide, c.one, f)), 8);
+        specular = vadd_u8(vshrn_n_u16(vmulq_u16(vmovl_u8(specular), f), 8), vshrn_n_u16(vmulq_u16(vmovl_u8(c.fogColour), g), 8));
+        c.factors = vand_u8(c.factors, f8);
+    }
+    specular = vbic_u8(specular, c.alpha);
+    c.added = vorr_u8(c.added, specular);
+    specular = vorr_u8(specular, vand_u8(diffuse, c.alpha));
+    const uint32x2x2_t done = vtrn_u32(vreinterpret_u32_u8(diffuse), vreinterpret_u32_u8(specular));
+    pa = vbslq_f32(vorrq_u32(less(zero, pa), c.position), pa, ones);       // 1/w is positive, or 1
+    pb = vbslq_f32(vorrq_u32(less(zero, pb), c.position), pb, ones);
+    const float32x4_t ta = vld1q_f32(a->uv[0]), tb = vld1q_f32(b->uv[0]);
+    if (Blend)
+    {
+        vst1_f32(&spots[0].x, vget_low_f32(pa));
+        vst1q_lane_f32(&spots[0].z, pa, 2);
+        vst1_f32(&spots[1].x, vget_low_f32(pb));
+        vst1q_lane_f32(&spots[1].z, pb, 2);
+    }
+    vst1q_f32(&p->x, pa);
+    vst1_u32(&p->diffuse, done.val[0]);
+    vst1q_f32(p->uv[0], ta);
+    vst1q_f32(&q->x, pb);
+    vst1_u32(&q->diffuse, done.val[1]);
+    vst1q_f32(q->uv[0], tb);
+}
+
+template<bool Fog, bool Blend> void convertVertices(Conversion& state, const Vertex* in, Vertex* out, uint32_t count, Spot* spots)
+{
+    Conversion c = state;
+    uint32_t i = 0;
+    for (; i + 2 <= count; i += 2)
+    {
+        __builtin_prefetch(in + i + 4);
+        convertVertices<Fog, Blend>(c, in + i, in + i + 1, out + i, out + i + 1, spots + i);
+    }
+    if (i < count)
+    {
+        Vertex spare;
+        convertVertices<Fog, Blend>(c, in + i, in + i, out + i, &spare, spots + i);
+    }
+    state = c;
+}
+
+// Copies the vertices into the frame's arena and turns the specular colour into the colour added by pass 3.
+bool takeVertices(Draw& d, uint32_t count)
+{
+    Vertex* out = static_cast<Vertex*>(render::allocateVertices(*s_frame, count * sizeof(Vertex)));
+    if (!out)
+        return false;
+    const Vertex* in = guest<Vertex>(s_vertices);
+    Spot* spots = nullptr;
+    if (d.blend)
+    {
+        d.firstSpot = s_spots.count;
+        spots = s_spots.add(count + 1);                     // one more: they are written in pairs
+    }
+    Conversion c(s_fogColor);
+    if (d.states.fog)
+        spots ? convertVertices<true, true>(c, in, out, count, spots) : convertVertices<true, false>(c, in, out, count, spots);
+    else
+        spots ? convertVertices<false, true>(c, in, out, count, spots) : convertVertices<false, false>(c, in, out, count, spots);
+    d.added = vget_lane_u64(vreinterpret_u64_u8(c.added), 0) != 0;
+    d.fogged = vget_lane_u64(vreinterpret_u64_u8(c.factors), 0) != ~uint64_t(0);
+    d.vertices = out;
+    d.vertexCount = count;
+    return true;
+}
+
+// The vertices and indices written since the draw was opened go to the frame. False when its memory is full.
+bool closeDraw(uint32_t vertices, uint32_t indices)
+{
+    s_drawOpen = false;
+    const bool indexed = s_draw.indexCount != 0;
+    if (!indexed)
+        indices = 0;
+    if (!s_frame || s_hidden || vertices < 3 || vertices > MaxVertices || (indexed && (indices < 3 || indices > MaxIndices)))
+        return true;
+    Draw d = s_draw;
+    d.states = s_states;
+    d.indexCount = indices;
+    if (indexed)
+    {
+        uint16_t* out = static_cast<uint16_t*>(render::allocateVertices(*s_frame, indices * 2));
+        if (!out)
+            return false;
+        memcpy(out, guest<uint16_t>(s_indices), indices * 2);
+        d.indices = out;
+        if (d.blend)
+        {
+            d.firstCorner = s_corners.count;
+            memcpy(s_corners.add(indices), guest<uint16_t>(s_indices), indices * 2);
+        }
+    }
+    if (!takeVertices(d, vertices))
+    {
+        LOG_ONCE("did3d: vertex arena of a frame full");
+        return false;
+    }
+    if (port::recording())
+        port::recordDraw(&d.vertices->x, vertices, sizeof(Vertex) / 4, d.type, d.textureCount, guest<uint16_t>(s_indices), indices);
+    if (d.textureCount > 1)
+    {
+        static uint32_t s_seen = 0;
+        const uint32_t kind = 1u << (d.operation[1] * 4 + (d.texture[1] && d.texture[1]->alpha ? 1 : 0) + (d.blend ? 2 : 0));
+        if (!(s_seen & kind))
+            pf::logInfo("did3d: two textures: operations %u %u, alpha %d %d, blended %u, fogged %d", d.operation[0], d.operation[1],
+                        d.texture[0] && d.texture[0]->alpha, d.texture[1] && d.texture[1]->alpha, d.blend, d.fogged);
+        s_seen |= kind;
+    }
+    if (s_dumping)
+    {
+        const Vertex& v = guest<Vertex>(s_vertices)[0];
+        float box[4] = { v.x, v.y, v.x, v.y };
+        for (uint32_t i = 0; i < vertices; ++i)
+        {
+            box[0] = std::min(box[0], d.vertices[i].x), box[1] = std::min(box[1], d.vertices[i].y);
+            box[2] = std::max(box[2], d.vertices[i].x), box[3] = std::max(box[3], d.vertices[i].y);
+        }
+        pf::logInfo("dump: box %.0f %.0f %.0f %.0f", double(box[0]), double(box[1]), double(box[2]), double(box[3]));
+        pf::logInfo("dump: %u type %u layer %u blend %u textures %u (%ux%u a%d l%u, op %u %u) v %u i %u func %u cull %u fog %u lin %u addr %u%u "
+                    "xyz %.1f %.1f %.5f rhw %.5f dif %08x spec %08x uv %.3f %.3f%s", unsigned(s_draws.size()), d.type, unsigned(d.layer), d.blend,
+                    d.textureCount, d.texture[0] ? d.texture[0]->width : 0, d.texture[0] ? d.texture[0]->height : 0,
+                    d.texture[0] && d.texture[0]->alpha, d.texture[0] ? d.texture[0]->levels : 0, d.operation[0], d.operation[1],
+                    unsigned(vertices), unsigned(indices), unsigned(d.states.depthFunc), unsigned(d.states.cull), unsigned(d.states.fog),
+                    unsigned(d.states.linear), unsigned(d.states.address[0][0]), unsigned(d.states.address[1][0]), double(v.x), double(v.y),
+                    double(v.z), double(v.rhw), unsigned(v.diffuse), unsigned(v.specular), double(v.uv[0][0]), double(v.uv[0][1]),
+                    d.added ? " added" : "");
+    }
+    s_draws.push_back(d);
+    group(uint32_t(s_draws.size() - 1));
+    return true;
+}
+
+// DrawPrimitiveEnd(driver, stream, bounds, vertices, indices): counts written since Begin or the last Continue.
+void DrawPrimitiveEnd(App*, CPU& cpu)
+{
+    ret(cpu, s_drawOpen && closeDraw(s_used + arg(cpu, 4), arg(cpu, 5)) ? 1 : 0);
+}
+
+// ---- Driver and device ---------------------------------------------------------------------------------------------
+
+void GetDriverName(App*, CPU& cpu)
+{
+    if (arg(cpu, 2) < 4)
+        return ret(cpu, 0);
+    memcpy(guest<char>(arg(cpu, 1)), "D3D", 4);
+    ret(cpu, 1);
+}
+
+// The device the game chooses from: a name, texture memory and a list of display modes. The game knows 16-bit modes of
+// 640x480, 800x600, 1024x768 and 1280x1024 (table at 0x4bc140 of HotChix2.exe).
+struct Mode { uint32_t w, h; };
+const Mode s_modes[] = { { 640, 480 }, { 800, 600 }, { 960, 544 } };
+
+void EnumerateDevices(App* app, CPU& cpu)
+{
+    const reg32 callback = arg(cpu, 2), context1 = arg(cpu, 3), context2 = arg(cpu, 4);
+    static reg32 s_info = 0;
+    if (!s_info)
+    {
+        const uint32_t count = sizeof(s_modes) / sizeof(s_modes[0]);
+        s_info = win32::heap::allocate(0x11c + count * 24, true);
+        reg32* info = guest<reg32>(s_info);
+        info[0] = 0;                // device number
+        info[1] = 1;                // hardware
+        info[2] = VideoMemory;
+        strcpy(guest<char>(s_info + 0xc), "display");
+        info[0x114 / 4] = count;
+        info[0x118 / 4] = s_info + 0x11c;
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            reg32* mode = info + 0x11c / 4 + i * 6;
+            mode[0] = 0xb;
+            mode[1] = s_modes[i].w;
+            mode[2] = s_modes[i].h;
+            mode[4] = 16;
+            mode[5] = VideoMemory;  // left for textures
+        }
+    }
+    const reg32 esp = cpu.esp;
+    cpu.esp -= 16;
+    app->getMemory<reg32>(cpu.esp) = 0;
+    app->getMemory<reg32>(cpu.esp + 4) = s_info;
+    app->getMemory<reg32>(cpu.esp + 8) = context1;
+    app->getMemory<reg32>(cpu.esp + 12) = context2;
+    app->dynamic_call(callback, cpu);
+    const reg32 result = cpu.eax;
+    cpu.esp = esp;
+    ret(cpu, result == 3 ? 0 : 1);
+}
+
+void StartDriver(App*, CPU& cpu)
+{
+    if (!s_driver)
+    {
+        s_driver = newHandle(MagicDriver, 0x100, nullptr);
+        s_vertices = win32::heap::allocate(MaxVertices * sizeof(Vertex), true);
+        s_indices = win32::heap::allocate(MaxIndices * 2, true);
+        makeLayouts();
+        s_dump = pf::Config::getInt("debug_frame_dump", 0);
+    }
+    *guest<reg32>(arg(cpu, 1)) = s_driver;
+    ret(cpu, s_driver && s_vertices && s_indices ? 1 : 0);
+}
+
+void resetStates()
+{
+    memset(&s_states, 0, sizeof(s_states));
+    s_states.factor = 0x7f7f7f7f;
+    s_states.depthFunc = CmpLessEqual;
+    s_states.cull = 2;
+    for (auto& axis : s_states.address)
+        axis[0] = axis[1] = 1;
+    s_states.linear = 1;
+}
+
+bool setMode(uint32_t width, uint32_t height)
+{
+    if (width < 64 || height < 64 || width > pf::gxm::MaxWindowWidth || height > pf::gxm::MaxWindowHeight)
+        return false;
+    if (s_frame)
+        submit();
+    s_width = width;
+    s_height = height;
+    pf::logInfo("did3d: mode %ux%u", unsigned(width), unsigned(height));
+    return true;
+}
+
+// Parameters: 0 which of the others are given, 1 flags, 2 window, 3 bits, 4 width, 5 height.
+void StartDevice(App*, CPU& cpu)
+{
+    const reg32* p = guest<reg32>(arg(cpu, 2));
+    pf::logInfo("did3d: StartDevice flags 0x%x 0x%x, %u bits, %ux%u", unsigned(p[0]), unsigned(p[1]), unsigned(p[3]), unsigned(p[4]), unsigned(p[5]));
+    resetStates();
+    s_mode = 2;
+    s_bits = p[3];
+    const bool sized = (p[0] & 0x18) == 0x18;
+    ret(cpu, setMode(sized ? p[4] : 640, sized ? p[5] : 480) ? 1 : 0);
+}
+
+void StopDevice(App*, CPU& cpu)
+{
+    pf::logInfo("did3d: StopDevice");
+    if (s_frame)
+        submit();
+    ret(cpu, 1);
+}
+
+void StopDriver(App*, CPU& cpu)
+{
+    *guest<reg32>(arg(cpu, 1)) = 0;
+    ret(cpu, 1);
+}
+
+void SetBackdrop(App*, CPU& cpu)
+{
+    const reg32* d = guest<reg32>(arg(cpu, 2));
+    if (d && (d[1] & 2))
+        s_background = d[3] & 0xffffff;
+    ret(cpu, 1);
+}
+
+void GetDriverCaps(App*, CPU& cpu)
+{
+    const reg32 id = arg(cpu, 2);
+    reg32* a = guest<reg32>(arg(cpu, 3));
+    reg32* b = guest<reg32>(arg(cpu, 4));
+    switch (id)
+    {
+    case 1:         // texture sizes: smallest and largest width, then height; square only; powers of two only
+        a[0] = 1;
+        a[1] = MaxTextureSize;
+        a[2] = 1;
+        a[3] = MaxTextureSize;
+        a[4] = 0;
+        a[5] = 1;
+        return ret(cpu, 1);
+    case 2:
+        if (a) *a = s_width;
+        if (b) *b = s_height;
+        return ret(cpu, 1);
+    case 3:
+        *a = 0;
+        return ret(cpu, 1);
+    case 4:
+    case 5:
+        *a = 1;
+        return ret(cpu, 1);
+    case 6:         // speed class of the card, 0 to 20
+        *a = 13;
+        return ret(cpu, 1);
+    }
+    ret(cpu, 0);
+}
+
+void GetState(App*, CPU& cpu)
+{
+    const reg32 id = arg(cpu, 2);
+    reg32* a = guest<reg32>(arg(cpu, 3));
+    reg32* b = guest<reg32>(arg(cpu, 4));
+    switch (id)
+    {
+    case 2:
+        memcpy(a, &s_formats[0], sizeof(PixelFormat));
+        return ret(cpu, 1);
+    case 4:
+        *a = 2;
+        return ret(cpu, 1);
+    case 5:
+        *a = s_fogColor;
+        return ret(cpu, 1);
+    case 6:
+        if (a) memcpy(a, &s_fogStart, 4);
+        if (b) memcpy(b, &s_fogEnd, 4);
+        return ret(cpu, 1);
+    case 7:
+    case 8:
+        *a = 0;
+        return ret(cpu, 1);
+    case 9:
+        *a = s_mode;
+        return ret(cpu, 1);
+    case 10:        // statistics
+        if (a[0] != 0x50)
+            return ret(cpu, 0);
+        memset(a + 1, 0, 0x4c);
+        memcpy(a + 1, &s_fps, 4);
+        memcpy(a + 2, &s_fps, 4);
+        a[3] = s_lastTriangles;
+        a[4] = s_lastDraws;
+        a[0x10] = s_textures.size();
+        a[0x12] = s_textureBytes;
+        return ret(cpu, 1);
+    case 0xb:
+        a[0] = s_width;
+        a[1] = s_height;
+        return ret(cpu, 1);
+    case 0xc:
+        *a = VideoMemory;
+        if (b) *b = VideoMemory - std::min<uint32_t>(s_textureBytes, VideoMemory);
+        return ret(cpu, 1);
+    case 0xd:
+        *b = a[3];
+        return ret(cpu, 1);
+    case 0xe:
+    {
+        const Layer l = layerOf(*a);
+        b[0] = l.sort;
+        b[1] = l.order;
+        return ret(cpu, 1);
+    }
+    case 0xf:
+        *a = s_vsync;
+        return ret(cpu, 1);
+    }
+    ret(cpu, 0);
+}
+
+void SetState(App* app, CPU& cpu)
+{
+    const reg32 id = arg(cpu, 2);
+    const reg32* a = guest<reg32>(arg(cpu, 3));
+    const reg32* b = guest<reg32>(arg(cpu, 4));
+    switch (id)
+    {
+    case 4:         // fill mode: always solid
+        return ret(cpu, *a < 3);
+    case 5:
+        s_fogColor = *a & 0xffffff;
+        return ret(cpu, 1);
+    case 6:
+        s_fogStart = asFloat(*a);
+        s_fogEnd = asFloat(*b);
+        return ret(cpu, s_fogStart >= 0.0f && s_fogStart < s_fogEnd && s_fogEnd <= 1.0f);
+    case 7:
+        return ret(cpu, *a != 1);
+    case 8:
+        return ret(cpu, 1);
+    case 9:
+        if (s_mode != *a)
+            pf::logInfo("did3d: mode %u (%s)", unsigned(*a), *a == 1 ? "pictures" : "scenes");
+        s_mode = *a;
+        s_changed = true;
+        return ret(cpu, 1);
+    case 0xb:
+        return ret(cpu, (a[0] == s_width && a[1] == s_height) || setMode(a[0], a[1]));
+    case 0xe:
+        for (Layer& l : s_layers)
+        {
+            if (l.id == *a)
+            {
+                l.sort = b[0];
+                l.order = b[1];
+                return ret(cpu, 1);
+            }
+        }
+        s_layers.push_back(Layer{ *a, b[0], b[1] });
+        return ret(cpu, 1);
+    case 0xf:
+        s_vsync = *a != 0;
+        return ret(cpu, 1);
+    }
+    LOG_ONCE("did3d: SetState %u", unsigned(id));
+    ret(cpu, 0);
+}
+
+const uint8_t s_compare[7] = { 0, CmpAlways, CmpLess, CmpLessEqual, CmpEqual, 7, 5 };
+const uint8_t s_address[5] = { 0, 1, 3, 2, 4 };
+
+void SetRenderState(App*, CPU& cpu)
+{
+    const reg32 id = arg(cpu, 2);
+    const reg32 value = *guest<reg32>(arg(cpu, 3));
+    const reg32* extra = guest<reg32>(arg(cpu, 4));
+    switch (id)
+    {
+    case 1:
+    {
+        const float f = asFloat(value);
+        if (!(f >= 0.0f && f <= 1.0f))
+            return ret(cpu, 0);
+        s_states.factor = uint32_t(f * 255.0f) * 0x01010101u;
+        return ret(cpu, 1);
+    }
+    case 2:
+        if (value < 1 || value > 6)
+            return ret(cpu, 0);
+        s_states.depthFunc = s_compare[value];
+        return ret(cpu, 1);
+    case 3:
+        s_states.fog = value;
+        return ret(cpu, 1);
+    case 4:
+        if (value < 1 || value > 3)
+            return ret(cpu, 0);
+        s_states.cull = value;
+        return ret(cpu, 1);
+    case 6:
+    case 7:
+        if (value > 1 || !extra || *extra < 1 || *extra > 4)
+            return ret(cpu, 0);
+        s_states.address[id - 6][value] = s_address[*extra];
+        return ret(cpu, 1);
+    case 9:
+        s_states.linear = value;
+        return ret(cpu, 1);
+    }
+    ret(cpu, 0);
+}
+
+void GetRenderState(App*, CPU& cpu)
+{
+    const reg32 id = arg(cpu, 2);
+    reg32* value = guest<reg32>(arg(cpu, 3));
+    reg32* extra = guest<reg32>(arg(cpu, 4));
+    switch (id)
+    {
+    case 1:
+    {
+        const float f = (s_states.factor & 0xff) / 255.0f;
+        memcpy(value, &f, 4);
+        return ret(cpu, 1);
+    }
+    case 2:
+        for (int i = 1; i < 7; ++i)
+            if (s_compare[i] == s_states.depthFunc)
+                *value = i;
+        return ret(cpu, 1);
+    case 3:
+        *value = s_states.fog;
+        return ret(cpu, 1);
+    case 4:
+        *value = s_states.cull;
+        return ret(cpu, 1);
+    case 6:
+    case 7:
+        if (*value > 1 || !extra)
+            return ret(cpu, 0);
+        for (int i = 1; i < 5; ++i)
+            if (s_address[i] == s_states.address[id - 6][*value])
+                *extra = i;
+        return ret(cpu, 1);
+    case 9:
+        *value = s_states.linear;
+        return ret(cpu, 1);
+    }
+    ret(cpu, 0);
+}
+
+void SendCommand(App*, CPU& cpu)
+{
+    const reg32 id = arg(cpu, 2);
+    LOG_ONCE("did3d: SendCommand %u", unsigned(id));
+    ret(cpu, id == 1 || id == 6);
+}
+
+// ---- Images and pictures -------------------------------------------------------------------------------------------
+
+// Description: 0 flags (1 colour key), 1 width, 2 height, 3 format, 8 pixels, 9 colour key.
+void ImageLoad(App*, CPU& cpu)
+{
+    reg32* out = guest<reg32>(arg(cpu, 2));
+    const reg32* d = guest<reg32>(arg(cpu, 3));
+    *out = 0;
+    const uint32_t width = d[1], height = d[2];
+    if (!width || !height || width > 1024 || height > 1024 || !d[8])
+        return ret(cpu, 0);
+    PixelFormat format;
+    memcpy(&format, d + 3, sizeof(format));
+    Image* image = new Image();
+    image->width = width;
+    image->height = height;
+    image->keyed = (d[0] & 1) != 0;
+    image->references = 1;
+    render::TextureDesc desc = { pf::texture::FormatARGB8888, 1, false, false, uint16_t(nextPower(width)), uint16_t(nextPower(height)) };
+    image->storage = gpu().createTexture(desc);
+    if (!image->storage)
+    {
+        delete image;
+        return ret(cpu, 0);
+    }
+    std::vector<uint32_t> pixels(size_t(desc.width) * desc.height, 0);
+    convert(format, guest<uint8_t>(d[8]), width * pixelBytes(format.bits), width, height, pixels.data(), desc.width, image->keyed, d[9]);
+    gpu().writeTexture(image->storage, 0, 0, pixels.data(), desc.width * 4);
+    image->handle = newHandle(MagicImage, 0x24, image);
+    pf::logInfo("did3d: image %ux%u, %u bits%s", unsigned(width), unsigned(height), unsigned(format.bits), image->keyed ? ", colour key" : "");
+    *out = image->handle;
+    ret(cpu, 1);
+}
+
+void releaseImage(Image* image)
+{
+    if (!image || --image->references)
+        return;
+    gpu().release(image->storage);
+    freeHandle(image->handle);
+    delete image;
+}
+
+void ImageUnload(App*, CPU& cpu)
+{
+    reg32* handle = guest<reg32>(arg(cpu, 2));
+    releaseImage(object<Image>(*handle, MagicImage));
+    *handle = 0;
+    ret(cpu, 1);
+}
+
+void PictureAdd(App*, CPU& cpu)
+{
+    Image* image = object<Image>(arg(cpu, 2), MagicImage);
+    reg32* out = guest<reg32>(arg(cpu, 4));
+    *out = 0;
+    if (!image)
+        return ret(cpu, 0);
+    Picture* p = new Picture();
+    p->image = image;
+    ++image->references;
+    p->left = p->top = -2;
+    p->right = p->bottom = -1;
+    p->mode = arg(cpu, 3);
+    p->handle = newHandle(MagicPicture, 0x24, p);
+    s_pictures.push_back(p);
+    *out = p->handle;
+    ret(cpu, 1);
+}
+
+void PictureRemove(App* app, CPU& cpu)
+{
+    reg32* handle = guest<reg32>(arg(cpu, 2));
+    Picture* p = object<Picture>(*handle, MagicPicture);
+    *handle = 0;
+    if (p)
+    {
+        s_pictures.erase(std::remove(s_pictures.begin(), s_pictures.end(), p), s_pictures.end());
+        releaseImage(p->image);
+        freeHandle(p->handle);
+        delete p;
+        s_changed = true;
+    }
+    ret(cpu, 1);
+}
+
+// Rectangle: 1 left, 2 right, 3 top, 4 bottom.
+void PictureSetRect(App* app, CPU& cpu)
+{
+    Picture* p = object<Picture>(arg(cpu, 2), MagicPicture);
+    const reg32* r = guest<reg32>(arg(cpu, 3));
+    if (!p)
+        return ret(cpu, 0);
+    p->left = int(r[1]);
+    p->right = int(r[2]);
+    p->top = int(r[3]);
+    p->bottom = int(r[4]);
+    showPictures(app, cpu);
+    ret(cpu, 1);
+}
+
+void PictureMoveTo(App* app, CPU& cpu)
+{
+    Picture* p = object<Picture>(arg(cpu, 2), MagicPicture);
+    if (!p)
+        return ret(cpu, 0);
+    const int x = int(arg(cpu, 3)), y = int(arg(cpu, 4));
+    p->right += x - p->left;
+    p->left = x;
+    p->bottom += y - p->top;
+    p->top = y;
+    showPictures(app, cpu);
+    ret(cpu, 1);
+}
+
+}
+
+void install(win32::WinApplication* app)
+{
+    win32::Library* library = new win32::Library("did3d.dll");
+#define ADD(name) library->registerSymbol(#name, &name)
+    ADD(GetDriverName); ADD(EnumerateDevices); ADD(StartDriver); ADD(StartDevice); ADD(StopDevice); ADD(StopDriver);
+    ADD(SetBackdrop); ADD(BeginScene); ADD(EndScene); ADD(GetTextureFormats); ADD(LoadTexture); ADD(QueryTexture);
+    ADD(ConvertTexture); ADD(UnloadTexture); ADD(LockTexture); ADD(UnlockTexture); ADD(ReloadTexture);
+    ADD(DrawPrimitiveBegin); ADD(DrawPrimitiveContinue); ADD(DrawPrimitiveEnd); ADD(GetState); ADD(SetState);
+    ADD(GetDriverCaps); ADD(GetRenderState); ADD(SetRenderState); ADD(SendCommand); ADD(ImageLoad); ADD(ImageUnload);
+    ADD(PictureAdd); ADD(PictureRemove); ADD(PictureSetRect); ADD(PictureMoveTo);
+#undef ADD
+    library->registerSymbols(app);
+}
+
+void shutdown() {}
+
+void hide(bool hidden) { s_hidden = hidden; }
+
+void showChanges(win32::WinApplication* app, x86::CPU& cpu)
+{
+    if (s_changed)
+        showPictures(app, cpu);
+}
+
+Shown shown()
+{
+    const Shown result = { s_shown, s_waitedUs / 1000 };
+    s_shown = s_waitedUs = 0;
+    return result;
+}
+
+void dumpFrame() { s_dumpNext = true; }
+
+uint32_t sceneNumber() { return s_sceneOpen ? s_scenes : ++s_scenes; }
+
+bool beginTriangles(const uint32_t* description, Vertex*& vertices, uint16_t*& indices)
+{
+    if (!openDraw(description, false))
+        return false;
+    s_draw.type = 1;
+    s_draw.indexCount = 1;              // indexed; how many is known at the end
+    vertices = guest<Vertex>(s_vertices);
+    indices = guest<uint16_t>(s_indices);
+    return true;
+}
+
+void endTriangles(uint32_t vertices, uint32_t indices) { closeDraw(vertices, indices); }
+
+}
