@@ -21,18 +21,20 @@ P.add_argument('--probe', default='', help='a Python file run before the start, 
 P.add_argument('--translated', action='store_true', help='run the translated functions instead of the native ones (translated=1 in sc76.cfg)')
 P.add_argument('--alignment', action='store_true', help='report the accesses that the processor of the Vita does not allow: vldr, ldrd, ldm ... at addresses that are no multiple of four, vld1 and vst1 at others than they ask for')
 P.add_argument('--clock', type=int, default=0, help='let the clock go on by this many microseconds each time it is read, instead of with the instructions')
+P.add_argument('--frame', action='store_true', help='a snapshot taken in a race (snapshot=<picture>): stop when that picture is handed to the display')
+P.add_argument('--whole', action='store_true', help='with --frame: on to the begin of the next picture')
 P.add_argument('--out', default='', help='write the guest memory at the end to this file'); A = P.parse_args()
 
 def report(R):
     T, own, whole, count, names = (R[k] for k in ('T', 'own', 'whole', 'count', 'names')); ms = lambda c: c / 16 / 444e3
     print('%8s %8s %9s  function' % ('own ms', 'all ms', 'calls'))
-    for i in sorted(range(len(own)), key=lambda i: -own[i])[:A.top]: print('%8.1f %8.1f %9d  %s' % (ms(own[i]), ms(whole[i]), count[i], names[i]))
+    for i in sorted(range(len(own)), key=lambda i: -own[i])[:A.top]: print(('%8.3f %8.3f %9d  %s' if A.frame else '%8.1f %8.1f %9d  %s') % (ms(own[i]), ms(whole[i]), count[i], names[i]))
     callees = collections.defaultdict(list); callers = collections.defaultdict(list)
     for a, b, k, c in R['edges']: callees[a].append((c, k, b)); callers[b].append((c, k, a))
     def tree(i, depth, path):
         for c, k, b in sorted(callees[i], reverse=True):
             if c < T * A.least / 100 or b in path: continue
-            print('%s%7.0f ms (own %4.0f) %8d x %s' % ('  ' * len(path), ms(c), ms(own[b]), k, names[b]))
+            print(('%s%7.2f ms (own %5.2f) %6d x %s' if A.frame else '%s%7.0f ms (own %4.0f) %8d x %s') % ('  ' * len(path), ms(c), ms(own[b]), k, names[b]))
             if depth > 1: tree(b, depth - 1, path + [b])
     for want in [w for w in A.tree.split(',') if w]:
         for i, n in enumerate(names):
@@ -67,7 +69,7 @@ for i in range(8): uc.reg_write(UC_ARM_REG_D8 + i, regs[10 + 2 * i] | regs[11 + 
 uc.reg_write(UC_ARM_REG_FPSCR, regs[26] & 0x03ffffff); uc.reg_write(UC_ARM_REG_C13_C0_3, regs[27])
 word = lambda a: struct.unpack('<I', uc.mem_read(a, 4))[0]
 GUEST = min(a for a, d in chunks if a >= 0x84000000) - 0x400000     # the game's program is the first thing in its memory
-assert 5 <= word(GUEST + 0x4db274) <= 6, 'the state of the game'
+assert A.frame or 5 <= word(GUEST + 0x4db274) <= 6, 'the state of the game'
 put = lambda a, v: uc.mem_write(a, struct.pack('<I', v & 0xffffffff))
 def text(a):
     out = b''
@@ -133,7 +135,7 @@ def system(n):
     if n == 'sceKernelAllocMemBlock': return allocate(text(r(0)), KINDS.get(r(1), '?'), r(2))
     if n == 'sceKernelGetMemBlockBase': put(r(1), blocks[r(0)][0] if r(0) in blocks else 0); return 0
     if n in ('sceKernelCreateThread', 'sceKernelCreateSema', 'sceKernelCreateMutex', 'sceKernelCreateCond'): return new()
-    if n == 'sceGxmNotificationWait': put(word(r(0)), word(r(0) + 4)); return 0
+    if n == 'sceGxmNotificationWait': need(word(r(0)), 4); put(word(r(0)), word(r(0) + 4)); return 0
     if n == 'sceKernelGetTLSAddr': return 0x5f000000 + 4 * r(0)
     return 0
 need(0x5f000000, 0x1000); problem = []
@@ -179,9 +181,9 @@ pointer = lambda x: C.cast(x, C.c_void_p)
 lib.init(pointer(uclib.uc_reg_read), newBlock, C.c_uint32(base), C.c_uint32(halves), C.c_uint32(len(starts) + 1), functionOf, isStart)
 def hook(kind, function):
     h = C.c_size_t(); e = uclib.uc_hook_add(uc._uch, C.byref(h), C.c_int(kind), pointer(function), None, C.c_uint64(1), C.c_uint64(0)); assert not e, e
-if A.cache:
+if A.cache or A.frame:          # for a frame only the instructions: the hooks for memory change what the race does
     lib.useCaches(25, 110, 120, 6)
-    hook(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, lib.memory)
+    if not A.frame: hook(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, lib.memory)
 if A.alignment: lib.useStrict(strict, strictBits); hook(UC_HOOK_CODE, lib.instruction)
 hook(UC_HOOK_BLOCK, lib.block)
 # The end: the main loop comes by again (or the survey of the track begins) in the state asked for.
@@ -189,7 +191,8 @@ seen = []
 def loop(uc, a, size, data):
     state = word(GUEST + 0x4db274); seen.append((state, lib.cyclesNow() / 16 / 444e3, read_bytes[0], read_bytes[1]))
     if state == A.until: uc.emu_stop()
-hooks = [a for a, n in code if n.startswith('_ZN5win328mainLoopE')]; assert hooks
+hooks = [a for a, n in code if n.startswith('_ZN2pf3gxm6Device11submitFrameE' if A.frame and not A.whole else '_ZN5win328mainLoopE')]; assert hooks
+if A.frame: A.until = word(GUEST + 0x4db274)
 for a in hooks: uc.hook_add(UC_HOOK_CODE, loop, begin=a + slide, end=a + slide)
 plain = subprocess.run([ROOT + '/tools/vitasdk/bin/arm-vita-eabi-c++filt'], input='\n'.join(n for a, n in code), capture_output=True, text=True).stdout.split('\n')
 def short(i):
@@ -237,9 +240,9 @@ print('ran %.1f s, ended in %s%s' % (time.time() - t, name(bisect.bisect_right(s
 if not seen or seen[-1][0] != A.until: print('stopped in', ' < '.join(name(i) for i in frames))
 for a, pc, fr in strange: print('memory outside the snapshot: %s at %s in %s' % (a, pc, ' < '.join(name(i) for i in fr)))
 print('states at the main loop (state, ms, bytes read, reads):', [(hex(s), round(m), b, n) for s, m, b, n in seen][:12])
-print('about %.0f ms at 444 MHz%s; %d files, %.1f MB read in %d reads' % (T / 16 / 444e3, '' if A.cache else ', with warm caches', len(order), read_bytes[0] / 1e6, read_bytes[1]))
+print('about %.1f ms at 444 MHz%s; %d files, %.1f MB read in %d reads' % (T / 16 / 444e3, '' if A.cache else ', with warm caches', len(order), read_bytes[0] / 1e6, read_bytes[1]))
 print('system calls', dict(calls.most_common(14)), 'memory outside the snapshot', {hex(k << 20): v for k, v in faults.items()})
-if A.cache:
+if A.cache or A.frame:
     c = (C.c_uint64 * 6)(); lib.cacheCounts(c); print('cache misses: data %.1f M, instructions %.1f M, second level %.1f M; uncached reads %.2f M, writes %.2f M; waiting for instructions %.0f ms' % (c[0] / 1e6, c[1] / 1e6, c[2] / 1e6, c[3] / 1e6, c[4] / 1e6, c[5] / 444e3))
 if A.alignment:
     lib.wrongOf.restype = lib.checkedAddresses.restype = C.c_uint64

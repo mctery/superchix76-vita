@@ -40,9 +40,7 @@ public:
 
     // Everything shown from now on is colour^(1/gamma).
     void setGamma(float gamma);
-    // Display rectangle a width x height window is shown in: the whole display for 960x544 or with the setting
-    // fit_4_3=stretch (default), else the largest centred rectangle of the window's aspect (fit_4_3=pillarbox: 4:3
-    // windows are pillarboxed).
+    // Display rectangle a width x height window is shown in: the largest centred one of its proportions.
     static Rect windowRect(uint32_t width, uint32_t height);
 
     // ---- Direct3D frames and resources: game thread only ----
@@ -53,6 +51,10 @@ public:
     // Queues the recorded frame: drawn on the render thread and shown vblanks vblanks after the previous image
     // (1: 60 Hz, 2: 30 Hz), in the window rectangle of its back buffer. Never waits.
     void submitFrame(render::Frame* frame, uint32_t vblanks);
+    // A vertical blank that was seen lately: its number (sceDisplayGetVcount) and when it was (perf::now()). False before the first.
+    bool lastVblank(uint32_t* number, uint32_t* us) const;
+    // Pictures with a showAt that came too late for it since the last call.
+    uint32_t latePictures();
     // Index of the newest frame the GPU has finished; every older frame is finished too.
     uint32_t completedFrame();
     // Game thread, after submitFrame: waits until at most `ahead` of the submitted frames are not drawn yet. The next frame

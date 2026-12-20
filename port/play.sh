@@ -13,7 +13,7 @@ N=0; END=$((SECONDS+S)); sleep 1
 while [ $SECONDS -lt $END ]; do
   sleep 0.15; L=$(grep -a -o 'script: shot .*' "$D/sc76.log" 2>/dev/null | sed -n "$((N+1))p")
   if [ -n "$L" ]; then N=$((N+1)); W=$(tmp/winlist Vita3K $P 2>/dev/null | head -1)
-    [ -n "$W" ] && F="tmp/shots/${T}_${L#script: shot }.jpg"; [ -n "$W" ] && screencapture -x -o -t jpg -l$W "$F" && { [ -n "$BIG" ] || sips -Z 960 "$F" >/dev/null; } && echo "shot ${L#script: shot }"; fi
+    [ -n "$W" ] && F="tmp/shots/${T}_${L#script: shot }.${TYPE:-jpg}"; [ -n "$W" ] && screencapture -x -o -t ${TYPE:-jpg} -l$W "$F" && { [ -n "$BIG" ] || sips -Z 960 "$F" >/dev/null; } && echo "shot ${L#script: shot }"; fi
   grep -a -q 'script: end' "$D/sc76.log" 2>/dev/null && break
   kill -0 $P 2>/dev/null || { echo "emulator exited"; break; }
 done

@@ -6,17 +6,17 @@ This is an unofficial fan port, made without permission from the rights holder. 
 
 ## Status
 
-Finished and played on a real Vita on 20 Dec 2026.
+Version 0.1 was finished and played on a real Vita on 20 Dec 2026. Version 0.2 of the same day is tested in an emulator and has not been played on a Vita yet. The documents here describe version 0.2. The installer under Releases is still version 0.1.
 
-| Measured on the Vita | Result |
+| Measured on the Vita with version 0.1 | Result |
 |---|---|
-| Frame rate, Amazon | 47 fps on average |
-| Frame rate, Amazon backward | 42 fps on average |
-| Frame rate, Desert | 45 fps on average |
+| Frame rate | 42 to 47 fps on average on Amazon and Desert, 29.5 fps in the slowest second |
 | Loading a race | 2.3 to 3.0 seconds, was about 12 |
 | Returning to the menu | 1.2 to 1.5 seconds, was 12.4 |
 
-The game itself caps races at 50 fps. England, Frisco and Cop Chase have not been measured on the Vita yet.
+Version 0.2 shows 40 pictures a second at even intervals. By calculation the slowest picture found needs 17.6 ms on the Vita's processor, and 25 ms are available. It also removes "Exit" and all options except the sounds, and nothing on the screen is stretched any more. See [How the port works](docs/2-port.md#what-differs-from-the-original).
+
+![A race on the Amazon track](psvitaalive/media/amazon.png)
 
 ## Install
 
@@ -39,8 +39,9 @@ You need a Vita with HENkaku or Enso, VitaShell, and the game files from your ow
 | Triangle | | Change camera |
 | Start | Next, start the race | Pause |
 | Select | | Horn |
+| PS button | Leave the game. Progress is already saved | The same. The race goes on when you return |
 
-On the Options page, up and down choose an item and left and right change it. Menu buttons can also be touched. The keyboard layout for playing on a Mac is printed by `play-vita.command`.
+On the Options page, up and down choose one of the four sounds, and Cross, left or right turns it on or off. Menu buttons can also be touched. All other settings are fixed. The keyboard layout for playing on a Mac is printed by `play-vita.command`.
 
 ## Build
 
@@ -54,7 +55,7 @@ done
 ../tools/venv/bin/python build.py --release -j 8
 ```
 
-This takes about three minutes and writes `build/sc76.vpk`. Without a `livearea/` folder, which `scripts/livearea.py` makes from the game's own pictures, the installer gets the plain icons in `port/assets/`.
+This takes about five minutes and writes `build/sc76.vpk`. For the same speed as the released installer, count branches first ([Commands](docs/5-commands.md#commands)). Without a `livearea/` folder, which `scripts/livearea.py` makes from the game's own pictures, the installer gets the plain icons in `port/assets/`.
 
 ## Folders
 
@@ -68,12 +69,12 @@ This takes about three minutes and writes `build/sc76.vpk`. Without a `livearea/
 | `analysis/decomp/` | Game code decompiled to C | No |
 | `original/` | `archives/` zip files, `image/` CD image, `disc/` files on the CD, `game/` installed game, `rip/` online edition | No |
 | `livearea/` | Icon and LiveArea pictures made from game artwork | No |
-| `releases/` | Finished builds. `build2/` is the one on the Vita | No |
+| `releases/` | Finished builds. `build2/` is the one on the Vita, `v0.2/` the new one | No |
 | `emu/` | Vita3K for playing on the Mac. Tests run in copies made by `scripts/testemu.sh` | No |
 | `wine/` | Wine for running the original game, started with `play-cd.command` | Scripts only |
 | `tools/` | VitaSDK, Python environment, decompiler scripts | Scripts only |
 | `test-app/` | Small program that checks VitaSDK | Yes |
-| `psvitaalive/` | Entry for the PSVitaAlive store | Yes |
+| `psvitaalive/` | Entry for the PSVitaAlive store, with its icon and pictures | Yes |
 
 To play on the Mac, double-click `play-vita.command`.
 

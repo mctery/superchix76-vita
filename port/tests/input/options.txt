@@ -1,0 +1,50 @@
+state 5 20000
+wait 2500
+press down
+press down
+press cross
+wait 1500
+shot a
+press cross
+wait 700
+press cross
+wait 700
+press down
+wait 300
+shot b
+press cross
+wait 600
+shot c
+press left
+wait 600
+press down
+wait 300
+press right
+wait 600
+shot d
+press cross
+wait 600
+press down
+wait 300
+press left
+wait 600
+shot e
+press right
+wait 700
+press down
+wait 300
+shot f
+press up
+wait 400
+shot g
+touch 0.40 0.49
+wait 80
+untouch
+wait 700
+shot h
+touch 0.60 0.49
+wait 80
+untouch
+wait 700
+shot i
+end

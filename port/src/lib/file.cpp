@@ -406,10 +406,15 @@ File::File(const char* path, x86::reg32 mode, x86::reg32 flags, x86::reg32 creat
     m_file = open(m_filename.c_str(), openFlags, 0664);
     if (changes)
         changed(m_filename);
-    // The game probes files that do not exist (NFSUNDER\ZDIR.BIN, Config.bin): not an error.
+    // A file that is missing from the copy of the game shows in the log, but not those the CD does not have either.
     if (m_file == -1)
     {
-        pf::logInfo("file %s not opened (errno %d)", m_filename.c_str(), errno);
+        const size_t length = m_filename.size();
+        bool known = false;
+        for (const char* end : { ".bif", "/a-rus.ob", "/proba.ob", "/yellow.wlb", "/dlls.ini" })
+            known |= length > strlen(end) && !strcasecmp(m_filename.c_str() + length - strlen(end), end);
+        if (!known || errno != ENOENT)
+            pf::logInfo("file %s not opened (errno %d)", m_filename.c_str(), errno);
     }
     else
     {

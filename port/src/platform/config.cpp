@@ -18,16 +18,14 @@ const int MaxKey     = 32;
 const int MaxValue   = 64;
 const int MaxLine    = 256;
 
-// Every setting the game reads; other keys are reported as unknown.
+// Every setting the game reads; other keys are reported as unknown. All of them are for tests: there is none for the player.
 const char* const Known[] =
 {
-    // For the player.
-    "music_volume", "effects_volume", "fit_4_3", "track_survey",
     // Reading ahead (src/port/preload.cpp, pictures.cpp).
     "preload", "picture_helpers", "preload_delay",
-    // Tests: input script (src/port/input.cpp), log of Windows calls (calltrace.cpp), checks of a traced build
-    // (functiontrace.cpp), what plays and the sound itself (src/lib/audio.cpp).
-    "input_script", "record", "snapshot", "snapshot_state", "profile_states", "translated", "call_trace", "call_times", "stack_check", "number_check", "file_check", "profile", "audio_log", "audio_dump", "timing_log",
+    // Input script (src/port/input.cpp), the flight along the track (fastload.cpp), log of Windows calls (calltrace.cpp), checks of
+    // a traced build (functiontrace.cpp), what plays and the sound itself (src/lib/audio.cpp).
+    "track_survey", "input_script", "record", "snapshot", "snapshot_state", "profile_states", "translated", "late", "call_trace", "call_times", "stack_check", "number_check", "file_check", "profile", "audio_log", "audio_dump", "timing_log",
     // Renderer and cores.
     "alpha_draw_order", "gxm_precomputed", "gxm_lists", "gxm_core2", "cull_swap", "shader_precision", "particle_precision",
     "use_core3", "core3_tasks", "debug_frame_dump", "gpu_scene_log",

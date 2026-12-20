@@ -60,6 +60,7 @@ struct DisplayData
 {
     void*       address;
     uint32_t    vblanks;
+    uint32_t    showAt;         // render::Frame::showAt
     uint32_t    frameIndex;     // game image shown by this display buffer; 0: a repeat
     uint32_t    endSceneTime;   // perf::now() after the image's sceGxmEndScene
     uint32_t    inputTime;      // perf::now() when the input was read that the image answers; 0: none
@@ -159,6 +160,8 @@ uint32_t later(uint32_t a, uint32_t b)
 
 // Input to picture, in microseconds: sum and number of pictures, the longest.
 std::atomic<uint32_t> s_inputDelaySum{0}, s_inputDelayCount{0}, s_inputDelayLongest{0};
+// The last vertical blank a picture appeared at (odd while the two are being written), and the pictures that were too late.
+std::atomic<uint32_t> s_vblankWrites{0}, s_vblankNumber{0}, s_vblankUs{0}, s_latePictures{0};
 
 void displayCallback(const void* data)
 {
@@ -186,8 +189,23 @@ void displayCallback(const void* data)
     frameBuffer.pixelformat = SCE_DISPLAY_PIXELFORMAT_A8B8G8R8;
     frameBuffer.width = DisplayWidth;
     frameBuffer.height = DisplayHeight;
+    if (display->showAt)
+    {
+        // The picture is handed over in the period before the vertical blank it is meant for, however early it was ready.
+        while (int32_t(sceDisplayGetVcount() - (display->showAt - 1)) < 0)
+            sceDisplayWaitVblankStart();
+        if (int32_t(sceDisplayGetVcount() - display->showAt) >= 0)
+            ++s_latePictures;
+    }
     sceDisplaySetFrameBuf(&frameBuffer, SCE_DISPLAY_SETBUF_NEXTFRAME);
-    sceDisplayWaitVblankStartMulti(display->vblanks ? display->vblanks : 1);
+    if (display->showAt)
+        sceDisplayWaitVblankStart();
+    else
+        sceDisplayWaitVblankStartMulti(display->vblanks ? display->vblanks : 1);
+    s_vblankWrites.fetch_add(1);
+    s_vblankNumber.store(sceDisplayGetVcount());
+    s_vblankUs.store(perf::now());
+    s_vblankWrites.fetch_add(1);
     if (display->inputTime)
     {
         const uint32_t delay = perf::now() - display->inputTime;
@@ -310,7 +328,7 @@ struct Device::Impl
     int  updateLayer(uint32_t width, uint32_t height);
     void drawQuad(const Rect& display, float u0, float v0, float u1, float v1, const SceGxmTexture* texture,
                   bool textured);
-    void queueDisplay(uint32_t vblanks, uint32_t frameIndex, uint32_t inputTime = 0);
+    void queueDisplay(uint32_t vblanks, uint32_t frameIndex, uint32_t inputTime = 0, uint32_t showAt = 0);
 };
 
 // ---- Initialisation ------------------------------------------------------------------------------------------------
@@ -843,15 +861,16 @@ void Device::Impl::presentFrame(const render::Frame& frame, uint32_t frameIndex)
     shown = Present{};
     if (ime::prepareFrame())
         ime::drawFrame(displayData[backBuffer], DisplayWidth, DisplayHeight, DisplayStride, displaySync[backBuffer]);
-    queueDisplay(drawn.vblanks, frameIndex, inputTime);
+    queueDisplay(drawn.vblanks, frameIndex, inputTime, drawn.showAt);
 }
 
-void Device::Impl::queueDisplay(uint32_t vblanks, uint32_t frameIndex, uint32_t inputTime)
+void Device::Impl::queueDisplay(uint32_t vblanks, uint32_t frameIndex, uint32_t inputTime, uint32_t showAt)
 {
     sceGxmPadHeartbeat(&displaySurface[backBuffer], displaySync[backBuffer]);
     DisplayData data;
     data.address = displayData[backBuffer];
     data.vblanks = vblanks;
+    data.showAt = showAt;
     data.frameIndex = frameIndex;
     data.endSceneTime = endSceneTime;
     data.inputTime = inputTime;
@@ -1009,9 +1028,7 @@ void Device::setGamma(float gamma)
 
 Rect Device::windowRect(uint32_t width, uint32_t height)
 {
-    static const char* const Fits[] = { "stretch", "pillarbox" };
-    static const bool stretch = Config::getChoice("fit_4_3", Fits, 2, 0) == 0;
-    if (stretch || !width || !height || (width == DisplayWidth && height == DisplayHeight))
+    if (!width || !height || (width == DisplayWidth && height == DisplayHeight))
         return Rect{ 0, 0, DisplayWidth, DisplayHeight };
     if (width * DisplayHeight > height * DisplayWidth)
     {
@@ -1040,6 +1057,24 @@ void Device::submitFrame(render::Frame* frame, uint32_t vblanks)
     impl.frameJobs[(impl.frameJobFirst + impl.frameJobCount) % FrameRenderer::Slots] = frame;
     ++impl.frameJobCount;
     impl.jobReady.signal();
+}
+
+bool Device::lastVblank(uint32_t* number, uint32_t* us) const
+{
+    uint32_t before, after;
+    do
+    {
+        before = s_vblankWrites.load();
+        *number = s_vblankNumber.load();
+        *us = s_vblankUs.load();
+        after = s_vblankWrites.load();
+    } while (before != after || (before & 1));
+    return before != 0;
+}
+
+uint32_t Device::latePictures()
+{
+    return s_latePictures.exchange(0);
 }
 
 uint32_t Device::completedFrame()

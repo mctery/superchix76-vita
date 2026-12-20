@@ -61,6 +61,35 @@ inline float32x4_t root(float32x4_t v)
     return vreinterpretq_f32_u32(vbicq_u32(r, vceqq_u32(vreinterpretq_u32_f32(v), vdupq_n_u32(0))));
 }
 
+inline float root(float v)                              // the same for one number
+{
+    uint32_t u;
+    memcpy(&u, &v, 4);
+    if (!u)
+        return 0.0f;
+    u += 0x800;
+    const uint32_t place = u >> 12 & 0x7ff;
+    u &= 0x7f800000;
+    u = (u >> 1) + word(word(u & 0x800000 ? 0x4f1a44 : 0x4f1a48) + 4 * place);
+    memcpy(&v, &u, 4);
+    return v;
+}
+
+// 0x46d4d0: the vector with the length 1; up for one without a length.
+inline void normalise(const float* v, float* out)
+{
+    const float x = v[0], y = v[1], z = v[2], length = root(x * x + y * y + z * z);
+    if (length == 0.0f)
+    {
+        out[0] = 0.0f, out[1] = 1.0f, out[2] = 0.0f;
+        return;
+    }
+    const float scale = 1.0f / length;
+    out[0] = scale * x;
+    out[1] = scale * y;
+    out[2] = scale * z;
+}
+
 }
 
 }

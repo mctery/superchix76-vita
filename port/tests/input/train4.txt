@@ -1,0 +1,17 @@
+state 5 20000
+wait 2500
+level 4
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+press cross
+state f 60000
+drive on
+wait 16000
+drive off
+end

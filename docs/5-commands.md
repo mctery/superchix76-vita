@@ -13,17 +13,45 @@ wine/play-cd.command           # play the original CD edition in Wine
 From `port/`:
 
 ```zsh
-../tools/venv/bin/python build.py --release -j 8    # compile what has changed, about 10 seconds, or 3 minutes for everything
+../tools/venv/bin/python build.py --release -j 8    # compile what has changed: 5 to 60 seconds, or about 5 minutes for everything
 tests/regen.sh                                      # translate the game again and compile. Output in tmp/build.out
 ../scripts/testemu.sh                               # make the test emulators emu2 and emu3. Needed for everything below
 ./play.sh <name> 100 < tests/input/rec0s.txt        # run a test script. Pictures in tmp/shots/, log in tmp/<name>.log
-tests/ab.sh tests/input/rec0s.txt <name>            # compare translated and NEON code frame by frame. Prints only differences
-tests/tracks.sh <name> 0 2 4 7                      # the same on four tracks, with the time of a heavy frame. About 6 minutes
+tests/photos.sh <script> <folder>                   # the same, with lossless pictures of 960x544
 tests/easy.sh on                                    # test data for emu2: slow rivals, one lap, all unlocked. "off" restores the game's own
+```
+
+To compare two builds, or to look for faults:
+
+```zsh
+tests/rec.sh emu2 <eboot.bin> tests/input/rec0s.txt <name>       # record every picture of a race
+../tools/venv/bin/python -I ../scripts/compare.py tmp/<a>.bin tmp/<b>.bin   # where two records differ
+tests/rec.sh emu3 <eboot.bin> tests/input/rec0s.txt <name> "late=1"         # the helper works as late as it can. Faults are in the log
+tests/ab.sh tests/input/rec0s.txt <name>            # translated against rewritten functions, picture by picture. Prints only differences
+tests/home.sh ps                                    # leave a race with the PS button and come back. "stop" halts the whole emulator
+tests/nativealign.sh 0 2 4 7                        # addresses that a Vita would refuse, rewritten functions
+tests/aligncheck.sh <eboot.bin> 0 2 4 7             # the same for the translated code, with a build made with --check-alignment
+```
+
+To measure:
+
+```zsh
+tests/frames.sh <name>                              # processor time of a heavy picture of four tracks and Cop Chase. About 2 minutes
+tests/heavy.sh 1                                    # the pictures of a race that take the longest
+tests/snapat.sh emu2 <name> <script> <picture>      # processor time of one picture of a recorded race
 tests/allsnaps.sh                                   # snapshots before loading the menu and four tracks. Repeat after each compile
 tests/lall.sh menu load0 load2 load4 load7          # replay the loading from the snapshots: time and memory comparison
-../tools/venv/bin/python -I ../scripts/replay.py tmp/<name>.snap build/sc76.elf --top 40    # time per function of one frame
 ```
+
+To count branches again after larger changes to the code (see [How the port works](2-port.md#how-the-code-became-faster)):
+
+```zsh
+../tools/venv/bin/python build.py --count -j 8      # a build that counts, about 6 minutes
+tests/train.sh 0 2 4 7                              # runs it on four tracks, about 1 minute
+../tools/venv/bin/python build.py --release -j 8
+```
+
+Without counts in `build/profile/` the build works the same, but is slower on the Vita.
 
 From the main folder, for analysis:
 
@@ -36,7 +64,7 @@ tools/venv/bin/python scripts/loadtime.py port/tmp/load0.snap port/build/sc76.el
   --data emu2/portable/fs/ux0/data/SuperChix76 --top 60                                     # time per function while loading a track
 ```
 
-`replay.py` also takes `--translated` and `--alignment`. `loadtime.py` takes `--alignment`, `--tree 4102c0`, and `--until 5` for the menu.
+`loadtime.py` takes `--frame` for one picture, `--whole` to go on to the begin of the next one, `--alignment`, `--tree 4102c0`, and `--until 5` for the menu. `replay.py` is the older tool for one picture: it runs only the game's thread and takes `--translated` and `--alignment`.
 
 ## Tools
 
@@ -57,4 +85,5 @@ tools/venv/bin/python scripts/loadtime.py port/tmp/load0.snap port/build/sc76.el
 - Wine 11.23 under Rosetta sometimes crashes when the game starts. `WINEDEBUG=+seh,+loaddll` makes it more stable, and `play-cd.command` sets it. If it still crashes, start it again. Do not use `+snoop` or `+relay`.
 - `wine/prefix/drive_c/SuperChix-CD` has music turned off (`MusicStatus=0`), because only the data track is mounted there. It uses the `d5use.dll` from November 2000 (`D5use.dll.file29`), which is closest to the game's build.
 - The installer contains libraries whose names differ only in upper and lower case. `iscab6.py` adds `.fileNN` to the duplicates.
-- The source in git is the source of build 2. This was confirmed on 20 Dec 2026 with a fresh clone. A build from scratch has a different hash for two reasons: 36 files of build 2 were compiled before two compiler flags were added, and `d5use` and `d5usex` were translated before the last change to the recompiler. Both play the same, compared over 1,248 race frames. `build.py` now compiles a file again when its flags change.
+- The source of version 0.1 (build 2) is the commit `7f55159`. This was confirmed on 20 Dec 2026 with a fresh clone. A build from scratch has a different hash, because 36 files of build 2 were compiled before two compiler flags were added, and two libraries were translated before the last change to the recompiler. Both play the same.
+- `build.py` compiles a file again when its source, a header, its flags or its counts change.

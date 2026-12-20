@@ -1,0 +1,102 @@
+state 5 30000
+hold circle
+wait 60
+release circle
+wait 60
+hold circle
+wait 60
+release circle
+wait 60
+hold circle
+wait 60
+release circle
+wait 60
+hold circle
+wait 60
+release circle
+wait 60
+hold circle
+wait 400
+release circle
+wait 1500
+press down 60
+wait 300
+press down 60
+wait 300
+press cross 60
+wait 100
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 800
+release circle
+wait 1500
+log still here after options
+press up 60
+wait 200
+press up 60
+wait 200
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 50
+hold circle
+wait 50
+release circle
+wait 2000
+log still here after car page
+shot end
+hold circle
+wait 3000
+release circle
+wait 500
+log still here after three seconds
+end

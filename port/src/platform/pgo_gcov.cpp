@@ -7,14 +7,21 @@
 #include <vector>
 
 extern "C" {
-#include <gcov.h>
+// From gcov.h of GCC 15, which the toolchain leaves out. The functions are in its libgcov.
+struct gcov_info;
+void __gcov_info_to_gcda(const gcov_info* info, void (*filename)(const char*, void*), void (*dump)(const void*, unsigned, void*),
+                         void* (*allocate)(unsigned, void*), void* arg);
+void __gcov_filename_to_gcfn(const char* filename, void (*dump)(const void*, unsigned, void*), void* arg);
 
 // Linker-made bounds of the gcov_info section (-fprofile-info-section=gcov_info).
 extern const gcov_info* const __start_gcov_info[];
 extern const gcov_info* const __stop_gcov_info[];
 
 int nfsu_profile_write(FILE* file);
+void __gcov_reset();
 }
+
+namespace pf { namespace pgo { void forget() { __gcov_reset(); } } }
 
 namespace
 {

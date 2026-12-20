@@ -25,11 +25,24 @@
       "rec": true
     },
     {
+      "t": "Repository",
+      "n": "GitHub",
+      "u": "https://github.com/mctery/superchix76-vita"
+    },
+    {
       "t": "Game Files",
       "n": "Game Files",
       "u": "https://archive.org/download/super-chix-76-psvita-port_20261220/SuperChix76_PSVita-port.zip",
       "sz": 221836739,
       "xp": "ux0:data/SuperChix76"
     }
+  ],
+  "ic": "https://raw.githubusercontent.com/mctery/superchix76-vita/main/psvitaalive/media/icon0.png",
+  "ss": [
+    "https://raw.githubusercontent.com/mctery/superchix76-vita/main/psvitaalive/media/desert.png",
+    "https://raw.githubusercontent.com/mctery/superchix76-vita/main/psvitaalive/media/san-francisco.png",
+    "https://raw.githubusercontent.com/mctery/superchix76-vita/main/psvitaalive/media/cop-chase.png",
+    "https://raw.githubusercontent.com/mctery/superchix76-vita/main/psvitaalive/media/amazon.png",
+    "https://raw.githubusercontent.com/mctery/superchix76-vita/main/psvitaalive/media/england.png"
   ]
 }

@@ -15,20 +15,6 @@ namespace native
 namespace
 {
 
-inline uint32_t bits(float f)           { uint32_t u; memcpy(&u, &f, 4); return u; }
-inline float number(uint32_t u)         { float f; memcpy(&f, &u, 4); return f; }
-
-inline float root(float v)                              // 0x46d350: tables of square roots, for odd and even exponents
-{
-    uint32_t u = bits(v);
-    if (!u)
-        return 0.0f;
-    u += 0x800;
-    const uint32_t place = u >> 12 & 0x7ff;
-    u &= 0x7f800000;
-    return number((u >> 1) + word(word(u & 0x800000 ? 0x4f1a44 : 0x4f1a48) + 4 * place));
-}
-
 struct Volume                           // what a mesh fills: a sphere and a box
 {
     uint32_t    flags;
@@ -236,21 +222,10 @@ void sub_46b860(App*, CPU& cpu)
     ret(cpu, 0);
 }
 
-// The vector with the length 1 (in, out); up for one without a length.
+// The vector with the length 1 (in, out).
 void sub_46d4d0(App*, CPU& cpu)
 {
-    const float* v = at<float>(arg(cpu, 1));
-    float* out = at<float>(arg(cpu, 2));
-    const float x = v[0], y = v[1], z = v[2], length = root(x * x + y * y + z * z);
-    if (length == 0.0f)
-    {
-        out[0] = 0.0f, out[1] = 1.0f, out[2] = 0.0f;
-        return ret(cpu);
-    }
-    const float scale = 1.0f / length;
-    out[0] = scale * x;
-    out[1] = scale * y;
-    out[2] = scale * z;
+    normalise(at<float>(arg(cpu, 1)), at<float>(arg(cpu, 2)));
     ret(cpu);
 }
 

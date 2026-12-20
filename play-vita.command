@@ -14,7 +14,7 @@ SuperChix '76 in Vita3K (close the game window to quit)
   Enter                Start             Next / start the race   Pause
   Right Shift          Select            -                       Horn
 
-  Options page: up/down choose an item, left/right change it
+  Options page: up/down choose a sound, left/right or X turn it on or off
   Menu buttons can be touched on a Vita, or clicked in Vita3K
 
 T

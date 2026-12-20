@@ -430,6 +430,7 @@ struct Frame
     // is begun. Depths created with createDepth(..., samples) for this count take part.
     uint8_t     msaaSamples;
     uint32_t    inputUs;                            // perf::now() when the input was read that it answers; 0: none
+    uint32_t    showAt;                             // the vertical blank (sceDisplayGetVcount) it is to appear at; 0: the next
 };
 
 // Smallest alpha a sampler reads from a texture (all levels): 0 when unknown or while writes are queued.

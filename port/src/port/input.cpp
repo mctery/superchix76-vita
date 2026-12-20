@@ -1,13 +1,14 @@
 // Controls of SuperChix '76. The game knows a keyboard, a mouse and a joystick; the layout follows what it is doing:
 //
 //   Menus   D-pad or left stick: arrow keys, which move the pointer from button to button. Cross: Enter (press it).
-//           Circle: Escape. Start: "Next" or "Race". Touch screen: pointer and click. (The pointer is not drawn: mainloop.cpp.)
+//           Circle: Escape, which goes a page back; on the first page it would end the game and does nothing. Start: "Next" or
+//           "Race". Touch screen: pointer and click. (The pointer is not drawn: mainloop.cpp.)
 //   Race    Left stick: joystick X and Y. Cross or R: accelerate. Square or L: brake, reverse. Circle: hand brake.
 //           Triangle: camera (F2). Select: horn (H). Start: Escape (pause menu). D-pad left, right: steer.
 //   Films   (logos, demo, replay, finish, credits) Cross, Circle or Start: Escape.
 //
-// The game listens to the keyboard or to the joystick, as its Controls option says (the menu or the J key), so each
-// action is sent as both. The joystick's buttons are the ones of controls.ini: 1 brake, 2 accelerate, 3 hand brake.
+// The game listens to the keyboard or to the joystick. The port sets it to the joystick (main.cpp); each action is sent as both
+// all the same. The joystick's buttons are the ones of controls.ini: 1 brake, 2 accelerate, 3 hand brake.
 //
 // input_script=<file> in sc76.cfg plays a file of the data folder instead of the pad, one command per line:
 //   wait <ms> | state <hex> [timeout ms] | press <button> [ms] | hold <button> | release <button> | stick <x> <y> |
@@ -23,6 +24,7 @@
 #include <platform/config.h>
 #include <platform/log.h>
 #include <platform/perf.h>
+#include <platform/pgo.h>
 #include <platform/sync.h>
 #include <platform/time.h>
 #include <psp2/ctrl.h>
@@ -34,7 +36,7 @@
 #include <cstring>
 #include <string>
 
-namespace port { bool onOptionsPage(); }     // mainloop.cpp
+namespace port { bool onOptionsPage(); bool canGoBack(); }     // mainloop.cpp
 
 namespace win32
 {
@@ -188,6 +190,9 @@ void Script::advance(uint32_t now)
         if (m_line >= m_lines.size())
         {
             m_active = false;
+#ifdef NFSU_PGO_GENERATE
+            pf::pgo::write();               // the test runner stops the emulator when it reads the next line
+#endif
             pf::logInfo("script: end");
             port::recordEnd();
             break;
@@ -272,6 +277,10 @@ void Script::advance(uint32_t now)
         }
         else if (!strcmp(command, "log"))
             pf::logInfo("script: %s (state %x)", word, unsigned(guestInt(GameState)));
+#ifdef NFSU_PGO_GENERATE
+        else if (!strcmp(command, "forget"))
+            pf::pgo::forget();                      // count from here on
+#endif
         else if (!strcmp(command, "end"))
             m_line = m_lines.size();
         else
@@ -347,31 +356,11 @@ float shape(float v)
     return std::copysign(0.1f + 0.5f * (0.45f * t + 0.55f * t * t), v);
 }
 
-// On the Options page left and right change the line that is lit, as a pad's user expects (the game itself would go to the
-// nearest button on that side). A switch is pressed; a line with two arrows gets a tap on the one of that side.
-void changeOption(bool left, bool right)
+// On the Options page left and right press the switch that is lit, as a pad's user expects (the game itself would go to the
+// nearest button on that side). Below the switches is only "Back".
+bool onSwitch()
 {
-    static bool s_held = false;
-    const bool pressed = (left || right) && !s_held;
-    s_held = left || right;
-    const float width = float(guestInt(MenuWidth)), height = float(guestInt(MenuHeight));
-    const float y = float(guestInt(PointerY)) / std::max(1.0f, height);
-    if (y < 0.48f)
-    {
-        s_keys[Enter] |= s_held;
-        return;
-    }
-    static const float s_arrows[3] = { 0.647f, 0.735f, 0.828f };        // Resolution, Detail, Controls
-    if (pressed && s_tap.phase == Tap::Idle)
-        for (float row : s_arrows)
-            if (y > row - 0.07f && y < row + 0.03f)
-            {
-                s_tap = Tap();
-                s_tap.phase = Tap::Move;
-                s_tap.x = (right ? 0.605f : 0.415f) * width;
-                s_tap.y = row * height;
-                break;
-            }
+    return port::onOptionsPage() && float(guestInt(PointerY)) < 0.8f * float(guestInt(MenuHeight));
 }
 
 void readLocked()
@@ -424,15 +413,10 @@ void readLocked()
         const bool left = down(Left) || (sideways && x < -0.6f), right = down(Right) || (sideways && x > 0.6f);
         s_keys[UpArrow] = down(Up) || (!sideways && y < -0.6f);
         s_keys[DownArrow] = down(Down) || (!sideways && y > 0.6f);
-        s_keys[Enter] = down(Cross) || s_tapped;
-        if (port::onOptionsPage())
-            changeOption(left, right);
-        else
-        {
-            s_keys[LeftArrow] = left;
-            s_keys[RightArrow] = right;
-        }
-        s_keys[Escape] = down(Circle) || (down(Start) && guestInt(GameState) >= 0x15);
+        s_keys[Enter] = down(Cross) || s_tapped || (onSwitch() && (left || right));
+        s_keys[LeftArrow] = left && !port::onOptionsPage();
+        s_keys[RightArrow] = right && !port::onOptionsPage();
+        s_keys[Escape] = (down(Circle) && (guestInt(GameState) != 5 || port::canGoBack())) || (down(Start) && guestInt(GameState) >= 0x15);
         break;
     }
     case Race:
@@ -483,9 +467,11 @@ void followTouch()      // at each poll of the mouse
     }
     if (s_pad.touched)
     {
+        float x = s_pad.touch[0], y = s_pad.touch[1];
+        did3d::toGame(x, y);
         s_tap.click = true;
-        s_tap.x = s_pad.touch[0] * width;
-        s_tap.y = s_pad.touch[1] * height;
+        s_tap.x = x * width;
+        s_tap.y = y * height;
         if (s_tap.phase == Tap::Idle)
         {
             s_tap.phase = Tap::Move;

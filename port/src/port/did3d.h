@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 
+namespace sc76 { namespace native { struct Mesh; } }
 namespace win32 { class WinApplication; }
 namespace x86 { struct CPU; }
 
@@ -35,11 +36,22 @@ enum : uint32_t
     MaxIndices      = 105000
 };
 
+// From a place on the display to the one in the game's picture that is shown there, both from 0 to 1.
+void toGame(float& x, float& y);
+
 uint32_t sceneNumber();                 // counts the scenes begun; a new number at each call while there is none
 
-// For the native drawing functions (fastdraw.cpp): a list of triangles with shared vertices, in the place of
-// DrawPrimitiveBegin (same description), DrawPrimitiveContinue and DrawPrimitiveEnd.
-bool beginTriangles(const uint32_t* description, Vertex*& vertices, uint16_t*& indices);
-void endTriangles(uint32_t vertices, uint32_t indices);
+// For the native drawing functions (fastmesh.cpp), in the place of DrawPrimitiveBegin (same description) and DrawPrimitiveEnd: a list
+// of triangles with room for the numbers of vertices and indices in the description, and a mesh, whose vertices the helper makes.
+bool drawing();                         // a scene is open
+bool beginList(const uint32_t* description, Vertex*& vertices, uint16_t*& indices);
+void endList(uint32_t vertices, uint32_t indices);
+bool beginMesh(const uint32_t* description);
+void endMesh(const sc76::native::Mesh& mesh);
+void setSides(uint32_t sides);          // SetRenderState 4: the sides of triangles that are drawn
+void setAddress(uint32_t stage, uint32_t mode);     // SetRenderState 6 and 7: beside a texture
+
+void settle();                          // until the helper has done everything
+void helpUntil(bool (*done)());
 
 }

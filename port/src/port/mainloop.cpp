@@ -8,6 +8,9 @@
 // Pointer. The menus are made for a mouse: what its pointer is over lights up and can be pressed. The Vita has no mouse, so the
 // pointer is not drawn (hidePointer), and when the page has changed it goes to the thing the player will most likely want:
 // "Next" or "Race" where there is one, else the nearest button. Cross and the D-pad work from there.
+//
+// Pages. What makes no sense on the Vita is taken off its page when that opens: "Exit" on the first one (a game is closed from the
+// home screen), and on the Options page everything but the sounds (the other settings are fixed, main.cpp).
 #include "did3d.h"
 #include "preload.h"
 #include "record.h"
@@ -96,7 +99,100 @@ Button nearestButton(WinApplication* app, x86::CPU& cpu, int x, int y)
 }
 
 x86::reg32 s_pages[6];              // the pages at the last look; cleared outside the menu, as a new page may get an old address
-bool s_options;                     // the Options page is open
+bool s_options, s_main;             // the Options page or the first page is open
+
+// A page keeps its objects in a ring: the next and the last one are named in the words at Link of each, and at Children of the page.
+const x86::reg32 Children = 0xf0, Link = 0x24, NameOfObject = 0x44, Area = 0xf0;       // Area: left, top, right and bottom in the picture
+
+// Calls do(object, name) for all objects of a page; do may take the object out.
+template<class Do> void forObjects(WinApplication* app, x86::reg32 page, const Do& visit)
+{
+    const x86::reg32 head = page + Children;
+    for (x86::reg32 at = app->getMemory<x86::reg32>(head), next, count = 0; at != head && count < 200; at = next, ++count)
+    {
+        next = app->getMemory<x86::reg32>(at);
+        visit(at - Link, &app->getMemory<char>(at - Link + NameOfObject));
+    }
+}
+
+bool takeOff(WinApplication* app, x86::reg32 page, std::initializer_list<const char*> names)       // false: nothing left to do
+{
+    bool found = false;
+    forObjects(app, page, [&](x86::reg32 object, const char* name) {
+        for (const char* unwanted : names)
+            if (!strcmp(name, unwanted))
+            {
+                const x86::reg32 at = object + Link, next = app->getMemory<x86::reg32>(at), last = app->getMemory<x86::reg32>(at + 4);
+                app->getMemory<x86::reg32>(last) = next;
+                app->getMemory<x86::reg32>(next + 4) = last;
+                app->getMemory<x86::reg32>(at) = app->getMemory<x86::reg32>(at + 4) = at;       // a ring of its own: it can be taken out again
+                found = true;
+                return;
+            }
+    });
+    return found;
+}
+
+// The lines that stay on the Options page move down, over the room that has become free: by so many points of the 640x480 menu. An
+// object has its place in the menu's space at Position (the second number goes up), the box around it at Box (two corners), and
+// where that is in the picture at Area (left, top, right, bottom). What is drawn of it hangs on the node at Node: its frame has the
+// place once more, and Refresh works out the rest of the node.
+void spreadOptions(WinApplication* app, x86::CPU& cpu, x86::reg32 page)
+{
+    const x86::reg32 Project = 0x4620c0, Refresh = 0x457360, Camera = 0x4e36b0;
+    const x86::reg32 Node = 0x18, Box = 0x2c, Position = 0xd8, Frame = 4, PositionInFrame = 0x7c, Moved = 0x89;
+    // "SFX" and the engine have titles of the same name: the higher one is that of "SFX".
+    const struct { const char* name; float above; int down; } s_lines[] =
+    {
+        { "CAR_VOICES_TITLE_BTN", -100, 50 }, { "VOICES", -100, 50 }, { "CAR_ENG_TITLE_BTN", 15, 72 }, { "SFX", -100, 72 },
+        { "CAR_ENG_TITLE_BTN", -100, 95 }, { "CAR_ENGINE", -100, 95 }, { "MUSIC_TITLE_BUTTON", -100, 117 }, { "GAME_MUSIC", -100, 117 },
+    };
+    forObjects(app, page, [&](x86::reg32 object, const char* name) {
+        float* const position = &app->getMemory<float>(object + Position);
+        for (const auto& line : s_lines)
+        {
+            if (strcmp(name, line.name) || position[1] < line.above)
+                continue;
+            // How many points one unit is there: the game works out where two places are in the picture.
+            float y[2];
+            for (int i = 0; i < 2; ++i)
+            {
+                cpu.esp -= 20;
+                const x86::reg32 at = cpu.esp;
+                const float place[3] = { position[0], position[1] - 10.0f * i, position[2] };
+                memcpy(&app->getMemory<float>(at), place, sizeof(place));
+                call(app, cpu, Project, { app->getMemory<x86::reg32>(Camera), at, at + 12, at + 16 });
+                y[i] = app->getMemory<float>(at + 16);
+                cpu.esp += 20;
+            }
+            if (!(y[1] - y[0] > 1.0f))
+                return;
+            const float units = float(line.down) * 10.0f / (y[1] - y[0]);
+            const x86::reg32 node = app->getMemory<x86::reg32>(object + Node), frame = app->getMemory<x86::reg32>(node + Frame);
+            (&app->getMemory<float>(frame + PositionInFrame))[1] -= units;
+            app->getMemory<x86::reg8>(frame + Moved) = 1;
+            call(app, cpu, Refresh, { node });
+            position[1] -= units;
+            (&app->getMemory<float>(object + Box))[1] -= units;
+            (&app->getMemory<float>(object + Box))[4] -= units;
+            app->getMemory<x86::sreg32>(object + Area + 4) += line.down;
+            app->getMemory<x86::sreg32>(object + Area + 12) += line.down;
+            return;
+        }
+    });
+}
+
+// A line of the Options page has two buttons, the title and the switch, and only the switch does something. So the pointer goes there.
+void aimAtSwitch(WinApplication* app, x86::reg32 page)
+{
+    const int x = app->getMemory<x86::sreg32>(PointerX), y = app->getMemory<x86::sreg32>(PointerY);
+    forObjects(app, page, [&](x86::reg32 object, const char* name) {
+        const int* const area = &app->getMemory<int>(object + Area);
+        for (const char* line : { "VOICES", "SFX", "CAR_ENGINE", "GAME_MUSIC" })
+            if (!strcmp(name, line) && y >= area[1] && y < area[3] && (x < area[0] || x >= area[2]))
+                port::movePointer((area[0] + area[2]) / 2, y);
+    });
+}
 
 void focus(WinApplication* app, x86::CPU& cpu, uint32_t now)
 {
@@ -109,11 +205,25 @@ void focus(WinApplication* app, x86::CPU& cpu, uint32_t now)
     if (memcmp(pages, s_pages, sizeof(pages)))
     {
         memcpy(s_pages, pages, sizeof(pages));
-        s_options = pages[0] && !strncmp(&app->getMemory<char>(pages[1] + NameOfPage), "FRAME_OPTION", 12);
+        s_options = s_main = false;
+        for (x86::reg32 i = 1; i < 6 && i <= pages[0]; ++i)
+        {
+            const char* const name = &app->getMemory<char>(pages[i] + NameOfPage);
+            if (!strcmp(name, "FRAME_MAIN"))
+                takeOff(app, pages[i], { "BUTTON_EXIT" });
+            if (!strcmp(name, "FRAME_OPTION")
+                && takeOff(app, pages[i], { "GAME_CONTROLS", "CONTROLS_TITLE_BUTTON", "GAME_RESOLUTION", "RESOLUTION_TITLE_BUTTON", "GAME_ADAPTER",
+                                            "ADAPTER_TITLE_BUTTON", "GAME_DETAILS", "DETAILS_TITLE_BUTTON", "DUMMY" }))
+                spreadOptions(app, cpu, pages[i]);
+            s_main |= i == 1 && !strcmp(name, "FRAME_MAIN");
+            s_options |= i == 1 && !strcmp(name, "FRAME_OPTION");
+        }
         s_changedMs = now;
         s_done = false;
         return;
     }
+    if (s_options && s_done)
+        aimAtSwitch(app, pages[1]);
     if (s_done || now - s_changedMs < 500)          // the page slides in first
         return;
     s_done = true;
@@ -124,7 +234,7 @@ void focus(WinApplication* app, x86::CPU& cpu, uint32_t now)
     // Where the page has the button that leads on, in hundredths: "Rally Race", the first option, "Go!" and "Retry", "Next".
     const struct { const char* name; int x, y; } s_wanted[] =
     {
-        { "FRAME_MAIN", 49, 38 }, { "FRAME_OPTION", 52, 28 }, { "FRAME_SUCCESSFINISHCHAMP", 21, 91 }, { "FRAME_BADFINISHCHAMP", 21, 91 },
+        { "FRAME_MAIN", 49, 38 }, { "FRAME_OPTION", 52, 39 }, { "FRAME_SUCCESSFINISHCHAMP", 21, 91 }, { "FRAME_BADFINISHCHAMP", 21, 91 },
         { "", 65, 91 },
     };
     int wanted = 0;
@@ -183,11 +293,27 @@ void mainLoop(WinApplication* app, x86::CPU& cpu, uint32_t now)
     did3d::showChanges(app, cpu);
     if (cpu.edi != word(GetMessageImport) || cpu.ebx != word(TranslateImport) || cpu.ebp != word(DispatchImport))
         return;
+    // The game lets 20 ms pass between two pictures of a race, and more in the menus. Here the rhythm is kept elsewhere (pace.cpp),
+    // so the times of the last picture are set back to long ago.
+    const x86::reg32 LastInRace = 0x4dada4, LastInMenu = 0x4e36a0;
+    if (!port::recording())
+    {
+        app->getMemory<x86::reg32>(LastInRace) = 0;
+        app->getMemory<double>(LastInMenu) = 0.0;
+    }
+    // Escape on the first page leads to the credits, and after them the program ends. Circle is kept from that (input.cpp), and should
+    // the game want to end all the same, the menu opens again.
+    const x86::reg32 CreditsState = 4, ChangeState = 0x4195f0;
+    if (word(GameState) == CreditsState)
+    {
+        pf::logInfo("menu: opens again instead of the credits");
+        call(app, cpu, ChangeState, { MenuState });
+    }
     port::preload::follow(word(GameState));
     if (word(GameState) != MenuState)
     {
         memset(s_pages, 0, sizeof(s_pages));
-        s_options = false;
+        s_options = s_main = false;
         return;
     }
     save(app, cpu, now);
@@ -196,4 +322,4 @@ void mainLoop(WinApplication* app, x86::CPU& cpu, uint32_t now)
 
 }
 
-namespace port { bool onOptionsPage() { return win32::s_options; } }
+namespace port { bool onOptionsPage() { return win32::s_options; } bool canGoBack() { return win32::s_pages[0] && !win32::s_main; } }

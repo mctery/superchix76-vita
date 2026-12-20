@@ -3,7 +3,9 @@
 // sc76.cfg runs those instead.
 #include "did3d.h"
 #include "guestcode.h"
+#include "pace.h"
 #include "pictures.h"
+#include "record.h"
 
 #include <lib/file.h>
 #include <lib/heap.h>
@@ -13,6 +15,8 @@
 #include <algorithm>
 #include <cstring>
 #include <vector>
+
+namespace port { uint32_t takeInputTime(); }                        // input.cpp
 
 namespace sc76
 {
@@ -123,9 +127,10 @@ void sub_46b390(App* app, CPU& cpu)
     ret(cpu, address + sizeof(Block));
 }
 
-// 0x46b4a0: frees.
+// 0x46b4a0: frees. The helper of the renderer may still read what a mesh is made of.
 void sub_46b4a0(App*, CPU& cpu)
 {
+    did3d::settle();
     const reg32 address = arg(cpu, 1) - sizeof(Block);
     Block* b = at<Block>(address);
     uint8_t* const inside = reinterpret_cast<uint8_t*>(b + 1);
@@ -634,12 +639,17 @@ void sub_472aa0(App* app, CPU& cpu)
 // 0x417a30: the first time a race starts after loading, the game flies along the track, about 60 pictures from one point of the
 // road to the next. That puts every texture into the memory of the graphics card and works out the colours in which the lamps
 // and the sun light each mesh, so that nothing of it is left for the race. The port lets it do all this without showing the
-// pictures, which would take the player a second or two. track_survey=1 in sc76.cfg shows them.
+// pictures, which would take the player a second or two. track_survey=1 in sc76.cfg shows them (tests).
 void sub_417a30(App* app, CPU& cpu)
 {
-    did3d::hide(!pf::Config::getBool("track_survey", false));
+    const bool hidden = !pf::Config::getBool("track_survey", false);
+    did3d::hide(hidden);
     sub_417a30_guest(app, cpu);
     did3d::hide(false);
+    if (!hidden || port::recording())
+        return;
+    port::pace::stop();
+    port::takeInputTime();                  // it was read before all this: the next picture does not answer it
 }
 
 }

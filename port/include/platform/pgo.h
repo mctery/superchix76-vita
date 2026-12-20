@@ -18,6 +18,8 @@ void start(const char* path);
 void stop();
 // Writes the profile now.
 void write();
+// Sets all counters to zero (gcc only).
+void forget();
 
 }}
 

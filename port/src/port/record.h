@@ -14,6 +14,7 @@ void recordCall(uint32_t value);     // the draws in the order they go to the GP
 void recordPixels(const uint8_t* pixels, uint32_t bytes);   // what goes into a texture
 void recordPicture();
 void recordHidden();        // a picture that nobody sees
+void recordTime(uint32_t us);       // the game's thread needed this for the last picture
 void recordEnd();
 void countPicture();        // snapshot.cpp
 void snapshot(uint32_t state);

@@ -58,6 +58,8 @@ public:
     void* allocate(uint32_t size, uint32_t alignment);
     // A whole free chunk of at least minimum bytes, which becomes the current one.
     void* take(uint32_t minimum, uint32_t* size);
+    // So many chunks from the start: making one takes a moment.
+    void reserve(uint32_t chunks);
 
 private:
     struct Chunk
@@ -67,6 +69,7 @@ private:
         uint32_t    size, used, lastUse;
     };
     int freeChunk(uint32_t minimum);
+    void addChunk(uint32_t minimum);
 
     const char*         m_name;
     uint32_t            m_chunkSize;
@@ -174,6 +177,7 @@ public:
         SceGxmTexture       texture;
         SceGxmNotification* done;
         uint32_t            vblanks;
+        uint32_t            showAt;
     };
     Shown drawFrame(const render::Frame& frame, const SceGxmColorSurface* display, SceGxmSyncObject* displaySync,
                     bool stretchDirect);

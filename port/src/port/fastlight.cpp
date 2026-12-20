@@ -1,7 +1,5 @@
-// The functions of the game that light vertices, written natively (see fastdraw.cpp): light zones of the track (0x460960),
-// directional lights (0x469720), the colours of a draw (0x46a4f0) and the reflections on the cars (0x494f70).
-#include "did3d.h"
-#include "guestcode.h"
+// What the zones of the track do to the light of a mesh (see mesh.h), the colours of its vertices, and the reflections on the cars.
+#include "mesh.h"
 #include "neon.h"
 
 #include <platform/log.h>
@@ -13,20 +11,15 @@
 namespace sc76
 {
 
-void sub_460c90(App* app, CPU& cpu);
-
 namespace native
 {
 
 namespace
 {
 
-inline uint32_t bits(float f)           { uint32_t u; memcpy(&u, &f, 4); return u; }
-inline float number(uint32_t u)         { float f; memcpy(&f, &u, 4); return f; }
-
 // ---- Light zones ----------------------------------------------------------------------------------------------------
 
-// Each entry of a set of lights is a function and its data; this one darkens or brightens what lies in a polygon on the ground.
+// Each entry of a set of zones is a function and its data; this one (0x498c90) darkens or brightens what lies in a polygon on the ground.
 const reg32 LightZone = 0x498c90;
 
 struct Zone
@@ -63,19 +56,18 @@ struct Zone
 };
 
 // The colour (grey, half of it in each byte) of every vertex: by its distance to the nearest edge, inside of the polygon.
-void lightZone(const Zone& zone, const float* positions, uint32_t stride, const float* m, uint32_t count, uint32_t* out)
+void lightZone(const Zone& zone, const Mesh& mesh, uint32_t* out)
 {
     const float32x4_t one = vdupq_n_f32(1.0f), two = vdupq_n_f32(2.0f), zero = vdupq_n_f32(0.0f);
-    const uint8_t* in = reinterpret_cast<const uint8_t*>(positions);
-    for (uint32_t i = 0; i < count; i += 4, in += 4 * stride)
+    const float *in = mesh.positions, *m = mesh.placed ? mesh.world : nullptr;
+    for (uint32_t i = 0; i < mesh.vertexCount; i += 4, in += 12)
     {
-        const uint32_t n = std::min<uint32_t>(4, count - i);
-        float32x4x3_t p = { { zero, zero, zero } };
-        const auto position = [&](uint32_t k) { return reinterpret_cast<const float*>(in + (k < n ? k : 0) * stride); };
-        p = vld3q_lane_f32(position(0), p, 0);
-        p = vld3q_lane_f32(position(1), p, 1);
-        p = vld3q_lane_f32(position(2), p, 2);
-        p = vld3q_lane_f32(position(3), p, 3);
+        const uint32_t n = std::min<uint32_t>(4, mesh.vertexCount - i);
+        float last[12];
+        if (n < 4)
+            for (uint32_t k = 0; k < 4; ++k)                        // the first one again in the places that are left
+                memcpy(last + 3 * k, in + (k < n ? 3 * k : 0), 12);
+        const float32x4x3_t p = vld3q_f32(n < 4 ? last : in);
         float32x4_t x = p.val[0], z = p.val[2];
         if (m)
         {
@@ -128,164 +120,82 @@ void multiply(uint32_t* a, const uint32_t* b, uint32_t count)
     }
 }
 
-// The circles around the zones of a set, read once for each picture: nearly all zones are far from a mesh, and there are many meshes.
-struct Circles
+// Nearly all zones are far from a mesh, and there are many meshes.
+void readCircles(Circles& c, reg32 list, reg32 count, uint32_t scene)
 {
-    enum { Most = 256 };
-    reg32       set = 0, entries = 0, count = 0;
-    uint32_t    scene = 0;
-    float       x[Most + 16], z[Most + 16], r[Most + 16];
-
-    bool read(reg32 address, reg32 list, reg32 n)
+    if (c.entries == list && c.count == count && c.scene == scene)
+        return;
+    const reg32* entry = at<reg32>(list);
+    for (reg32 i = 0; i < count; ++i, entry += 3)
     {
-        if (n > Most)
-            return false;
-        if (set == address && entries == list && count == n && scene == did3d::sceneNumber())
-            return true;
-        const reg32* entry = at<reg32>(list);
-        for (reg32 i = 0; i < n; ++i, entry += 3)
-        {
-            x[i] = z[i] = 0, r[i] = INFINITY;                       // other functions are always called
-            if (entry[0] == LightZone)
-            {
-                const float* zone = at<float>(entry[1] + 0x34);
-                x[i] = zone[0], z[i] = zone[2], r[i] = zone[3];
-            }
-        }
-        for (reg32 i = n; i < n + 16; ++i)                          // the rest of the last vectors: far away
-            x[i] = z[i] = 1e15f, r[i] = 0;
-        set = address, entries = list, count = n, scene = did3d::sceneNumber();
-        return true;
+        const float* zone = at<float>(entry[1] + 0x34);
+        c.x[i] = zone[0], c.z[i] = zone[2], c.r[i] = zone[3];
     }
-} s_circles;
+    for (reg32 i = count; i < count + 16; ++i)                  // the rest of the last vectors: far away
+        c.x[i] = c.z[i] = 1e15f, c.r[i] = 0;
+    c.entries = list, c.count = count, c.scene = scene;
+}
 
 }
 
-// Light of the zones on a mesh (set of lights, mesh, where to put the address of the colours): 1 when there is any.
-void sub_460960(App* app, CPU& cpu)
+// Whether all zones of a set are ones that zoneLight knows.
+bool knowsZones(reg32 list, reg32 count)
 {
-    const reg32 set = arg(cpu, 1), mesh = arg(cpu, 2), result = arg(cpu, 3);
-    *at<reg32>(result) = 0;
-    const reg32 count = word(set + 0xb8), list = word(set + 0xbc);
+    static struct { reg32 list, count; bool known; } s_sets[8];     // asked for before
+    static uint32_t s_next = 0;
     if (!count)
-        return ret(cpu, 0);
-    const reg32* m = at<reg32>(mesh);
-    const uint32_t vertices = m[7];
-    const reg32 colours = call(app, cpu, sub_460c90, { vertices * 2 });
-    const float* sphere = at<float>(m[3]);
-    const bool known = s_circles.read(set, list, count);
+        return true;
+    for (const auto& s : s_sets)
+        if (s.list == list && s.count == count)
+            return s.known;
+    bool known = count <= Circles::Most;
+    for (reg32 i = 0; i < count && known; ++i)
+        known = word(list + 12 * i) == LightZone;
+    s_sets[s_next++ % 8] = { list, count, known };
+    return known;
+}
+
+// 0x460960: the light of the zones on a mesh.
+const uint32_t* zoneLight(const Mesh& mesh, const Lamp& lamp, Bench& bench)
+{
+    const reg32 count = lamp.zoneCount, list = lamp.zones;
+    if (!count)
+        return nullptr;
+    const float* const sphere = mesh.sphere;
+    const Circles& circles = bench.circles;
+    readCircles(bench.circles, list, count, mesh.scene);
     const float32x4_t sx = vdupq_n_f32(sphere[1]), sz = vdupq_n_f32(sphere[3]), sr = vdupq_n_f32(sphere[4]);
-    uint8_t near[Circles::Most + 16];                           // 0: the zone cannot touch the mesh
-    if (known)
-        for (reg32 i = 0; i < count; i += 16)
-        {
-            const auto far = [&](reg32 k) {
-                const float32x4_t dx = vsubq_f32(vld1q_f32(s_circles.x + k), sx), dz = vsubq_f32(vld1q_f32(s_circles.z + k), sz);
-                const float32x4_t r = vaddq_f32(vld1q_f32(s_circles.r + k), sr);
-                return vmovn_u32(vcgtq_s32(vreinterpretq_s32_f32(vmlsq_f32(vmlaq_f32(vmulq_f32(dz, dz), dx, dx), r, r)), vdupq_n_s32(0)));
-            };
-            const uint16x4_t a = far(i), b = far(i + 4), c = far(i + 8), d = far(i + 12);
-            vst1q_u8(near + i, vmvnq_u8(vcombine_u8(vmovn_u16(vcombine_u16(a, b)), vmovn_u16(vcombine_u16(c, d)))));
-        }
-    else
-        memset(near, 0xff, sizeof(near));
-    uint32_t hits = 0;
+    uint32_t* colours = nullptr;
     for (reg32 i = 0; i < count; i += 4)
     {
-        uint32_t word4 = 0xffffffff;
-        if (known)
-            memcpy(&word4, near + i, 4);
-        if (!word4)
-            continue;
-        for (reg32 k = i; k < count && k < i + 4; ++k)
+        const float32x4_t dx = vsubq_f32(vld1q_f32(circles.x + i), sx), dz = vsubq_f32(vld1q_f32(circles.z + i), sz);
+        const float32x4_t reach = vaddq_f32(vld1q_f32(circles.r + i), sr);
+        const uint16x4_t near = vmovn_u32(vcleq_s32(vreinterpretq_s32_f32(vmlsq_f32(vmlaq_f32(vmulq_f32(dz, dz), dx, dx), reach, reach)), vdupq_n_s32(0)));
+        uint32_t four = vget_lane_u32(vreinterpret_u32_u8(vmovn_u16(vcombine_u16(near, near))), 0);
+        for (reg32 k = i; four && k < count; ++k, four >>= 8)
         {
-            if (!(word4 >> (8 * (k - i)) & 1))
+            if (!(four & 1))
                 continue;
-            const reg32* entry = at<reg32>(list + 12 * k);
-            const reg32 target = colours + (hits ? 4 * vertices : 0);
-            if (entry[0] == LightZone)
+            const Zone zone(word(list + 12 * k + 4));
+            if (!zone.touches(sphere))
+                continue;
+            if (!colours)
+                lightZone(zone, mesh, colours = bench.zones.of(2 * mesh.vertexCount));
+            else
             {
-                const Zone zone(entry[1]);
-                const float dx = zone.centre[0] - sphere[1], dz = zone.centre[2] - sphere[3], r = zone.centre[3] + sphere[4];
-                if (int32_t(bits(dz * dz + dx * dx - r * r)) > 0 || !zone.touches(sphere))
-                    continue;
-                lightZone(zone, at<float>(m[8]), m[9], m[1] ? at<float>(m[1]) : nullptr, vertices, at<uint32_t>(target));
+                lightZone(zone, mesh, colours + mesh.vertexCount);
+                multiply(colours, colours + mesh.vertexCount, mesh.vertexCount);
             }
-            else if (callAddress(app, cpu, entry[0], { set, mesh, target, entry[1], entry[2] }) != 1)
-                continue;
-            if (hits++)
-                multiply(at<uint32_t>(colours), at<uint32_t>(target), vertices);
         }
     }
-    *at<reg32>(result) = hits ? colours : 0;
-    ret(cpu, hits ? 1 : 0);
-}
-
-// ---- Directional light ----------------------------------------------------------------------------------------------
-
-// Adds the light to the colours (mesh, light, colours): the normal of each vertex times the direction, both in bytes.
-void sub_469720(App*, CPU& cpu)
-{
-    const reg32 *mesh = at<reg32>(arg(cpu, 1)), *light = at<reg32>(arg(cpu, 2)), *out = at<reg32>(arg(cpu, 3));
-    const int count = int(mesh[0]);
-    if (count <= 0)
-        return ret(cpu, 1);
-    const auto byte = [](float f) { return *at<uint8_t>(reg32(0x4f0fd4) - reg32(int32_t((f - 0.00781f) * -128.0f))); };     // 0x45faf0
-    const float* direction = at<float>(arg(cpu, 2) + 0xc);
-    const uint32_t packed = byte(direction[0]) | byte(direction[1]) << 8 | byte(direction[2]) << 16;
-    const int8x8_t d = vreinterpret_s8_u32(vdup_n_u32(packed));
-    // 0x469960: the light's colour times the strength, then times the mesh's colour
-    const uint16x4_t strength = vld1_u16(at<uint16_t>(arg(cpu, 2) + 0x30));
-    uint16x4_t c = vget_low_u16(vmovl_u8(vreinterpret_u8_u32(vdup_n_u32(light[11]))));
-    c = vadd_u16(vshr_n_u16(vmul_u16(c, strength), 6), vdup_n_u16(1));
-    c = vshr_n_u16(vmul_u16(c, vget_low_u16(vmovl_u8(vreinterpret_u8_u32(vdup_n_u32(mesh[7]))))), 7);
-    const uint16x8_t colour = vcombine_u16(c, c);
-    const uint8x8_t spread0 = vcreate_u8(0x0302010001000100ull), spread1 = vcreate_u8(0x0706050405040504ull);
-    const uint8_t* normal = at<uint8_t>(mesh[5]);
-    const uint8_t* shade = light[14] ? at<uint8_t>(light[14]) : nullptr;
-    uint8_t* target = at<uint8_t>(out[1]);
-    const uint32_t normalStride = mesh[6], shadeStride = light[15], stride = out[2];
-    for (int i = 0; i < count; i += 2)
-    {
-        const bool both = i + 1 < count;
-        uint32x2_t n = vdup_n_u32(0), t = n, s = n;
-        n = vld1_lane_u32(reinterpret_cast<const uint32_t*>(normal), n, 0);
-        t = vld1_lane_u32(reinterpret_cast<const uint32_t*>(target), t, 0);
-        if (both)
-        {
-            n = vld1_lane_u32(reinterpret_cast<const uint32_t*>(normal + normalStride), n, 1);
-            t = vld1_lane_u32(reinterpret_cast<const uint32_t*>(target + stride), t, 1);
-        }
-        const int32x4_t sums = vpaddlq_s16(vmull_s8(d, vreinterpret_s8_u32(n)));            // x + y and z of each
-        const int16x4_t second = vreinterpret_s16_s32(vuzp_s32(vget_low_s32(sums), vget_high_s32(sums)).val[1]);
-        const int16x4_t angle = vmax_s16(vqadd_s16(vqmovn_s32(sums), second), vdup_n_s16(0));
-        const uint8x8_t a = vreinterpret_u8_s16(angle);
-        uint16x8_t v = vreinterpretq_u16_u8(vcombine_u8(vtbl1_u8(a, spread0), vtbl1_u8(a, spread1)));
-        v = vmulq_u16(vshrq_n_u16(v, 7), colour);
-        if (shade)
-        {
-            s = vld1_lane_u32(reinterpret_cast<const uint32_t*>(shade), s, 0);
-            if (both)
-                s = vld1_lane_u32(reinterpret_cast<const uint32_t*>(shade + shadeStride), s, 1);
-            v = vreinterpretq_u16_s16(vshrq_n_s16(vreinterpretq_s16_u16(v), 7));
-            v = vmulq_u16(v, vaddw_u8(vdupq_n_u16(1), vreinterpret_u8_u32(s)));
-            shade += 2 * shadeStride;
-        }
-        t = vreinterpret_u32_u8(vqadd_u8(vreinterpret_u8_u32(t), vqmovun_s16(vreinterpretq_s16_u16(vshrq_n_u16(v, 7)))));
-        vst1_lane_u32(reinterpret_cast<uint32_t*>(target), t, 0);
-        if (both)
-            vst1_lane_u32(reinterpret_cast<uint32_t*>(target + stride), t, 1);
-        normal += 2 * normalStride;
-        target += 2 * stride;
-    }
-    ret(cpu, 1);
+    return colours;
 }
 
 // ---- Colours of a draw ----------------------------------------------------------------------------------------------
 
-// Colours with 128 as full light into a draw (diffuse, specular; the stride is 8 or more), double: the part above goes into the specular
-// colour, whose alpha is the fog and stays. With an alpha for the diffuse colours, too.
-void splitColours(uint32_t count, const uint32_t* in, uint8_t* out, uint32_t stride, bool twice, const uint32_t* alpha)
+// 0x46a4f0: colours with 128 as full light into a draw (diffuse, specular), doubled: the part above goes into the specular colour, whose
+// alpha is the fog and stays. With an alpha for the diffuse colours, too.
+void splitColours(uint32_t count, const uint32_t* in, uint8_t* out, uint32_t stride, const uint32_t* alpha)
 {
     const uint8x8_t keep = vcreate_u8(alpha ? 0xff000000ff000000ull : 0xff00000000000000ull), given = vcreate_u8(alpha ? *alpha << 24 : 0);
     const uint8x8_t fog = vcreate_u8(0xff00000000000000ull);
@@ -298,7 +208,7 @@ void splitColours(uint32_t count, const uint32_t* in, uint8_t* out, uint32_t str
     for (; count >= 4; count -= 4, in += 4)
     {
         const uint8x16_t c = vreinterpretq_u8_u32(vld1q_u32(in));
-        const uint8x16_t diffuse = twice ? vqaddq_u8(c, c) : c, specular = twice ? vshlq_n_u8(vqsubq_u8(c, vdupq_n_u8(128)), 1) : vdupq_n_u8(0);
+        const uint8x16_t diffuse = vqaddq_u8(c, c), specular = vshlq_n_u8(vqsubq_u8(c, vdupq_n_u8(128)), 1);
         const uint32x4x2_t pairs = vzipq_u32(vreinterpretq_u32_u8(diffuse), vreinterpretq_u32_u8(specular));
         store(vget_low_u32(pairs.val[0]));
         store(vget_high_u32(pairs.val[0]));
@@ -308,45 +218,9 @@ void splitColours(uint32_t count, const uint32_t* in, uint8_t* out, uint32_t str
     for (; count; --count, ++in)
     {
         const uint8x8_t c = vreinterpret_u8_u32(vdup_n_u32(*in));
-        const uint8x8_t diffuse = twice ? vqadd_u8(c, c) : c, specular = twice ? vshl_n_u8(vqsub_u8(c, vdup_n_u8(128)), 1) : vdup_n_u8(0);
+        const uint8x8_t diffuse = vqadd_u8(c, c), specular = vshl_n_u8(vqsub_u8(c, vdup_n_u8(128)), 1);
         store(vzip_u32(vreinterpret_u32_u8(diffuse), vreinterpret_u32_u8(specular)).val[0]);
     }
-}
-
-// (count and address, the draw: address and stride, double)
-void sub_46a4f0(App*, CPU& cpu)
-{
-    const reg32 *source = at<reg32>(arg(cpu, 1)), *target = at<reg32>(arg(cpu, 2));
-    splitColours(source[0], at<uint32_t>(source[1]), at<uint8_t>(target[1]), target[2], arg(cpu, 3) != 0, nullptr);
-    ret(cpu, 1);
-}
-
-// The alpha of the colours of a draw (count, address and stride; alpha).
-void sub_46a600(App*, CPU& cpu)
-{
-    const reg32* target = at<reg32>(arg(cpu, 1));
-    uint8_t* out = at<uint8_t>(target[1]);
-    const uint32_t stride = target[2], alpha = arg(cpu, 2) << 24;
-    for (uint32_t count = target[0]; count; --count, out += stride)
-    {
-        uint32_t* p = reinterpret_cast<uint32_t*>(out);
-        *p = (*p & 0xffffff) | alpha;
-    }
-    ret(cpu, 1);
-}
-
-// Colours from two arrays into a draw (count, diffuse colours, where to and stride, specular colours, where to and stride).
-void sub_459340(App*, CPU& cpu)
-{
-    const uint32_t *diffuse = at<uint32_t>(arg(cpu, 2)), *specular = at<uint32_t>(arg(cpu, 5));
-    uint8_t *a = at<uint8_t>(arg(cpu, 3)), *b = at<uint8_t>(arg(cpu, 6));
-    const uint32_t strideA = arg(cpu, 4), strideB = arg(cpu, 7);
-    for (int count = int(arg(cpu, 1)); count > 0; --count, a += strideA, b += strideB)
-    {
-        *reinterpret_cast<uint32_t*>(a) = *diffuse++;
-        *reinterpret_cast<uint32_t*>(b) = *specular++;
-    }
-    ret(cpu);
 }
 
 // ---- Reflections ----------------------------------------------------------------------------------------------------

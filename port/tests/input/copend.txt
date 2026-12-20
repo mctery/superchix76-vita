@@ -1,18 +1,18 @@
 state 5 20000
-wait 5000
-touch 0.49 0.48
-untouch
 wait 2500
-touch 0.133 0.25
-untouch
-wait 2500
-touch 0.65 0.9
-untouch
-wait 2500
-touch 0.65 0.9
-untouch
+press down
+wait 500
+press cross
+wait 1500
+press cross
+wait 1500
+press cross
+wait 1500
+press cross
+wait 1500
+press cross
 state f 90000
-drive on
+drive fast
 wait 5000
 shot c1
 state 13 600000
@@ -27,17 +27,21 @@ wait 2000
 state f 90000
 wait 3000
 shot c4
-drive on
-state 13 600000
-state 16 60000
-wait 2500
+drive fast
+wait 20000
+drive off
+press start
+wait 1500
 shot c5
 press down
 wait 600
 shot c6
+press down
+wait 600
 press cross
-wait 2000
-state 5 60000
-wait 5000
+wait 2500
 shot c7
+state 5 30000
+wait 5000
+shot c8
 end

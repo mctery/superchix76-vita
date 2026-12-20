@@ -9,16 +9,22 @@ from .ctx import T, S
 SINGLE_PRECISION = []
 
 
-# Entry addresses of functions that work on 32-bit floats at multiples of four: each float is read and written by one VFP
-# instruction, and results are rounded to a float, which lets the compiler do the arithmetic in single precision. The caller
-# of the recompiler answers for the alignment (an unaligned vldr faults on the Vita) and for the range of the values.
+# Entry addresses of functions that work on 32-bit floats: results are rounded to a float, which lets the compiler do the arithmetic
+# in single precision. The caller of the recompiler answers for the range of the values.
 FAST = set()
+# Entry addresses of functions whose floats all lie at multiples of four: each is read and written by one VFP instruction. The caller
+# of the recompiler answers for that (an unaligned vldr faults on the Vita).
+ALIGNED = set()
 # Address of the C library's _ftol, done in place of the call: st0 as a 64-bit integer in edx:eax.
 FTOL = []
 
 
 def fast(ctx):
     return ctx.fn.entry_address in FAST
+
+
+def aligned(ctx):
+    return ctx.fn.entry_address in ALIGNED
 
 
 def _result(ctx, value):
@@ -65,7 +71,7 @@ def fval(ctx, op):
             return 'x86::Float(rc::f64(0x%016xull))' % bits
         a = ctx.address(op)
         if op.size == 4:
-            return 'x86::Float(rc::%s(%s))' % ('ldf32a' if fast(ctx) else 'ldf32', a)
+            return 'x86::Float(rc::%s(%s))' % ('ldf32a' if aligned(ctx) else 'ldf32', a)
         if op.size == 8:
             return 'x86::Float(rc::ldf64(%s))' % a
         if op.size == 10:
@@ -78,7 +84,7 @@ def fstore(ctx, op, value):
         return ['%s = x86::Float(%s);' % (ctx.st(_index(ctx, op)), value)]
     a = ctx.address(op)
     if op.size == 4:
-        return ['rc::%s(%s, float(%s));' % ('stf32a' if fast(ctx) else 'stf32', a, value)]
+        return ['rc::%s(%s, float(%s));' % ('stf32a' if aligned(ctx) else 'stf32', a, value)]
     if op.size == 8:
         return ['rc::stf64(%s, double(%s));' % (a, value)]
     if op.size == 10:

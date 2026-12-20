@@ -24,7 +24,7 @@ const uint32_t RingSectors = 150, ReadSectors = 15;     // 2 s buffered, read 0.
 class Player
 {
 public:
-    Player() : m_mutex("cd player", false), m_wake("cd player", 0, 1), m_ring(RingSectors * FramesPerSector * 2),
+    Player() : m_mutex("cd player", false), m_wake("cd player", 0), m_ring(RingSectors * FramesPerSector * 2),
                m_thread("cd player", &entry, this, pf::Thread::PriorityNormal, 32 * 1024, pf::cores::mask(pf::cores::Io))
     {
         m_thread.start();
@@ -38,7 +38,7 @@ public:
             place(from);
         m_end = to;
         m_playing = from < to;
-        m_wake.post();
+        wake();
     }
     void stop() { pf::LockGuard guard(m_mutex); m_playing = false; }
     void seek(uint32_t sector)
@@ -54,6 +54,13 @@ public:
     static void mix(x86::sreg32* out, x86::reg32 frames, x86::reg32 rate);
 
 private:
+    void wake()                     // with the mutex held: the reader has something to do
+    {
+        if (!m_woken)
+            m_wake.post();
+        m_woken = true;
+    }
+
     void place(uint32_t sector)     // with the mutex held
     {
         m_position = m_read = sector;
@@ -74,6 +81,7 @@ private:
             uint32_t sector, count, generation;
             {
                 pf::LockGuard guard(m_mutex);
+                m_woken = false;
                 const bool room = RingSectors - m_filled >= ReadSectors;
                 count = m_playing && room ? std::min(ReadSectors, m_end - std::min(m_read, m_end)) : 0;
                 sector = m_read;
@@ -111,7 +119,7 @@ private:
     uint32_t                m_phase = 0;
     uint32_t                m_read = 0, m_end = 0;          // next sector to read, end of the playback
     uint32_t                m_generation = 0;
-    bool                    m_playing = false;
+    bool                    m_playing = false, m_woken = false;
     pf::Thread              m_thread;
 };
 
@@ -146,7 +154,7 @@ void Player::mix(x86::sreg32* out, x86::reg32 frames, x86::reg32 rate)
         }
     }
     if (p.m_playing && p.m_filled < RingSectors - ReadSectors)
-        p.m_wake.post();
+        p.wake();
 }
 
 enum TimeFormat { Milliseconds = 0, Msf = 2, Tmsf = 10 };

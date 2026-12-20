@@ -16,6 +16,7 @@
 #include <platform/gxm.h>
 #include <platform/log.h>
 #include <platform/perf.h>
+#include <platform/pgo.h>
 #include <sc76.h>
 #include <winapi/extra.h>
 #include <winapi/kernel32.h>
@@ -54,38 +55,35 @@ static void makeSystemFolder()
     }
 }
 
-// The game ships set to the keyboard and to 640x480. The first start chooses the joystick, so the left stick steers by its
-// position, and the Vita's own resolution; afterwards the choice is the player's (Options, or hcgs.ini).
-static void firstStart()
+// The settings of the game that are not left to the player: the joystick, so that the left stick steers by its position, the
+// resolution of the Vita and all details. They are put into hcgs.ini before the game reads it. The player has the sounds.
+static void fixSettings()
 {
-    const std::string marker = s_data + "/windows/vita-setup.txt", settings = s_data + "/hcgs.ini";
-    if (FILE* file = fopen(marker.c_str(), "rb"))
-    {
-        fclose(file);
-        return;
-    }
+    const std::string path = s_data + "/hcgs.ini";
     std::string text;
-    if (FILE* file = fopen(settings.c_str(), "rb"))
+    if (FILE* file = fopen(path.c_str(), "rb"))
     {
         char buffer[512];
         for (size_t n; (n = fread(buffer, 1, sizeof(buffer), file)) > 0; )
             text.append(buffer, n);
         fclose(file);
     }
-    for (const char* line : { "Controls=1", "Resolution=960x544x16" })
+    const std::string before = text;
+    if (text.empty())
+        text = "[MainSection]\r\nMusicStatus=1\r\nCarEngineSound=1\r\nSFXSound=1\r\nVoices=1\r\n";
+    for (const char* line : { "Controls=1", "GraphicDetails=2", "Driver=d3d", "Device=display", "Resolution=960x544x16" })
     {
-        const size_t name = strchr(line, '=') - line + 1, at = text.find(std::string(line, name));
+        const size_t name = strchr(line, '=') - line + 1, at = text.find("\n" + std::string(line, name));
         if (at != std::string::npos)
-            text.replace(at, strcspn(text.c_str() + at, "\r\n"), line);
+            text.replace(at + 1, strcspn(text.c_str() + at + 1, "\r\n"), line);
+        else
+            text += (text.back() == '\n' ? "" : "\r\n") + std::string(line) + "\r\n";
     }
-    if (FILE* file = text.empty() ? nullptr : fopen(settings.c_str(), "wb"))
+    if (text == before)
+        return;
+    if (FILE* file = fopen(path.c_str(), "wb"))
     {
         fwrite(text.data(), 1, text.size(), file);
-        fclose(file);
-    }
-    if (FILE* file = fopen(marker.c_str(), "wb"))
-    {
-        fputs("hcgs.ini was set to Controls=1 (analog steering) and Resolution=960x544x16 at the first start.\n", file);
         fclose(file);
     }
 }
@@ -106,6 +104,9 @@ int main(int, char**)
     rc::g_translated = pf::Config::getInt("translated", 0) != 0;        // tests: without the native functions
     pf::cores::init();
     pf::perf::init(pf::Config::getBool("timing_log", false), false);
+#ifdef NFSU_PGO_GENERATE
+    pf::pgo::start((s_data + "/sc76.gcov").c_str());                    // build.py --count
+#endif
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     pf::g_showFatal = &port::showFatal;
 
@@ -132,7 +133,7 @@ int main(int, char**)
         pf::fatal("graphics initialisation failed");
     port::preload::start(s_data + "/");
     makeSystemFolder();
-    firstStart();
+    fixSettings();
     if (!win32::disc::insert(s_data.c_str(), (s_data + "/disc").c_str()))
         port::notice("Game CD needed", "The game looks for its CD, and there is none. Copy the image of your own SuperChix '76 CD (the .cue "
                      "and the .bin file) to\n\n    ux0:data/SuperChix76/\n\nThe music is played from it as well.");
@@ -146,9 +147,8 @@ int main(int, char**)
         d5usex::registerModule(app);
         disw8r::registerModule(app);
         did3d::install(&app);
-        // The Options menu offers the resolutions of a table in the game's data: 640x480, 800x600, 1024x768, 1280x1024. The
-        // Vita's own takes the place of the third. The game derives the height of its view from the mode, so nothing is
-        // stretched in it.
+        // The game knows the resolutions of a table in its data: 640x480, 800x600, 1024x768, 1280x1024. The Vita's own takes the
+        // place of the third. The game derives the height of its view from the mode, so nothing is stretched in it.
         const x86::reg32 screen[2] = { 960, 544 };
         memcpy(win32::g_guestBase + 0x4bc158, screen, sizeof(screen));
         win32::traceCalls(app);

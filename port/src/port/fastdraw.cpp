@@ -1,9 +1,6 @@
-// The functions of the game that transform, clip and hand over vertices, written natively (NEON). They take the place of the
-// translated ones (NATIVE_OVERRIDES in generate_sc76.py), which do the same one vertex and one x87 instruction at a time and
-// took half of the time of a picture. The order of every calculation is the original's, so the results are the same bit for bit;
-// ../scripts/compare.py on two records of a race (record.cpp) shows whether that is still so.
-#include "did3d.h"
-#include "guestcode.h"
+// The vertices of a draw (see mesh.h), worked on four at a time (NEON): the game does one vertex and one x87 instruction at a time,
+// which took half of the time of a picture.
+#include "mesh.h"
 #include "neon.h"
 
 #include <native.h>
@@ -16,10 +13,7 @@ bool rc::g_translated;
 namespace sc76
 {
 
-void sub_458c90_guest(App* app, CPU& cpu);
-void sub_4590d0_guest(App* app, CPU& cpu);
 void sub_4086f0(App* app, CPU& cpu);
-void sub_459970(App* app, CPU& cpu);
 
 namespace native
 {
@@ -27,34 +21,8 @@ namespace native
 namespace
 {
 
-typedef did3d::Vertex Vertex;
-
-struct View                             // 0x4e4308; the pointer at 0x4f13d8 leads there
-{
-    reg32       unknown;
-    float       left, top, right, bottom;
-    float       scaleX, scaleY, near, far, depthScale, depth;       // x = X / Z * scaleX + left, z = depthScale / Z + depth
-    reg32       fog;
-    float       fogStart, fogEnd, fogScale;
-    reg32       fogTable[1024];         // fog factor << 24, by (Z - near) * fogScale
-    reg32       fogCallback;
-};
-static_assert(offsetof(View, fogTable) == 0x3c && offsetof(View, fogCallback) == 0x103c, "View");
-const reg32 ViewAddress = 0x4e4308;
-
-struct Clip                             // a vertex that may have to be clipped
-{
-    float       x, y, z;                // on the screen
-    uint32_t    diffuse, specular;
-    float       rhw, uv[2][2];
-    float       X, Y, Z;                // in front of the camera; visible: 0 <= X <= Z, 0 <= Y <= Z, near <= Z <= far
-    uint32_t    code;                   // bits of the conditions that do not hold: X, Z - X, Y, Z - Y, Z - near, far - Z
-};
-static_assert(sizeof(Clip) == 0x38 && sizeof(Vertex) == 40, "Clip");
-
 const uint32_t Stride = sizeof(Vertex);
 
-inline uint32_t bits(float f)           { uint32_t u; memcpy(&u, &f, 4); return u; }
 inline uint32_t negative(float f)       { return bits(f) >> 31; }
 
 // ---- Transforming ---------------------------------------------------------------------------------------------------
@@ -131,25 +99,6 @@ struct Transform
 
 inline void setFog(uint32_t* specular, const reg32* table, uint32_t place) { *specular = (*specular & 0xffffff) | table[int32_t(place)]; }
 
-// Patches of fog on the ground (0x4081f0) are a callback that only acts on some tracks.
-bool fogCallback(const View& view)
-{
-    if (!view.fog || !view.fogCallback)
-        return false;
-    if (view.fogCallback != 0x4081f0)
-        return true;
-    if (!word(0x4b8f94))
-        return false;
-    *at<reg32>(0x4da1b0) = 1;
-    return !word(0x4b8f90);
-}
-
-void copyTexture(const float* in, uint32_t count, uint8_t* out, uint32_t stride)
-{
-    for (; count; --count, in += 2, out += stride)
-        vst1_f32(reinterpret_cast<float*>(out), vld1_f32(in));
-}
-
 // Four visible vertices.
 inline __attribute__((always_inline)) float32x4_t drawFour(const Transform& t, const float* in, Vertex* out, const reg32* fogTable)
 {
@@ -184,60 +133,97 @@ inline __attribute__((always_inline)) float32x4_t drawFour(const Transform& t, c
 
 }
 
-// Transform (stream of a draw, request): vertices that are all visible go straight into the draw. Request: count, positions,
-// specular colours and their stride, texture coordinate sets and their addresses, 6 bounds wanted, matrix, 8 bounds.
-void sub_458c90(App* app, CPU& cpu)
+void copyTexture(const float* in, uint32_t count, uint8_t* out, uint32_t stride)
 {
-    const reg32 *stream = at<reg32>(arg(cpu, 1)), *p = at<reg32>(arg(cpu, 2));
-    if (stream[3] != Stride || stream[5] != Stride || stream[4] != stream[2] + offsetof(Vertex, rhw) || p[3] != Stride
-        || p[2] != stream[2] + offsetof(Vertex, specular) || p[4] > 2 || int(p[0]) <= 0)
-        return sub_458c90_guest(app, cpu);
+    for (; count; --count, in += 2, out += stride)
+        vst1_f32(reinterpret_cast<float*>(out), vld1_f32(in));
+}
+
+namespace
+{
+
+// 0x4081f0: each vertex (clip code, place on the screen, depth and specular colour, each an address and a stride) gets the fog of the
+// part of its line of sight that lies in the mist.
+void addMist(const Mist& mist, int count, const uint8_t* code, uint32_t codeStep, const uint8_t* place, uint32_t placeStep, const uint8_t* depth,
+             uint32_t depthStep, uint8_t* colour, uint32_t colourStep)
+{
+    const float32x4_t scale = vcombine_f32(vld1_f32(at<float>(0x4da1b8)), vld1_f32(at<float>(0x4da1b8)));
+    for (; count > 0; count -= 4, code += 4 * codeStep, place += 4 * placeStep, depth += 4 * depthStep, colour += 4 * colourStep)
+    {
+        const uint32_t last = std::min(count, 4) - 1, one = std::min(1u, last), two = std::min(2u, last), three = std::min(3u, last);
+        const auto four = [&](const uint8_t* p, uint32_t step) {
+            uint32x4_t v = vdupq_n_u32(0);
+            v = vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p), v, 0);
+            v = vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + one * step), v, 1);
+            v = vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + two * step), v, 2);
+            return vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + three * step), v, 3);
+        };
+        const auto pair = [](const uint8_t* p) { return vld1_f32(reinterpret_cast<const float*>(p)); };
+        const uint32x4_t codes = code ? four(code, codeStep) : vdupq_n_u32(0), clipped = vtstq_u32(codes, codes);
+        const int32x4_t a = vcvtq_s32_f32(vmulq_f32(vcombine_f32(pair(place), pair(place + one * placeStep)), scale));
+        const int32x4_t b = vcvtq_s32_f32(vmulq_f32(vcombine_f32(pair(place + two * placeStep), pair(place + three * placeStep)), scale));
+        const int32x4x2_t cell = vuzpq_s32(a, b);
+        uint32_t offset[4];
+        lanes(vbicq_u32(vreinterpretq_u32_s32(vaddq_s32(vshlq_n_s32(cell.val[0], 3), vshlq_n_s32(cell.val[1], 9))), clipped), offset);
+        const float32x4x2_t ends = vuzpq_f32(vcombine_f32(pair(mist.cells + offset[0]), pair(mist.cells + offset[1])),
+                                             vcombine_f32(pair(mist.cells + offset[2]), pair(mist.cells + offset[3])));
+        const float32x4_t near = ends.val[0], far = ends.val[1], z = vreinterpretq_f32_u32(four(depth, depthStep));
+        const int32x4_t before = vorrq_s32(vreinterpretq_s32_f32(far), vreinterpretq_s32_f32(vsubq_f32(z, near)));     // a sign: no mist, or behind it
+        const uint32x4_t in = vbicq_u32(vcgeq_s32(before, vdupq_n_s32(0)), clipped);
+        if (!any(in))
+            continue;
+        const float32x4_t thickness = vsubq_f32(vminq_f32(far, z), vmaxq_f32(near, vdupq_n_f32(0.0f)));
+        const int32x4_t fog = vcvtq_s32_f32(vmulq_n_f32(vmulq_n_f32(thickness, mist.strength), 255.0f));
+        uint32x4_t c = four(colour, colourStep);
+        const int32x4_t clear = vmaxq_s32(vsubq_s32(vreinterpretq_s32_u32(vshrq_n_u32(c, 24)), fog), vdupq_n_s32(0));
+        c = vbslq_u32(in, vsliq_n_u32(c, vreinterpretq_u32_s32(clear), 24), c);
+        vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour), c, 0);
+        if (last >= 1)
+            vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour + colourStep), c, 1);
+        if (last >= 2)
+            vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour + 2 * colourStep), c, 2);
+        if (last >= 3)
+            vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour + 3 * colourStep), c, 3);
+    }
+}
+
+}
+
+// 0x458c90: vertices that are all visible. The fog goes into the alpha of their specular colours.
+void transform(const float* toView, bool fog, const Mist& mist, const float* in, uint32_t count, Vertex* out, Bench& bench)
+{
     const View& view = *at<View>(ViewAddress);
-    const uint32_t count = p[0];
-    const bool callback = fogCallback(view);
-    const reg32 depths = callback ? call(app, cpu, sub_459970, { count }) : 0;
-    const reg32* const fog = view.fog ? view.fogTable : nullptr;
-    const Transform transform(at<float>(p[7]), view);
-    const float* in = at<float>(p[1]);
-    Vertex* const out = at<Vertex>(stream[2]);
+    const Transform t(toView, view);
+    const reg32* const fogTable = fog ? view.fogTable : nullptr;
+    float* const depths = mist.cells ? bench.depths.of(count + 4) : nullptr;
     uint32_t i = 0;
     for (; i + 4 <= count; i += 4)
     {
-        const float32x4_t Z = drawFour(transform, in + 3 * i, out + i, fog);
-        if (callback)
-            vst1q_f32(at<float>(depths) + i, Z);
+        const float32x4_t Z = drawFour(t, in + 3 * i, out + i, fogTable);
+        if (depths)
+            vst1q_f32(depths + i, Z);
     }
     if (const uint32_t rest = count - i)
     {
-        float positions[12], Z[4];
+        float positions[12];
         Vertex v[4];
         for (uint32_t k = 0; k < 4; ++k)                // the last ones again in the places that are left
         {
             memcpy(positions + 3 * k, in + 3 * (i + std::min(k, rest - 1)), 12);
             v[k].specular = out[i + std::min(k, rest - 1)].specular;
         }
-        vst1q_f32(Z, drawFour(transform, positions, v, fog));
+        const float32x4_t Z = drawFour(t, positions, v, fogTable);
+        if (depths)
+            vst1q_f32(depths + i, Z);
         for (uint32_t k = 0; k < rest; ++k)
         {
             vst1q_f32(&out[i + k].x, vld1q_f32(&v[k].x));
             out[i + k].specular = v[k].specular;
-            if (callback)
-                at<float>(depths)[i + k] = Z[k];
         }
     }
-    *at<reg32>(p[8]) = 0;                           // no bounds: the renderer does not use them
-    for (uint32_t k = 0; k < p[4]; ++k)
-        copyTexture(at<float>(at<reg32>(p[5])[k]), count, at<uint8_t>(stream[10 + k]), stream[12 + k]);
-    if (callback)
-    {
-        const reg32 base = cpu.esp;
-        cpu.esp -= 9 * 4;
-        const reg32 words[9] = { count, 0, 0, stream[2], stream[3], depths, 4, p[2], p[3] }, block = cpu.esp;
-        memcpy(at<reg32>(block), words, sizeof(words));
-        callAddress(app, cpu, view.fogCallback, { block });
-        cpu.esp = base;
-    }
-    ret(cpu);
+    if (depths)
+        addMist(mist, int(count), nullptr, 0, reinterpret_cast<uint8_t*>(&out->x), Stride, reinterpret_cast<uint8_t*>(depths), 4,
+                reinterpret_cast<uint8_t*>(&out->specular), Stride);
 }
 
 namespace
@@ -313,37 +299,28 @@ inline __attribute__((always_inline)) void clipFour(const Transform& t, const fl
 
 }
 
-// Transform (clip vertices, request): vertices that may have to be clipped.
-void sub_4590d0(App* app, CPU& cpu)
+// 0x4590d0: vertices that may have to be clipped. Their specular colours, for the fog, may lie elsewhere.
+void transform(const float* toView, bool fog, bool farEnd, const Mist& mist, const float* in, uint32_t count, Clip* out, uint8_t* specular, uint32_t stride)
 {
-    const reg32 clipAddress = arg(cpu, 1), *p = at<reg32>(arg(cpu, 2));
-    const int count = int(p[0]);
-    if (p[4] > 2 || count <= 0)
-        return sub_4590d0_guest(app, cpu);
     const View& view = *at<View>(ViewAddress);
-    const reg32* const fog = view.fog ? view.fogTable : nullptr;
-    const reg32 State = word(0x4e53d4);
-    const uint32_t mask = word(State + 0x154) == 2 && word(State + 0x16c) == 1 ? 0x1f : 0x3f;       // no far plane
-    const Transform transform(at<float>(p[7]), view);
-    const float* in = at<float>(p[1]);
-    Clip* const out = at<Clip>(clipAddress);
-    uint8_t* const specular = at<uint8_t>(p[2]);
-    const uint32_t stride = p[3];
-    int i = 0;
+    const Transform t(toView, view);
+    const reg32* const fogTable = fog ? view.fogTable : nullptr;
+    const uint32_t mask = farEnd ? 0x3f : 0x1f;
+    uint32_t i = 0;
     for (; i + 4 <= count; i += 4)
-        clipFour(transform, in + 3 * i, out + i, specular + i * stride, stride, fog, mask);
-    if (const int rest = count - i)
+        clipFour(t, in + 3 * i, out + i, specular + i * stride, stride, fogTable, mask);
+    if (const uint32_t rest = count - i)
     {
         float positions[12];
         Clip v[4];
         uint32_t colours[4];
-        for (int k = 0; k < 4; ++k)                     // the last ones again in the places that are left
+        for (uint32_t k = 0; k < 4; ++k)                // the last ones again in the places that are left
         {
             memcpy(positions + 3 * k, in + 3 * (i + std::min(k, rest - 1)), 12);
             memcpy(&colours[k], specular + (i + std::min(k, rest - 1)) * stride, 4);
         }
-        clipFour(transform, positions, v, reinterpret_cast<uint8_t*>(colours), 4, fog, mask);
-        for (int k = 0; k < rest; ++k)
+        clipFour(t, positions, v, reinterpret_cast<uint8_t*>(colours), 4, fogTable, mask);
+        for (uint32_t k = 0; k < rest; ++k)
         {
             Clip& c = out[i + k];
             c.x = v[k].x, c.y = v[k].y, c.z = v[k].z, c.rhw = v[k].rhw;
@@ -351,20 +328,9 @@ void sub_4590d0(App* app, CPU& cpu)
             memcpy(specular + (i + k) * stride, &colours[k], 4);
         }
     }
-    for (uint32_t k = 0; k < p[4]; ++k)
-        copyTexture(at<float>(at<reg32>(p[5])[k]), count, at<uint8_t>(clipAddress + offsetof(Clip, uv) + 8 * k), sizeof(Clip));
-    if (fogCallback(view))
-    {
-        const reg32 base = cpu.esp;
-        cpu.esp -= 9 * 4;
-        const reg32 size = sizeof(Clip), block = cpu.esp;
-        const reg32 words[9] = { reg32(count), clipAddress + reg32(offsetof(Clip, code)), size, clipAddress, size, clipAddress + reg32(offsetof(Clip, Z)), size,
-                                 p[2], p[3] };
-        memcpy(at<reg32>(block), words, sizeof(words));
-        callAddress(app, cpu, view.fogCallback, { block });
-        cpu.esp = base;
-    }
-    ret(cpu);
+    if (mist.cells)
+        addMist(mist, int(count), reinterpret_cast<uint8_t*>(&out->code), sizeof(Clip), reinterpret_cast<uint8_t*>(&out->x), sizeof(Clip),
+                reinterpret_cast<uint8_t*>(&out->Z), sizeof(Clip), specular, stride);
 }
 
 // ---- Clipping -------------------------------------------------------------------------------------------------------
@@ -510,7 +476,7 @@ bool clipTriangle(Polygon& p, const Clip& a, const Clip& b, const Clip& c, uint3
 }
 
 // The place on the screen and the fog of a corner made by clipping.
-void finish(App* app, CPU& cpu, Clip& v, const View& view, bool callback)
+void finish(Clip& v, const View& view, const Triangles& t)
 {
     const uint32_t code = v.code & 0x3f;
     const float w = 1.0f / v.Z;
@@ -518,23 +484,14 @@ void finish(App* app, CPU& cpu, Clip& v, const View& view, bool callback)
     v.x = (code & 3) == Polygon::Left ? view.left : (code & 3) == Polygon::Right ? view.right : w * view.scaleX * v.X + view.left;
     v.y = (code & 15) == Polygon::Top ? view.top : (code & 15) == Polygon::Bottom ? view.bottom : w * view.scaleY * v.Y + view.top;
     v.z = code == Polygon::Near ? 0.01f : code == Polygon::Far ? 0.99f : w * view.depthScale + view.depth;
-    if (!view.fog)
+    if (!t.fog)
     {
         v.specular |= 0xff000000;
         return;
     }
     setFog(&v.specular, view.fogTable, v.Z < view.fogEnd ? uint32_t(int32_t((v.Z - view.near) * view.fogScale)) : 1023);
-    if (callback)
-    {
-        const reg32 base = cpu.esp, vertex = base - sizeof(Clip), block = vertex - 9 * 4;
-        memcpy(at<Clip>(vertex), &v, sizeof(v));
-        const reg32 words[9] = { 1, 0, 0, vertex, 0, vertex + reg32(offsetof(Clip, Z)), 0, vertex + reg32(offsetof(Clip, specular)), 0 };
-        memcpy(at<reg32>(block), words, sizeof(words));
-        cpu.esp = block;
-        callAddress(app, cpu, view.fogCallback, { block });
-        cpu.esp = base;
-        memcpy(&v, at<Clip>(vertex), sizeof(v));
-    }
+    if (t.mist.cells)
+        addMist(t.mist, 1, nullptr, 0, reinterpret_cast<uint8_t*>(&v.x), 0, reinterpret_cast<uint8_t*>(&v.Z), 0, reinterpret_cast<uint8_t*>(&v.specular), 0);
 }
 
 inline void put(Vertex& out, const Clip& v)
@@ -544,36 +501,28 @@ inline void put(Vertex& out, const Clip& v)
     vst1q_f32(out.uv[0], vld1q_f32(v.uv[0]));
 }
 
-enum Culling { None, Screen, Plane };
-
-// Draw (request): the triangles of a mesh. Request: clip vertices, description of the draw, vertex count, positions, triangle
-// count, normals, corners. The original writes three vertices for each triangle; here they are shared.
-template<Culling Cull> void drawTriangles(App* app, CPU& cpu)
+// 0x466d30, 0x4668b0, 0x466460: the visible parts of triangles. The original writes three vertices for each; here they are shared.
+template<Culling Cull> Made makeTriangles(const Triangles& t, uint16_t (&places)[0x10000], Vertex* vertices, uint16_t* indices)
 {
-    const reg32* t = at<reg32>(arg(cpu, 1));
-    Vertex* vertices;
-    uint16_t* indices;
-    if (!did3d::beginTriangles(at<reg32>(t[1]), vertices, indices))
-        return ret(cpu);
-    const View& view = *at<View>(word(0x4f13d8));
-    const bool callback = fogCallback(view), front = word(0x4f13a8) == 0;
+    const View& view = *at<View>(ViewAddress);
+    const bool front = word(0x4f13a8) == 0;
     const float eye[3] = { *at<float>(0x4f13b0), *at<float>(0x4f13b4), *at<float>(0x4f13b8) };
-    const Clip* const clip = at<Clip>(t[0]);
-    const float *const positions = at<float>(t[3]), *normal = at<float>(t[5]);
-    const uint16_t* corner = at<uint16_t>(t[6]);
-    static uint16_t s_places[0x10000];                      // of the mesh's vertices in this draw, plus 1
-    memset(s_places, 0, std::min<uint32_t>(t[2], 0x10000) * sizeof(uint16_t));
+    const Clip* const clip = t.vertices;
+    const float* normal = t.planes;
+    const uint16_t* corner = t.corners;
+    memset(places, 0, std::min<uint32_t>(t.vertexCount, 0x10000) * sizeof(uint16_t));       // of the vertices in this draw, plus 1
     uint32_t vertexCount = 0, indexCount = 0;
+    bool cut = false;
     const auto place = [&](uint32_t c) {
-        uint32_t i = s_places[c];
+        uint32_t i = places[c];
         if (!i)
         {
             put(vertices[vertexCount], clip[c]);
-            s_places[c] = i = uint16_t(++vertexCount);
+            places[c] = uint16_t(i = ++vertexCount);
         }
         return uint16_t(i - 1);
     };
-    for (int n = int(t[4]); n > 0; --n, corner += 3, normal += 3)
+    for (uint32_t n = t.count; n > 0; --n, corner += 3, normal += 3)
     {
         const Clip &a = clip[corner[0]], &b = clip[corner[1]], &c = clip[corner[2]];
         const uint32_t any = a.code | b.code | c.code;
@@ -587,7 +536,7 @@ template<Culling Cull> void drawTriangles(App* app, CPU& cpu)
         }
         else if (Cull == Plane)
         {
-            const float* p = positions + 3 * corner[0];
+            const float* p = t.positions + 3 * corner[0];
             const float d = (p[2] - eye[2]) * normal[2] + (p[1] - eye[1]) * normal[1] + (p[0] - eye[0]) * normal[0];
             if (int32_t(bits(d)) > 0)
                 continue;
@@ -602,7 +551,7 @@ template<Culling Cull> void drawTriangles(App* app, CPU& cpu)
             indexCount += 3;
             continue;
         }
-        cpu.fpu.control.word |= 0xc00;                      // the original leaves the x87 rounding towards zero
+        cut = true;
         Polygon polygon;
         if (!clipTriangle(polygon, a, b, c, any, view))
             continue;
@@ -612,7 +561,7 @@ template<Culling Cull> void drawTriangles(App* app, CPU& cpu)
             const Clip* v = polygon.list[i];
             if (v->code & 0x3f)
             {
-                finish(app, cpu, const_cast<Clip&>(*v), view, callback);
+                finish(const_cast<Clip&>(*v), view, t);
                 put(vertices[vertexCount], *v);
                 fan[i] = uint16_t(vertexCount++);
             }
@@ -622,72 +571,60 @@ template<Culling Cull> void drawTriangles(App* app, CPU& cpu)
         for (uint32_t k = polygon.count - 1; k >= 2; --k, indexCount += 3)
             indices[indexCount] = fan[0], indices[indexCount + 1] = fan[k - 1], indices[indexCount + 2] = fan[k];
     }
-    did3d::endTriangles(vertexCount, indexCount);
-    ret(cpu);
+    return Made{ vertexCount, indexCount, cut };
 }
 
 }
 
-void sub_466d30(App* app, CPU& cpu)     { drawTriangles<None>(app, cpu); }
-void sub_4668b0(App* app, CPU& cpu)     { drawTriangles<Screen>(app, cpu); }
-void sub_466460(App* app, CPU& cpu)     { drawTriangles<Plane>(app, cpu); }
-
-// 0x4081f0: patches of mist on the track. The screen is divided into cells that know from which depth to which the mist reaches in them;
-// each vertex (request: count, then clip codes, places on the screen, depths and specular colours, each an address and a stride) gets
-// the fog of the part of its line of sight that lies in the mist.
-void sub_4081f0(App*, CPU& cpu)
+Made makeTriangles(const Triangles& t, uint16_t (&places)[0x10000], Vertex* vertices, uint16_t* indices)
 {
-    if (!word(0x4b8f94))
-        return ret(cpu);
+    return t.culling == None ? makeTriangles<None>(t, places, vertices, indices) : t.culling == Screen ? makeTriangles<Screen>(t, places, vertices, indices)
+                                                                                : makeTriangles<Plane>(t, places, vertices, indices);
+}
+
+// ---- Mist -----------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+// The cells of a ball of mist stay as they are until the helper has done the meshes drawn with them: there are several sets, used in
+// turn.
+enum { CellBytes = 65 * 64 * 8, Sets = 8 };
+float       s_cells[Sets][CellBytes / 4];
+int         s_set = -1;                         // the last one written
+uint32_t    s_setScene, s_setsUsed;             // in this scene
+bool        s_given;                            // the game's own cells are the same
+
+float* nextCells()
+{
+    const uint32_t scene = did3d::sceneNumber();
+    if (scene != s_setScene || s_setsUsed == Sets)
+        did3d::settle(), s_setsUsed = 0;
+    s_setScene = scene;
+    ++s_setsUsed;
+    s_set = (s_set + 1) % Sets;
+    s_given = false;
+    return s_cells[s_set];
+}
+
+}
+
+// What the game's callback for fog (0x4081f0) would find for a draw.
+Mist mist(const View& view)
+{
+    if (!view.fog || view.fogCallback != 0x4081f0 || !word(0x4b8f94))
+        return Mist{ nullptr, 0.0f };
     *at<reg32>(0x4da1b0) = 1;
-    if (word(0x4b8f90))
-        return ret(cpu);
-    const reg32* r = at<reg32>(arg(cpu, 1));
-    const reg32 visible = 0;
-    const uint8_t *code = r[1] ? at<uint8_t>(r[1]) : reinterpret_cast<const uint8_t*>(&visible), *place = at<uint8_t>(r[3]), *depth = at<uint8_t>(r[5]);
-    uint8_t* colour = at<uint8_t>(r[7]);
-    const uint32_t codeStep = r[1] ? r[2] : 0, placeStep = r[4], depthStep = r[6], colourStep = r[8];
-    const float32x4_t scale = vcombine_f32(vld1_f32(at<float>(0x4da1b8)), vld1_f32(at<float>(0x4da1b8)));
-    const float strength = *at<float>(0x4da1b4);
-    const uint8_t* cells = at<uint8_t>(word(0x4da1d8));
-    for (int count = int(r[0]); count > 0; count -= 4, code += 4 * codeStep, place += 4 * placeStep, depth += 4 * depthStep, colour += 4 * colourStep)
-    {
-        const uint32_t last = std::min(count, 4) - 1, one = std::min(1u, last), two = std::min(2u, last), three = std::min(3u, last);
-        const auto four = [&](const uint8_t* p, uint32_t step) {
-            uint32x4_t v = vdupq_n_u32(0);
-            v = vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p), v, 0);
-            v = vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + one * step), v, 1);
-            v = vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + two * step), v, 2);
-            return vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + three * step), v, 3);
-        };
-        const auto pair = [](const uint8_t* p) { return vld1_f32(reinterpret_cast<const float*>(p)); };
-        const uint32x4_t codes = four(code, codeStep), clipped = vtstq_u32(codes, codes);
-        const int32x4_t a = vcvtq_s32_f32(vmulq_f32(vcombine_f32(pair(place), pair(place + one * placeStep)), scale));
-        const int32x4_t b = vcvtq_s32_f32(vmulq_f32(vcombine_f32(pair(place + two * placeStep), pair(place + three * placeStep)), scale));
-        const int32x4x2_t cell = vuzpq_s32(a, b);
-        uint32_t offset[4];
-        lanes(vbicq_u32(vreinterpretq_u32_s32(vaddq_s32(vshlq_n_s32(cell.val[0], 3), vshlq_n_s32(cell.val[1], 9))), clipped), offset);
-        const float32x4x2_t ends = vuzpq_f32(vcombine_f32(pair(cells + offset[0]), pair(cells + offset[1])),
-                                             vcombine_f32(pair(cells + offset[2]), pair(cells + offset[3])));
-        const float32x4_t near = ends.val[0], far = ends.val[1], z = vreinterpretq_f32_u32(four(depth, depthStep));
-        const int32x4_t before = vorrq_s32(vreinterpretq_s32_f32(far), vreinterpretq_s32_f32(vsubq_f32(z, near)));     // a sign: no mist, or behind it
-        const uint32x4_t in = vbicq_u32(vcgeq_s32(before, vdupq_n_s32(0)), clipped);
-        if (!any(in))
-            continue;
-        const float32x4_t thickness = vsubq_f32(vminq_f32(far, z), vmaxq_f32(near, vdupq_n_f32(0.0f)));
-        const int32x4_t fog = vcvtq_s32_f32(vmulq_n_f32(vmulq_n_f32(thickness, strength), 255.0f));
-        uint32x4_t c = four(colour, colourStep);
-        const int32x4_t clear = vmaxq_s32(vsubq_s32(vreinterpretq_s32_u32(vshrq_n_u32(c, 24)), fog), vdupq_n_s32(0));
-        c = vbslq_u32(in, vsliq_n_u32(c, vreinterpretq_u32_s32(clear), 24), c);
-        vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour), c, 0);
-        if (last >= 1)
-            vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour + colourStep), c, 1);
-        if (last >= 2)
-            vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour + 2 * colourStep), c, 2);
-        if (last >= 3)
-            vst1q_lane_u32(reinterpret_cast<uint32_t*>(colour + 3 * colourStep), c, 3);
-    }
-    ret(cpu);
+    if (word(0x4b8f90) || s_set < 0)
+        return Mist{ nullptr, 0.0f };
+    return Mist{ reinterpret_cast<const uint8_t*>(s_cells[s_set]), *at<float>(0x4da1b4) };
+}
+
+void giveMist()
+{
+    if (s_set >= 0 && !s_given && word(0x4da1d8))
+        memcpy(at<float>(word(0x4da1d8)), s_cells[s_set], CellBytes);
+    s_given = true;
 }
 
 // 0x4083d0: from which depth to which a ball of mist (ball, camera, ..., time) reaches along the ray through each of the 64 x 64 cells.
@@ -706,7 +643,7 @@ void sub_4083d0(App* app, CPU& cpu)
         m[i] = axes[3 * i + 2] * d[2] + axes[3 * i + 1] * d[1] + axes[3 * i] * d[0];
     const float c = m[2] * m[2] + m[1] * m[1] + m[0] * m[0] - radius * radius;
     const float32x4_t empty = vreinterpretq_f32_u32(vdupq_n_u32(0xff7fc99e));
-    float* cell = at<float>(word(0x4da1d8));
+    float* cell = nextCells();
     const float *plane = at<float>(word(0x4da1e4)), *ray = at<float>(word(0x4da1e0));
     uint32x4_t seen = vdupq_n_u32(0);
     for (int row = 0; row < 64; ++row, plane += 3, cell += 128, ray += 192)

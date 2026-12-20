@@ -23,32 +23,26 @@ MODULES = {
 }
 
 
-# Code that only works with the x87 in single precision, the mode Direct3D leaves it in: the tyre forces (4463b0) limit a force to
-# the grip, store it, and take the root of grip^2 - force^2, which is below zero when the stored value was rounded up. The rest
-# runs in double precision, which is the faster and safer choice here.
-SINGLE_PRECISION = {'sc76': [(0x4463b0, 0x446cb0)]}
+# The functions that work with floats while a race runs (single.txt) are translated in single precision, the mode Direct3D leaves
+# the x87 of a PC in: each result is rounded to a float, so the processor does it in one quick instruction. Some code even depends
+# on it: the tyre forces (4463b0) limit a force to the grip, store it, and take the root of grip^2 - force^2, which is below zero
+# when the stored value was rounded up. Their floats are far from the ends of a float's range. The rest runs in double precision.
+def addresses(name):
+    return [int(a, 16) for l in open(os.path.join(HERE, name)) if l[0] != '#' for a in l.split()]
 
-# The functions that take the time of a picture (profile=1, src/port/functiontrace.cpp) and only draw: transforming, clipping
-# and lighting vertices, shadows, dust, the display. They work on floats in structures, always at multiples of four (checked
-# with build.py --check-alignment), and far from the ends of a float's range, so they are translated in single precision. That is
-# the mode Direct3D leaves the x87 of a PC in anyway.
-FAST = {'sc76': [
-    0x46bc00, 0x458c90, 0x457b60, 0x4590d0, 0x498af0, 0x498c90, 0x494f70, 0x46a4f0, 0x4668b0, 0x4675c0, 0x460960, 0x469720,
-    0x494d10, 0x4585e0, 0x466d30, 0x4589d0, 0x466460, 0x495450, 0x444350, 0x471b30, 0x441710, 0x457af0, 0x4366f0, 0x46ce30,
-    0x468480, 0x413450, 0x460470, 0x4081f0, 0x46a600, 0x45d860, 0x4594f0, 0x458140, 0x460a90, 0x48a7a0, 0x46bd20, 0x45ca80,
-    0x45faf0, 0x459340, 0x4083d0, 0x458820, 0x458080, 0x457c20, 0x4447b0, 0x4580e0, 0x46be00, 0x469960, 0x413210, 0x441630,
-    0x442130, 0x418940, 0x4130e0, 0x459a10, 0x458b40,
-    0x46bba0, 0x46eca0, 0x46d350, 0x46d4d0, 0x46bfb0,
-    0x46a010, 0x4699a0, 0x469cb0, 0x45fbd0, 0x45fb40]}        # matrices and vectors, for the physics as well
+
+FAST = {'sc76': addresses('single.txt')}
+ALIGNED = {'sc76': addresses('aligned.txt')}        # of these, the ones whose floats all lie at multiples of four
 # Called for every vertex: compiled into the callers. And the C library's conversion to an integer, done on the spot.
 INLINE = {'sc76': [0x46bc00, 0x46bba0, 0x46d350]}
 FTOL = {'sc76': [0x4a0f3c]}
-# Written natively, with the same results: src/port/fastdraw.cpp, fastlight.cpp, fastlamps.cpp, fastworld.cpp, fastload.cpp.
-NATIVE = {'sc76': [0x458c90, 0x4590d0, 0x466460, 0x4668b0, 0x466d30,
-                   0x460960, 0x469720, 0x46a4f0, 0x46a600, 0x459340, 0x494f70, 0x460470, 0x46a010, 0x4699a0, 0x469cb0, 0x4081f0, 0x4083d0,
+# Written natively, with the same results: src/port/fastmesh.cpp, fastdraw.cpp, fastlight.cpp, fastlamps.cpp, fastworld.cpp, fastload.cpp.
+NATIVE = {'sc76': [0x4585e0, 0x458820, 0x4589d0, 0x458b40, 0x457c20, 0x437030, 0x460470, 0x494f70, 0x4083d0,
                    0x46eca0, 0x43b1f0, 0x46b860, 0x46b9d0, 0x46d4d0, 0x4447b0, 0x486a60,
                    # loading: fastload.cpp
-                   0x43aef0, 0x43b190, 0x454be0, 0x462bc0, 0x463e10, 0x464450, 0x46b390, 0x46b4a0, 0x46f2b0, 0x472aa0, 0x48a930, 0x417a30, 0x45d200]}
+                   0x43aef0, 0x43b190, 0x454be0, 0x462bc0, 0x463e10, 0x464450, 0x46b390, 0x46b4a0, 0x46f2b0, 0x472aa0, 0x48a930, 0x417a30, 0x45d200,
+                   # the clock: pace.cpp
+                   0x470040]}
 
 
 def exports(data):
@@ -112,8 +106,8 @@ def main():
     g.NOT_INDIRECT, g.JUMP_TARGETS, g.SIMD_GATED = not_indirect, {}, []
     g.bankcode.write = lambda *x, **k: None      # NFS audio banks only
     import disasm.codegen.fpu as fpu
-    fpu.SINGLE_PRECISION[:] = SINGLE_PRECISION.get(a.module, [])
     fpu.FAST.update(FAST.get(a.module, []))
+    fpu.ALIGNED.update(ALIGNED.get(a.module, []))
     fpu.FTOL[:] = FTOL.get(a.module, [])
     g.writer.INLINE.update(INLINE.get(a.module, []))
     if base is not None:

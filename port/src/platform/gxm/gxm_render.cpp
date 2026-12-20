@@ -269,9 +269,25 @@ int FramePool::freeChunk(uint32_t minimum)
             return int(i);
         }
     }
-    const uint32_t size = alignUp(std::max(minimum, m_chunkSize), 4096);
     const bool timed = perf::hitch();
     const uint32_t start = timed ? perf::now() : 0;
+    addChunk(minimum);
+    const uint32_t size = m_chunks.back().size;
+    logInfo("gxm: %s pool +%u KB", m_name, size / 1024);
+    if (timed)
+        growth(size, perf::now() - start);
+    return int(m_chunks.size() - 1);
+}
+
+void FramePool::reserve(uint32_t chunks)
+{
+    while (m_chunks.size() < chunks)
+        addChunk(0);
+}
+
+void FramePool::addChunk(uint32_t minimum)
+{
+    const uint32_t size = alignUp(std::max(minimum, m_chunkSize), 4096);
     const SceUID uid = sceKernelAllocMemBlock(m_name, SCE_KERNEL_MEMBLOCK_TYPE_USER_MAIN_NC_RW, size, nullptr);
     if (uid < 0)
         fatal("gxm: %s: out of memory for %u KB: 0x%08x", m_name, size / 1024, uid);
@@ -280,10 +296,6 @@ int FramePool::freeChunk(uint32_t minimum)
     if (sceGxmMapMemory(base, size, SCE_GXM_MEMORY_ATTRIB_READ) < 0)
         fatal("gxm: %s: sceGxmMapMemory failed", m_name);
     m_chunks.push_back(Chunk{ uid, static_cast<uint8_t*>(base), size, 0, 0 });
-    logInfo("gxm: %s pool +%u KB", m_name, size / 1024);
-    if (timed)
-        growth(size, perf::now() - start);
-    return int(m_chunks.size() - 1);
 }
 
 void* FramePool::allocate(uint32_t size, uint32_t alignment)
@@ -801,6 +813,7 @@ render::Frame* FrameRenderer::beginFrame(uint32_t width, uint32_t height)
     f.uploads = false;
     f.msaaSamples = 1;
     f.inputUs = 0;
+    f.showAt = 0;
     return &f;
 }
 
@@ -2135,6 +2148,7 @@ FrameRenderer::Shown FrameRenderer::drawFrame(const render::Frame& frame, const 
     }
     shown.done = &slot.done;
     shown.vblanks = slot.vblanks;
+    shown.showAt = frame.showAt;
     const uint32_t sceneCount = frame.sceneCount;
     lap(perf::RenderPlan);
     preparePrograms(frame);
@@ -2455,7 +2469,13 @@ void FrameRenderer::initLists()
         }
         w->index = uint8_t(m_workers.size());
         m_workers.push_back(w);
+        // What the busiest pictures of a race need.
+        w->recorder.data.reserve(3);
+        w->vertex.reserve(2);
+        w->vdm.reserve(3);
+        w->fragment.reserve(2);
     }
+    m_main.data.reserve(2);
     if (m_workers.empty())
     {
         logError("gxm: command lists off: no deferred context");

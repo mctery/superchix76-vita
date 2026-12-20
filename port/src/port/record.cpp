@@ -1,6 +1,8 @@
 // Tests only: record=<name> in sc76.cfg makes a run repeatable and writes what the game computed for every picture to
 // <name>.bin in the data folder, so that two builds of the translated code can be compared (../scripts/compare.py).
 //
+// <name>.us has the time each picture took the game's thread on the machine it ran on, to find the heavy ones.
+//
 // Repeatable means that the game's clock does not follow the real one: on the main thread it goes on by a small step each time
 // it is read and by 20 ms with each picture. The test script (input.cpp) runs on the same clock.
 #include "record.h"
@@ -35,6 +37,7 @@ SceUID              s_thread;
 uint64_t            s_us = 1000000;
 Record              s_record;
 std::vector<Record> s_records;
+std::vector<uint32_t> s_times;
 std::string         s_name;
 
 x86::reg32 word(x86::reg32 address) { x86::reg32 v; memcpy(&v, win32::g_guestBase + address, 4); return v; }
@@ -49,7 +52,7 @@ bool recording()
         s_on = !s_name.empty();
         s_thread = sceKernelGetThreadId();
         if (s_on)
-            s_records.reserve(8192);
+            s_records.reserve(8192), s_times.reserve(8192);
     }
     return s_on > 0;
 }
@@ -66,6 +69,9 @@ uint64_t clockUs()
 // All corners of all triangles in their order, so it does not matter how triangles share vertices.
 void recordDraw(const float* vertices, uint32_t count, uint32_t stride, uint32_t type, uint32_t textures, const uint16_t* indices, uint32_t indexCount)
 {
+    static const bool s_timing = pf::Config::getInt("snapshot", 0) != 0;    // the cost of a picture is asked for: without this
+    if (s_timing)
+        return;
     const uint32_t corners = indexCount ? indexCount : count, triangles = type == 1 ? corners / 3 : corners - 2;
     ++s_record.draws;
     s_record.vertices += triangles * 3;
@@ -125,6 +131,12 @@ void recordPicture()
 
 void recordHidden() { s_us += 20000; }
 
+void recordTime(uint32_t us)
+{
+    if (s_times.size() < s_records.size())
+        s_times.push_back(us);
+}
+
 void recordEnd()
 {
     if (!recording() || s_records.empty())
@@ -132,6 +144,11 @@ void recordEnd()
     if (FILE* file = fopen(("ux0:data/SuperChix76/" + s_name + ".bin").c_str(), "wb"))
     {
         fwrite(s_records.data(), sizeof(Record), s_records.size(), file);
+        fclose(file);
+    }
+    if (FILE* file = fopen(("ux0:data/SuperChix76/" + s_name + ".us").c_str(), "wb"))
+    {
+        fwrite(s_times.data(), sizeof(uint32_t), s_times.size(), file);
         fclose(file);
     }
     pf::logInfo("record: %u pictures of %u bytes", unsigned(s_records.size()), unsigned(sizeof(Record)));

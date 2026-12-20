@@ -1,0 +1,28 @@
+state 5 20000
+wait 2500
+level 0
+press cross
+wait 900
+press cross
+wait 900
+press cross
+wait 900
+shot car
+press cross
+wait 900
+press cross
+state d 60000
+wait 600
+shot fly
+state f 60000
+shot go
+drive fast
+wait 9000
+shot race
+state 13 300000
+wait 1500
+shot finish
+state 16 60000
+wait 2500
+shot stand
+end

@@ -2,6 +2,10 @@
 
 generated/  translated game code (-O1, with --release -O2), src/  runtime and port code (-O2), shaders/gxp  embedded as C arrays.
 Objects are rebuilt when a source or a header it includes changed, or the command that compiles it (kept beside it, .cmd).
+
+With --release the compiler uses the counts in build/profile/, if they are there: how often each branch was taken in test runs
+(tests/train.sh makes them with --count). Code that runs for every picture then lies together, which saves the processor waits
+for instructions. The results stay the same.
 """
 import argparse, concurrent.futures as cf, glob, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
@@ -9,20 +13,29 @@ SDK = os.path.join(HERE, '..', 'tools', 'vitasdk'); BIN = os.path.join(SDK, 'bin
 ENV = dict(os.environ, VITASDK=SDK, TMPDIR=os.path.join(HERE, 'tmp'))
 ARCH = '-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard'.split()
 COMMON = ARCH + ('-fno-math-errno -fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables -ffunction-sections '
-                 '-fdata-sections -MMD -DVITA -D__vita__ -DWITH_MMX -DNFSU_VERSION="0.1" -Iinclude -Isrc').split()
+                 '-fdata-sections -MMD -DVITA -D__vita__ -DWITH_MMX -Iinclude -Isrc').split()
+VERSION = (0, 2)                                  # of the port: the log and the LiveArea show it. The release tag is v0.2
 CXX = ['-std=gnu++17']
 GEN = ['-O1', '-w', '-fno-tree-slp-vectorize', '-Igenerated/sc76', '-Igenerated/d5use', '-Igenerated/d5usex', '-Igenerated/disw8r']
 # Icon and LiveArea: the ones made of the game's pictures (scripts/livearea.py, for the owner's own use), else neutral drawings.
 ART = ('../livearea/', 'assets/')
 JPEG = 'src/third_party/jpeg/'                    # libjpeg-turbo, unchanged; files that others include are no sources
 INCLUDED = ('jdcolext.c', 'jdcol565.c', 'jdmrgext.c', 'jdmrg565.c', 'jstdhuff.c', 'jdcolext-neon.c', 'jdmrgext-neon.c')
-SKIP = ('src/platform/pgo', 'src/lib/winapi/imports.cpp')
+SKIP = ('src/platform/pgo_writer', 'src/lib/winapi/imports.cpp')
+PROFILE = 'build/profile/'                        # one .gcda for each object of a counting build
+COUNT = []      # --count: a build that counts (src/platform/pgo_gcov.cpp writes ux0:data/SuperChix76/sc76.gcov), in build/count/
+COUNTING = ['-fprofile-generate', '-fno-profile-values', '-fprofile-update=single', '-fprofile-info-section=gcov_info', '-DNFSU_PGO_GENERATE',
+            '-DNFSU_PGO_GCOV', '-DNFSU_PGO_BUILD_DIR="%s/build/count"' % HERE]
+COUNTED = ['-fno-profile-values', '-fprofile-partial-training', '-Wno-missing-profile', '-Wno-coverage-mismatch']
+# What the compiler would add for the counts and what makes the code longer: the processor waits for instructions enough as it is.
+SHORT = ['-fno-unroll-loops', '-fno-peel-loops', '-fno-tracer', '-fno-split-loops', '-fno-unswitch-loops']
 LIBS = ('-lstdc++ -lSceGxm_stub -lSceDisplay_stub -lSceCtrl_stub -lSceTouch_stub -lSceCommonDialog_stub -lSceAppUtil_stub '
         '-lSceAudio_stub -lScePower_stub -lSceRtc_stub -lSceLibKernel_stub -lSceKernelThreadMgr_stub -lSceSysmem_stub '
         '-lSceProcessmgr_stub -lc -lm').split()
 
 
-def stale(obj, src, cmd):
+def stale(obj, src, cmd, counts):
+    if counts and os.path.exists(obj) and os.path.getmtime(counts) > os.path.getmtime(obj): return True
     if not os.path.exists(obj) or not os.path.exists(obj[:-2] + '.cmd') or open(obj[:-2] + '.cmd').read() != cmd: return True
     t = os.path.getmtime(obj); dep = obj[:-2] + '.d'; files = [src]
     if os.path.exists(dep):
@@ -50,8 +63,11 @@ def job(src):
     traced = src.startswith('generated/') and any(t in src for t in TRACE)
     release = RELEASE and src.startswith('generated/') and not traced and src.count('.') > 1
     check = CHECK and src.startswith('generated/') and not traced and src.count('.') > 1 and '32a(' in open(src).read()
-    obj = 'build/obj/' + src.replace('/', '__').rsplit('.', 1)[0] + ('.trace.o' if traced else '.check.o' if check else
-                                                                     '.O2.o' if release else '.o')
+    name = src.replace('/', '__').rsplit('.', 1)[0]
+    obj = 'build/obj/' + name + ('.trace.o' if traced else '.check.o' if check else '.O2.o' if release else '.o')
+    counts = None; counted = src.endswith('.cpp') and not src.startswith('src/platform/pgo') and (not src.startswith('generated/') or src.count('.') > 1)
+    if COUNT: obj = 'build/count/' + name + '.o'
+    elif RELEASE and counted and not traced and not check and os.path.exists(PROFILE + name + '.gcda'): counts = PROFILE + name + '.gcda'
     if src.startswith(JPEG): cmd = [BIN + 'arm-vita-eabi-gcc', '-O3', '-w', '-I' + JPEG[:-1]] + COMMON
     elif src.endswith('.c'): cmd = [BIN + 'arm-vita-eabi-gcc', '-O2'] + COMMON
     elif src.startswith('generated/'):
@@ -62,8 +78,11 @@ def job(src):
         if src.count('.') == 1: opt[0] = '-O0'            # registration tables: run once, slow to optimise
         cmd = [BIN + 'arm-vita-eabi-g++'] + CXX + COMMON + opt
     else: cmd = [BIN + 'arm-vita-eabi-g++'] + CXX + COMMON + ['-O2', '-Wall', '-Wextra', '-fno-strict-aliasing', '-fno-tree-loop-distribute-patterns'] + GEN[3:]
+    if src == 'src/port/main.cpp': cmd += ['-DNFSU_VERSION="%d.%d"' % VERSION]
+    if COUNT and src.endswith('.cpp'): cmd += COUNTING if counted else COUNTING[4:]
+    if counts: cmd += ['-fprofile-use=' + os.path.abspath(counts)] + COUNTED + (SHORT if release else [])
     cmd += ['-c', src, '-o', obj]; text = ' '.join(cmd[1:])
-    if not stale(obj, src, text): return src, obj, None
+    if not stale(obj, src, text, counts): return src, obj, None
     r = subprocess.run(cmd, capture_output=True, text=True, env=ENV)
     if r.returncode and os.path.exists(obj): os.remove(obj)
     if not r.returncode: open(obj[:-2] + '.cmd', 'w').write(text)
@@ -81,10 +100,12 @@ def main():
     p.add_argument('-j', type=int, default=max(2, (os.cpu_count() or 4) - 2)); p.add_argument('--lines', type=int, default=12)
     p.add_argument('--trace', default='', help='parts of generated file names, comma separated')
     p.add_argument('--release', action='store_true', help='translated code at -O2')
+    p.add_argument('--count', action='store_true', help='a build that counts branches, as build/count/eboot.bin (tests/train.sh)')
     p.add_argument('--check-alignment', action='store_true', help='report unaligned floats in the fast functions')
-    a = p.parse_args(); RELEASE[:] = [1] if a.release else []; CHECK[:] = [1] if a.check_alignment else []; TRACE[:] = [t for t in a.trace.split(',') if t]; os.makedirs('build/obj', exist_ok=True); os.makedirs('tmp', exist_ok=True)
+    a = p.parse_args(); RELEASE[:] = [1] if a.release or a.count else []; COUNT[:] = [1] if a.count else []; os.makedirs('build/count', exist_ok=True)
+    CHECK[:] = [1] if a.check_alignment else []; TRACE[:] = [t for t in a.trace.split(',') if t]; os.makedirs('build/obj', exist_ok=True); os.makedirs('tmp', exist_ok=True)
     src = [f for f in sorted(glob.glob('src/**/*.cpp', recursive=True)) + [c for c in sorted(glob.glob(JPEG + '**/*.c', recursive=True)) if os.path.basename(c) not in INCLUDED] + sorted(glob.glob('generated/*/*.cpp')) + shaders()
-           if not f.startswith(SKIP) and (not a.only or a.only in f)]
+           if not f.startswith(SKIP) and (a.count or not f.startswith('src/platform/pgo')) and (not a.only or a.only in f)]
     objs, bad = [], 0
     with cf.ThreadPoolExecutor(a.j) as ex:
         for s, o, r in ex.map(job, src):
@@ -97,12 +118,14 @@ def main():
     print('%d objects, %d failed' % (len(objs), bad))
     if bad: sys.exit(1)
     if a.objects_only or a.only: return
+    out = 'build/count/' if a.count else 'build/'
     open('build/objects.txt', 'w').write('\n'.join(objs))
-    run(BIN + 'arm-vita-eabi-g++', *ARCH, '-Wl,-q', '-Wl,-T,vita.ld', '-Wl,--gc-sections', '-Wl,--undefined=sceUserMainThreadStackSize',
-        '-o', 'build/sc76.elf', '@build/objects.txt', *LIBS)
-    run(BIN + 'vita-elf-create', 'build/sc76.elf', 'build/sc76.velf')
-    run(BIN + 'vita-make-fself', '-c', '-s', 'build/sc76.velf', 'build/eboot.bin')
-    run(BIN + 'vita-mksfoex', '-s', 'TITLE_ID=SCHIX0076', '-s', 'APP_VER=00.01', '-d', 'ATTRIBUTE2=12', "SuperChix '76",
+    run(BIN + 'arm-vita-eabi-g++', *ARCH, *(['-fprofile-generate'] if a.count else []), '-Wl,-q', '-Wl,-T,vita.ld', '-Wl,--gc-sections', '-Wl,--undefined=sceUserMainThreadStackSize',
+        '-o', out + 'sc76.elf', '@build/objects.txt', *LIBS)
+    run(BIN + 'vita-elf-create', out + 'sc76.elf', out + 'sc76.velf')
+    run(BIN + 'vita-make-fself', '-c', '-s', out + 'sc76.velf', out + 'eboot.bin')
+    if a.count: return print('built build/count/eboot.bin')
+    run(BIN + 'vita-mksfoex', '-s', 'TITLE_ID=SCHIX0076', '-s', 'APP_VER=%02d.%02d' % VERSION, '-d', 'ATTRIBUTE2=12', "SuperChix '76",
         'build/param.sfo')
     root = next(r for r in ART if os.path.exists(r + 'icon0.png'))
     art = [a for f in sorted(glob.glob(root + '*.png') + glob.glob(root + 'livearea/**/*.*', recursive=True)) for a in ('-a', '%s=sce_sys/%s' % (f, f[len(root):]))]

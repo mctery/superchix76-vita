@@ -3,15 +3,22 @@
 // The Windows driver draws with Direct3D 6. The game transforms and lights its own vertices, so a draw is a list of
 // screen positions with 1/w, a diffuse colour, a specular colour whose alpha is the fog factor (255: no fog), and up
 // to two textures. A scene collects its draws per layer; EndScene draws the layers in ascending order, opaque draws
-// before blended ones, then the 2D pictures of the mode. Everything runs on the calling thread, as the original does
-// with the flag the game starts it with (0x10).
+// before blended ones, then the 2D pictures of the mode.
+//
+// Two threads share the work. The game's own only notes a draw and leaves its vertices where the game wrote them. A helper on
+// the core of the render thread, which has little to do meanwhile, brings them into the frame's memory, and when the scene ends
+// it sorts the draws and hands the frame over, while the game already works on the next picture (see "The helper"). Most draws
+// are parts of the game's meshes: of these only the mesh is noted, and the helper makes the vertices, too (fastmesh.cpp).
+//
+// Every frame has the size of the display. Where each part of the game's picture goes on it is said under "The display".
 //
 // The embedded fixed-function programs have one texture and no fog, so a draw becomes up to three passes:
 //   1  texture * diffuse, the diffuse colour already multiplied by the fog factor
 //   2  the second texture (multiplied, or blended by its alpha)
 //   3  added: specular * factor + fog colour * (1 - factor), only when one of the vertices needs it
-#include "did3d.h"
+#include "mesh.h"
 #include "neon.h"
+#include "pace.h"
 #include "record.h"
 
 #include <lib/input.h>
@@ -19,13 +26,16 @@
 #include <lib/library.h>
 #include <lib/winapp.h>
 #include <platform/config.h>
+#include <platform/cores.h>
 #include <platform/gxm.h>
 #include <platform/log.h>
 #include <platform/perf.h>
 #include <platform/render.h>
+#include <platform/sync.h>
 #include <platform/time.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -51,7 +61,10 @@ enum : uint32_t
     MagicDriver     = 0x44334400,
     MagicTexture    = 0x44334454,
     MagicImage      = 0x00990033,
-    MagicPicture    = 0x66557799
+    MagicPicture    = 0x66557799,
+    HalfVertices    = MaxVertices + 5000,       // of the memory the game writes its draws into
+    HalfIndices     = MaxIndices + 45000,
+    Batch           = 1500          // vertices the helper gets at once
 };
 
 // D3DCMP and D3DBLEND values as in render::DrawState.
@@ -110,16 +123,24 @@ struct Draw
     uint8_t     textureCount;
     uint8_t     operation[2];
     bool        added;              // a vertex needs the third pass
-    bool        fogged;
+    uint8_t     place;              // Place
     uint32_t    layer;
     Texture*    texture[2];
     States      states;
+    uint32_t    fogColour;
+    const sc76::native::Mesh* mesh;         // the helper makes its vertices (fastmesh.cpp), or
+    reg32       source, sourceIndices;      // what the game wrote
     const Vertex* vertices;         // in the frame's arena: diffuse is pass 1's colour, specular pass 3's
     const uint16_t* indices;        // there too
     uint32_t    vertexCount, indexCount;
     uint32_t    firstSpot, firstCorner;     // of a blended draw: its vertices in s_spots, its indices in s_corners
     uint32_t    next;                       // draw of its group
+    uint32_t    margin;                     // 1 + its place in s_margins, 0: none
 };
+
+// Triangles beside a picture that is narrower than the display (see addMargin): drawn like the draw they belong to.
+struct Margin { const Vertex* vertices; const uint16_t* indices; uint32_t vertexCount, indexCount; };
+const uint32_t InMargin = ~0u;                  // Draw::margin of these triangles themselves
 
 // The frame's arena is memory the GPU reads: quick to write in order, very slow to read for the CPU. So the positions and
 // indices of blended draws, which are sorted and compared, are kept here as well.
@@ -152,6 +173,7 @@ template<class T> struct Pile
         count += n;
         return data + count - n;
     }
+    void reserve(uint32_t n) { const uint32_t have = count; add(n); count = have; }
     T* take(uint32_t n) { count = 0; return add(n); }       // for n values, the old ones are lost
     T& operator[](uint32_t i) { return data[i]; }
 };
@@ -181,25 +203,34 @@ float                       s_fogStart, s_fogEnd;
 States                      s_states;
 bool                        s_vsync = true;
 
+enum Place : uint8_t { Whole, AtLeft, InMiddle, AtRight, Places };
+
 render::DepthStorage*       s_depth;
-uint32_t                    s_depthWidth, s_depthHeight;
-render::Frame*              s_frame;
-uint32_t                    s_vertexConstants[2];   // diffuse used, white
+render::Frame*              s_frame;                // open for the game's draws, or none
+render::Frame*              s_target;               // the frame being made, also after the game's part of it has ended
+uint32_t                    s_vertexConstants[Places][2];   // diffuse used, white
 uint32_t                    s_fragmentConstants[2]; // texture * colour; colour with the texture's alpha
 uint8_t                     s_layoutBase, s_layoutSecond, s_layoutAdded;
 
 bool                        s_sceneOpen;
 bool                        s_hidden;               // the game draws, but nothing of it goes any further (hide)
 uint32_t                    s_sceneFlags;
-std::vector<Draw>           s_draws;
+Pile<Draw>                  s_draws;
 std::vector<Layer>          s_layers;
+
+// The helper's, between the begin of a scene and its end.
 std::vector<Triangle>       s_triangles;
 std::vector<Group>          s_groups;
+std::vector<Margin>         s_margins;
 Pile<Spot>                  s_spots;
 Pile<uint16_t>              s_corners, s_list;      // s_list: triangles on their way to emitBlended
 Pile<float>                 s_boxes;                // there: left, top, right and bottom ends of each triangle
 
-reg32                       s_vertices, s_indices;  // guest memory the game writes a draw into
+// Guest memory the game writes its draws into, one behind the other. It is used in two halves, so that the game writes into
+// the same few kilobytes, which are in the cache, again and again: it changes over as soon as the helper is done with the other.
+reg32                       s_vertexPool, s_indexPool;
+uint32_t                    s_half, s_verticesUsed, s_indicesUsed;      // of the half in use
+uint32_t                    s_leftAt;               // the other half is free when so many draws are taken
 bool                        s_drawOpen;
 Draw                        s_draw;
 uint32_t                    s_reserved, s_used;
@@ -211,6 +242,7 @@ uint32_t                    s_textureBytes;
 uint32_t                    s_scenes, s_frames, s_fpsFrames, s_fpsTime;
 float                       s_fps;
 uint32_t                    s_triangleCount, s_drawCount, s_lastTriangles, s_lastDraws;
+uint32_t                    s_gpuUs;                // for the log: the game's thread has waited for the GPU
 int                         s_dump = -1;            // debug_frame_dump: log every draw of each n-th frame
 bool                        s_dumping, s_dumpNext;      // s_dumpNext: the "dump" command of a test script
 
@@ -346,6 +378,8 @@ void upload(Texture& t, const uint8_t* const* levels)
     t.dirty = false;
 }
 
+void settleEnd();
+
 // Uploads what the game wrote since the last use.
 render::TextureStorage* ready(Texture& t)
 {
@@ -363,6 +397,7 @@ render::TextureStorage* ready(Texture& t)
 // 9 level count, 10 level data.
 void LoadTexture(App*, CPU& cpu)
 {
+    settleEnd();
     reg32* out = guest<reg32>(arg(cpu, 2));
     const reg32* d = guest<reg32>(arg(cpu, 3));
     *out = 0;
@@ -436,7 +471,7 @@ void QueryTexture(App*, CPU& cpu)
 void ConvertTexture(App*, CPU& cpu)                 { LOG_ONCE("did3d: ConvertTexture"); ret(cpu, 0); }
 
 // The game keeps handles of textures it unloads only until the draws using them are shown; frames in flight keep the
-// storage (Device::release). Draws of an open scene may still name the texture, so it goes after the scene.
+// storage (Device::release). Draws of an open scene may still name the texture, so it goes before the next one.
 std::vector<Texture*> s_unloaded;
 
 void destroyUnloaded()
@@ -465,14 +500,18 @@ void UnloadTexture(App*, CPU& cpu)
     if (!t)
         return ret(cpu, 0);
     s_unloaded.push_back(t);
-    if (!s_sceneOpen && s_draws.empty())
+    if (!s_sceneOpen)
+    {
+        settleEnd();
         destroyUnloaded();
+    }
     ret(cpu, 1);
 }
 
 // LockTexture(driver, texture, flags, level mask, out): out = width, height, bits, A, R, G, B, pitch, pointer.
 void LockTexture(App*, CPU& cpu)
 {
+    settleEnd();                        // it may be about to read what the game wrote there last
     Texture* t = object<Texture>(arg(cpu, 2), MagicTexture);
     reg32* out = guest<reg32>(arg(cpu, 5));
     if (!t || !t->copy[0])
@@ -496,6 +535,7 @@ void UnlockTexture(App*, CPU& cpu)
 // New level data for a texture: 0 size, 1 flags, 4 level data.
 void ReloadTexture(App*, CPU& cpu)
 {
+    settleEnd();
     Texture* t = object<Texture>(arg(cpu, 2), MagicTexture);
     const reg32* d = guest<reg32>(arg(cpu, 3));
     if (!t || d[1])
@@ -544,18 +584,60 @@ void makeLayouts()
     s_layoutAdded = render::registerLayout(layout);
 }
 
-uint32_t vertexConstants(bool white)
+// ---- The display ---------------------------------------------------------------------------------------------------
+//
+// Nothing is stretched. The races are made for 960x544, the size of the display, and shown as they are. The menus are made for
+// 640x480: they are shown as large as the height allows, in the middle, and what touches their left or right end goes on to the
+// end of the display (addMargins). The instruments over a race are made for 4:3 as well, but the game stretches them to the
+// width: they get their proportions back, and stay at the side of the display they are at.
+
+const float Wide = pf::gxm::DisplayWidth, High = pf::gxm::DisplayHeight;
+const uint32_t FirstInstrument = 0x8033;                // the layers from here on lie over the track
+
+inline bool narrow()                                { return s_width * pf::gxm::DisplayHeight < s_height * pf::gxm::DisplayWidth; }
+
+struct Canvas { float scaleX, scaleY, left, top; };     // from the game's picture to the display
+
+Canvas canvas(int place)
+{
+    const float scale = std::min(Wide / s_width, High / s_height);
+    Canvas c = { scale, scale, (Wide - s_width * scale) * 0.5f, (High - s_height * scale) * 0.5f };
+    if (place != Whole)
+    {
+        c.scaleX = scale * (High * 4.0f / 3.0f) / Wide;
+        c.left = (Wide - s_width * c.scaleX) * (place == AtLeft ? 0.0f : place == InMiddle ? 0.5f : 1.0f);
+    }
+    return c;
+}
+
+// An instrument belongs to the side it is at: the laps, the place and the times are at the left, the map and the speed at the
+// right. The menu over a race (its box, its lines, the stars beside them) is in the middle. Something over the whole width, like
+// a picture that fades, is none of these.
+Place placeOf(uint32_t layer, const Vertex* v, uint32_t count)
+{
+    float left = v[0].x, right = left;
+    for (uint32_t i = 1; i < count; ++i)
+        left = std::min(left, v[i].x), right = std::max(right, v[i].x);
+    if (right - left > 0.9f * s_width)
+        return Whole;
+    if (layer == 0x8052 || layer == 0x8055 || layer == 0x8056)
+        return InMiddle;
+    return right < 0.32f * s_width ? AtLeft : left > 0.68f * s_width ? AtRight : InMiddle;
+}
+
+uint32_t vertexConstants(int place, bool white)
 {
     uint32_t offset = render::NoConstants;
-    float* memory = render::allocateConstants(*s_frame, sizeof(render::FixedVertexConstants) / 4, &offset);
+    float* memory = render::allocateConstants(*s_target, sizeof(render::FixedVertexConstants) / 4, &offset);
     if (!memory)
         return offset;
     render::FixedVertexConstants& v = *reinterpret_cast<render::FixedVertexConstants*>(memory);
     memset(&v, 0, sizeof(v));
-    v.screen[0] = 2.0f / s_width;
-    v.screen[1] = -2.0f / s_height;
-    v.screen[2] = -1.0f;
-    v.screen[3] = 1.0f;
+    const Canvas c = canvas(place);                     // the centres of pixels are at integers, in both pictures
+    v.screen[0] = 2.0f * c.scaleX / Wide;
+    v.screen[1] = -2.0f * c.scaleY / High;
+    v.screen[2] = 2.0f * (c.left + 0.5f * c.scaleX - 0.5f) / Wide - 1.0f;
+    v.screen[3] = 1.0f - 2.0f * (c.top + 0.5f * c.scaleY - 0.5f) / High;
     v.texMatrix[0] = v.texMatrix[5] = v.texMatrix[10] = v.texMatrix[15] = 1.0f;
     v.texPad[2] = 1.0f;
     v.texPad[3] = -1.0f;
@@ -567,7 +649,7 @@ uint32_t vertexConstants(bool white)
 uint32_t fragmentConstants(bool alphaOnly)
 {
     uint32_t offset = render::NoConstants;
-    float* memory = render::allocateConstants(*s_frame, sizeof(render::FixedFragmentConstants) / 4, &offset);
+    float* memory = render::allocateConstants(*s_target, sizeof(render::FixedFragmentConstants) / 4, &offset);
     if (!memory)
         return offset;
     render::FixedFragmentConstants& p = *reinterpret_cast<render::FixedFragmentConstants*>(memory);
@@ -584,31 +666,31 @@ void openFrame(App* app, CPU& cpu)
 {
     if (s_frame)
         return;
-    if (!s_depth || s_depthWidth != s_width || s_depthHeight != s_height)
-    {
-        if (s_depth)
-            gpu().release(s_depth);
-        s_depth = gpu().createDepth(s_width, s_height, 1);
-        s_depthWidth = s_width;
-        s_depthHeight = s_height;
-        if (!s_depth)
-            pf::fatal("did3d: no GPU memory for a %ux%u depth surface", unsigned(s_width), unsigned(s_height));
-    }
+    if (!s_depth && !(s_depth = gpu().createDepth(pf::gxm::DisplayWidth, pf::gxm::DisplayHeight, 1)))
+        pf::fatal("did3d: no GPU memory for a depth surface");
     app->unlockContext(cpu);
-    s_frame = gpu().beginFrame(s_width, s_height);
+    // One picture may be drawn while the game makes the next one, not more: that keeps the time between reading the pad and
+    // showing the result short when the GPU is the slower one.
+    const uint32_t before = pf::perf::now();
+    gpu().limitFramesAhead(1);
+    s_target = s_frame = gpu().beginFrame(pf::gxm::DisplayWidth, pf::gxm::DisplayHeight);
+    const uint32_t waited = pf::perf::now() - before;
+    s_gpuUs += waited;
+    port::pace::waited(waited);
     app->lockContext(cpu);
     render::Frame& f = *s_frame;
     render::Scene& s = f.scenes[f.sceneCount++];
     memset(&s, 0, sizeof(s));
     s.target.depth = s_depth;
-    s.width = uint16_t(s_width);
-    s.height = uint16_t(s_height);
+    s.width = pf::gxm::DisplayWidth;
+    s.height = pf::gxm::DisplayHeight;
     s.clearDepth = 1.0f;
     s.depthCleared = true;
     s_depth->lastUse = f.index;
-    f.viewports[f.viewportCount++] = render::Viewport{ 0, 0, float(s_width), float(s_height), 0.0f, 1.0f };
-    s_vertexConstants[0] = vertexConstants(false);
-    s_vertexConstants[1] = vertexConstants(true);
+    f.viewports[f.viewportCount++] = render::Viewport{ 0, 0, Wide, High, 0.0f, 1.0f };
+    for (int place = 0; place < (narrow() ? 1 : Places); ++place)
+        for (int white = 0; white < 2; ++white)
+            s_vertexConstants[place][white] = vertexConstants(place, white != 0);
     s_fragmentConstants[0] = fragmentConstants(false);
     s_fragmentConstants[1] = fragmentConstants(true);
     s_triangleCount = s_drawCount = 0;
@@ -620,7 +702,7 @@ void openFrame(App* app, CPU& cpu)
 
 render::DrawCall* newCall()
 {
-    render::Frame& f = *s_frame;
+    render::Frame& f = *s_target;
     if (f.drawCount == f.drawCapacity)
     {
         LOG_ONCE("did3d: draw limit of a frame reached");
@@ -636,7 +718,7 @@ render::DrawCall* newCall()
 
 void clear(bool colour, bool depth)
 {
-    if (depth && !s_frame->drawCount)
+    if (depth && !s_target->drawCount)
         depth = false;                  // the frame starts with a cleared depth surface
     if (!colour && !depth)
         return;
@@ -660,14 +742,14 @@ void clear(bool colour, bool depth)
     d->state.colorMask = colour ? 0xf : 0;
     d->state.depthEnable = d->state.depthWrite = depth ? 1 : 0;
     d->state.depthFunc = CmpAlways;
-    float* v = static_cast<float*>(render::allocateVertices(*s_frame, 48));
-    float* c = render::allocateConstants(*s_frame, sizeof(render::ClearFragmentConstants) / 4, &d->fragmentConstants);
+    float* v = static_cast<float*>(render::allocateVertices(*s_target, 48));
+    float* c = render::allocateConstants(*s_target, sizeof(render::ClearFragmentConstants) / 4, &d->fragmentConstants);
     if (!v || !c)
     {
         d->count = 0;
         return;
     }
-    const float ex = 1.0f / s_width, ey = 1.0f / s_height;     // half a pixel: centres are at integers
+    const float ex = 1.0f / Wide, ey = 1.0f / High;     // half a pixel: centres are at integers
     const float l = -1.0f - ex, r = 1.0f - ex, t = 1.0f + ey, b = -1.0f + ey;
     const float quad[12] = { l, t, 1, r, t, 1, r, b, 1, l, b, 1 };
     memcpy(v, quad, sizeof(quad));
@@ -689,7 +771,7 @@ void bind(render::DrawCall& c, Texture& t, const States& s, int stage)
     render::TextureStorage* storage = ready(t);
     c.state.textures[0] = storage;
     if (storage)
-        storage->lastUse = s_frame->index;
+        storage->lastUse = s_target->index;
     render::Sampler& sampler = c.state.samplers[0];
     sampler.addressU = address(s.address[0][stage]);
     sampler.addressV = address(s.address[1][stage]);
@@ -714,7 +796,7 @@ void emit(const Draw& d, const uint16_t* indices, uint32_t count, uint8_t primit
         c->state.depthEnable = 1;
         c->state.depthFunc = depthFunc == CmpLess ? uint8_t(CmpLessEqual) : depthFunc;
         c->state.cullMode = uint8_t(d.states.cull);
-        c->vertexConstants = s_vertexConstants[0];
+        c->vertexConstants = s_vertexConstants[d.place][0];
         c->fragmentConstants = s_fragmentConstants[0];
         c->vertices = d.vertices;
         c->indices = indices;
@@ -739,7 +821,7 @@ void emit(const Draw& d, const uint16_t* indices, uint32_t count, uint8_t primit
         if (render::DrawCall* c = start(s_layoutSecond, true))
         {
             bind(*c, *d.texture[1], d.states, 1);
-            c->vertexConstants = s_vertexConstants[1];
+            c->vertexConstants = s_vertexConstants[d.place][1];
             c->state.blendEnable = 1;
             const bool decal = d.texture[1]->alpha && d.operation[1] != 0;
             c->state.srcBlend = decal ? BlendSrcAlpha : BlendZero;
@@ -763,7 +845,7 @@ void emit(const Draw& d, const uint16_t* indices, uint32_t count, uint8_t primit
     }
     const uint32_t emitted = primitive == render::PrimitiveTriangles ? count / 3 : count - 2;
     s_triangleCount += emitted;
-    if (port::recording())
+    if (port::recording() && d.margin != InMargin)
         port::recordCall(emitted * 31 + d.layer);
 }
 
@@ -812,7 +894,7 @@ bool overlap(const Spot* v, const uint16_t* a, const uint16_t* b)
 // pass). So a triangle that lies over an earlier one starts anew when those have had all their passes.
 void emitBlended(const Draw& d, const uint16_t* triangles, uint32_t count)
 {
-    uint16_t* indices = static_cast<uint16_t*>(render::allocateVertices(*s_frame, count * 2));
+    uint16_t* indices = static_cast<uint16_t*>(render::allocateVertices(*s_target, count * 2));
     if (!indices)
         return;
     memcpy(indices, triangles, count * 2);
@@ -880,12 +962,21 @@ void emit(const Draw& d)
             list[t * 3 + 1] = corner(i + (odd ? 2 : 1));
             list[t * 3 + 2] = corner(i + (odd ? 1 : 2));
         }
-        return emitBlended(d, list, triangles * 3);
+        emitBlended(d, list, triangles * 3);
     }
-    if (d.indices)
+    else if (d.indices)
         emit(d, d.indices, d.indexCount, primitive);
     else
         emit(d, nullptr, d.vertexCount, primitive);
+    if (d.margin)
+    {
+        const Margin& m = s_margins[d.margin - 1];
+        Draw beside = d;
+        beside.margin = InMargin;
+        beside.vertices = m.vertices;
+        beside.vertexCount = m.vertexCount;
+        emit(beside, m.indices, m.indexCount, render::PrimitiveTriangles);
+    }
 }
 
 Layer layerOf(uint32_t id)
@@ -931,20 +1022,13 @@ void emitSorted(const Draw* const* draws, uint32_t count, uint32_t order)
     }
 }
 
-void forgetDraws()
-{
-    s_draws.clear();
-    s_groups.clear();
-    s_spots.count = 0;
-    s_corners.count = 0;
-}
 
 // Puts a new draw behind the others of its layer.
 void group(uint32_t draw)
 {
     Draw& d = s_draws[draw];
     const uint64_t key = uint64_t(d.layer) << 8 | d.blend;
-    static uint32_t s_last = 0;
+    static uint32_t s_last = 0;                         // the group of the draw before, most likely
     if (s_last >= s_groups.size() || s_groups[s_last].key != key)
         for (s_last = 0; s_last < s_groups.size() && s_groups[s_last].key != key; ++s_last)
             ;
@@ -976,17 +1060,15 @@ void emitScene()
             for (uint32_t i = g.first; i != ~0u; i = s_draws[i].next)
                 emit(s_draws[i]);
     }
-    forgetDraws();
-    destroyUnloaded();
 }
 
-void emitPictures()
+void emitPictures(uint32_t mode)
 {
     for (const Picture* p : s_pictures)
     {
-        if (p->mode != s_mode || p->right <= p->left || p->bottom <= p->top || !p->image || !p->image->storage)
+        if (p->mode != mode || p->right <= p->left || p->bottom <= p->top || !p->image || !p->image->storage)
             continue;
-        Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_frame, 4 * sizeof(Vertex)));
+        Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_target, 4 * sizeof(Vertex)));
         render::DrawCall* c = v ? newCall() : nullptr;
         if (!c)
             return;
@@ -1007,59 +1089,211 @@ void emitPictures()
         c->state.dstBlend = BlendInvSrcAlpha;
         c->state.textures[0] = storage;
         c->state.samplers[0] = render::Sampler{ render::AddressClamp, render::AddressClamp, 0, render::MipNone };
-        storage->lastUse = s_frame->index;
-        c->vertexConstants = s_vertexConstants[0];
+        storage->lastUse = s_target->index;
+        c->vertexConstants = s_vertexConstants[Whole][0];
         c->fragmentConstants = s_fragmentConstants[0];
         c->vertices = v;
         c->count = c->vertexCount = 4;
     }
 }
 
-void submit()
+void submit(uint32_t inputUs, uint32_t showAt)
 {
     s_lastTriangles = s_triangleCount;
     s_lastDraws = s_drawCount;
-    s_frame->inputUs = port::takeInputTime();
-    gpu().submitFrame(s_frame, s_vsync ? 1 : 0);
-    s_frame = nullptr;
+    s_target->inputUs = inputUs;
+    s_target->showAt = showAt;
+    gpu().submitFrame(s_target, s_vsync ? 1 : 0);
 }
+
+// ---- The helper ----------------------------------------------------------------------------------------------------
+//
+// s_noted draws are ready for it and s_taken of them done; s_asked scenes have ended and s_ended of them been handed over. This
+// work is done in the order it came by whoever holds s_working: the helper, or the game's thread when it would have to wait.
+// So textures, pictures and the frame are the game thread's again after settleAll().
+
+struct End { bool show; uint32_t mode, inputUs, showAt; } s_end;        // of the scene that has ended last
+std::atomic<uint32_t> s_noted{0}, s_taken{0}, s_asked{0}, s_ended{0}, s_working{0}, s_helperSleeps{0};
+pf::Semaphore* s_wake;
+uint32_t s_helperUs, s_settleUs;                        // for the log: time the work took, time the game has waited for it
+
+void take(Draw& d, uint32_t number);
+
+void endScene()
+{
+    emitScene();
+    emitPictures(s_end.mode);
+    if (s_end.show)
+        submit(s_end.inputUs, s_end.showAt);
+}
+
+bool work()                                             // false: the other thread is at it
+{
+    if (s_working.exchange(1, std::memory_order_acquire))
+        return false;
+    const uint32_t start = pf::perf::now();
+    for (;;)
+    {
+        const uint32_t next = s_taken.load(std::memory_order_relaxed);
+        const bool ended = s_asked.load() != s_ended.load();            // read first: the draws of a scene are noted before its end
+        if (next != s_noted.load())
+        {
+            const bool mesh = s_draws[next].mesh != nullptr;
+            take(s_draws[next], next);
+            if (mesh)
+                sc76::native::drawn();
+            s_taken.store(next + 1);
+        }
+        else if (ended)
+        {
+            endScene();
+            s_ended.fetch_add(1);
+        }
+        else
+            break;
+    }
+    s_helperUs += pf::perf::now() - start;
+    s_working.store(0, std::memory_order_release);
+    return true;
+}
+
+inline bool nothingToDo()                           { return s_taken.load() == s_noted.load() && s_ended.load() == s_asked.load(); }
+
+uint32_t s_fpscr;                                       // how the game's thread calculates
+
+int helperEntry(void*)
+{
+    asm volatile("vmsr fpscr, %0" : : "r"(s_fpscr));
+    for (;;)
+    {
+        if (nothingToDo())
+        {
+            s_helperSleeps.store(1);
+            if (nothingToDo() || !s_helperSleeps.exchange(0))       // not asleep after all, unless it has been woken already
+                s_wake->wait();
+        }
+        if (!work())
+            pf::sleepUs(100);
+    }
+    return 0;
+}
+
+// The rest is for the game's thread.
+
+void publish()
+{
+    if (s_noted.load(std::memory_order_relaxed) != s_draws.count)
+        s_noted.store(s_draws.count);
+    if (s_helperSleeps.load() && s_helperSleeps.exchange(0))
+        s_wake->post();
+}
+
+template<class Done> void waitFor(const Done& done)
+{
+    if (done())
+        return;
+    const uint32_t start = pf::perf::now();
+    for (uint32_t turn = 1; !done(); ++turn)
+        if (!work() && turn % 64 == 0)
+            pf::sleepUs(20);
+    s_settleUs += pf::perf::now() - start;
+}
+
+void settleEnd()                                    { waitFor([] { return s_ended.load() == s_asked.load(); }); }
+
+void settleAll()
+{
+    if (s_noted.load(std::memory_order_relaxed) == s_draws.count && nothingToDo())
+        return;
+    publish();
+    waitFor(nothingToDo);
+}
+
+void forgetDraws()                                      // settled
+{
+    while (s_working.exchange(1, std::memory_order_acquire))
+        pf::sleepUs(20);
+    s_draws.count = 0;
+    s_noted.store(0);
+    s_taken.store(0);
+    s_groups.clear();
+    s_margins.clear();
+    s_spots.count = 0;
+    s_corners.count = 0;
+    s_verticesUsed = s_indicesUsed = s_leftAt = 0;
+    s_working.store(0, std::memory_order_release);
+}
+
+void changeHalf()                                       // s_leftAt draws are taken
+{
+    s_half ^= 1;
+    s_verticesUsed = s_indicesUsed = 0;
+    s_leftAt = s_draws.count;
+}
+
+// Room for a draw of this size.
+void makeRoom(uint32_t vertices, uint32_t indices)
+{
+    if (s_verticesUsed + vertices <= HalfVertices && s_indicesUsed + indices <= HalfIndices)
+        return;
+    publish();
+    waitFor([] { return s_taken.load() >= s_leftAt; });
+    changeHalf();
+}
+
+inline reg32 vertexRoom()                           { return s_vertexPool + (s_half * HalfVertices + s_verticesUsed) * sizeof(Vertex); }
+inline reg32 indexRoom()                            { return s_indexPool + (s_half * HalfIndices + s_indicesUsed) * 2; }
+
+// ---- Showing -------------------------------------------------------------------------------------------------------
 
 uint32_t s_shown = 0, s_waitedUs = 0;       // since the last call of shown()
 
-void present(App* app, CPU& cpu)
+void countPicture()
 {
-    if (!s_frame)
-        return;
-    if (port::recording())
-        port::recordPicture();
-    submit();
-    // One picture may be drawn while the game makes the next one. Waiting for the GPU here, not at the next BeginScene, keeps
-    // the time between reading the pad and showing the result short when the GPU is the slower one.
-    app->unlockContext(cpu);
-    const uint32_t before = pf::ticksUsLow();
-    gpu().limitFramesAhead(1);
-    s_waitedUs += pf::ticksUsLow() - before;
-    ++s_shown;
-    app->lockContext(cpu);
-    win32::Input::update();
     const uint32_t now = pf::ticksMs();
+    ++s_shown;
     ++s_frames;
     ++s_fpsFrames;
-    if (now - s_fpsTime >= 1000)
+    if (now - s_fpsTime < 1000)
+        return;
+    s_fps = s_fpsFrames * 1000.0f / (now - s_fpsTime);
+    static uint32_t s_reports = 0, s_pictures = 0;
+    s_pictures += s_fpsFrames;
+    if (s_reports++ % 10 == 0)
     {
-        s_fps = s_fpsFrames * 1000.0f / (now - s_fpsTime);
-        static uint32_t s_reports = 0;
-        if (s_reports++ % 10 == 0)
-        {
-            uint32_t delay = 0, longest = 0;
-            gpu().inputDelay(&delay, &longest);
-            pf::logInfo("did3d: %.1f fps, %u triangles in %u draws, %u textures of %u KB, input to picture %.0f ms (longest %.0f)",
-                        double(s_fps), unsigned(s_lastTriangles), unsigned(s_lastDraws), unsigned(s_textures.size()),
-                        unsigned(s_textureBytes / 1024), delay / 1000.0, longest / 1000.0);
-        }
-        s_fpsFrames = 0;
-        s_fpsTime = now;
+        // One second, then everything since the last line: the time for a picture, how often the rhythm had to give way (pace.cpp)
+        // and pictures that missed their time on the display.
+        uint32_t delay = 0, longest = 0;
+        gpu().inputDelay(&delay, &longest);
+        const port::pace::Report pace = port::pace::report();
+        pf::logInfo("did3d: %.1f fps, %u triangles in %u draws, %u textures of %u KB; game %.1f ms (longest %.0f), helper %.1f, waited for it %.1f, "
+                    "for the GPU %.1f; %u delayed, %u late of %u; input to picture %.0f ms (longest %.0f)", double(s_fps), unsigned(s_lastTriangles),
+                    unsigned(s_lastDraws), unsigned(s_textures.size()), unsigned(s_textureBytes / 1024), pace.averageUs / 1000.0, pace.longestUs / 1000.0,
+                    s_helperUs / 1000.0 / s_pictures, s_settleUs / 1000.0 / s_pictures, s_gpuUs / 1000.0 / s_pictures, unsigned(pace.delayed),
+                    unsigned(gpu().latePictures()), unsigned(pace.pictures), delay / 1000.0, longest / 1000.0);
+        s_helperUs = s_settleUs = s_gpuUs = s_pictures = 0;
     }
+    s_fpsFrames = 0;
+    s_fpsTime = now;
+}
+
+// The scene of a picture has ended: waits until it is time for the next one, and reads the pad for it.
+void presented(App* app, CPU& cpu)
+{
+    s_frame = nullptr;
+    if (port::recording())
+    {
+        settleAll();
+        port::recordPicture();
+    }
+    app->unlockContext(cpu);
+    const uint32_t before = pf::ticksUsLow();
+    port::pace::wait();
+    waitFor([] { return s_taken.load() == s_noted.load(); });      // the game is about to change what its meshes are made of
+    s_waitedUs += pf::ticksUsLow() - before;
+    app->lockContext(cpu);
+    win32::Input::update();
+    countPicture();
 }
 
 // Mode 1 shows the pictures whenever one of them changes. But the display takes only one a period, and the game removes about a
@@ -1067,15 +1301,65 @@ void present(App* app, CPU& cpu)
 // game looks for messages (showChanges).
 bool s_changed = false;
 
+// The GPU's programs for the kinds of draws (see emit) are made at their first use, which takes a moment. So the first picture
+// uses all of them, for triangles without size.
+void useAllPrograms()
+{
+    static Texture s_plain, s_alpha;                    // without pixels: black
+    s_plain.levels = s_alpha.levels = 1;
+    s_alpha.alpha = true;
+    Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_target, 3 * sizeof(Vertex)));
+    if (!v)
+        return;
+    const Vertex corner = { -10.0f, -10.0f, 0.5f, 1.0f, 0, 0, { { 0, 0 }, { 0, 0 } } };
+    for (int i = 0; i < 3; ++i)
+        memcpy(v + i, &corner, sizeof(corner));
+    Draw d;
+    zero(d);
+    d.type = 1;
+    d.added = true;
+    d.vertices = v;
+    d.vertexCount = 3;
+    d.states.depthFunc = CmpLessEqual;
+    d.states.cull = 1;
+    for (int kind = 0; kind < 12; ++kind)
+    {
+        d.blend = kind & 1;
+        d.textureCount = uint8_t(kind / 4);
+        d.texture[0] = &s_plain;
+        d.texture[1] = kind & 2 ? &s_alpha : &s_plain;
+        d.operation[1] = 1;
+        emit(d, nullptr, 3, render::PrimitiveTriangles);
+    }
+    clear(true, true);                                  // two more: with and without the colour
+    clear(false, true);
+}
+
 void showPictures(App* app, CPU& cpu)
 {
     s_changed = false;
     if (s_mode != 1 || s_sceneOpen)
         return;
+    settleAll();
     openFrame(app, cpu);
+    static bool s_first = true;
+    if (s_first)
+        useAllPrograms();
+    s_first = false;
     clear(true, false);
-    emitPictures();
-    present(app, cpu);
+    emitPictures(s_mode);
+    if (port::recording())
+        port::recordPicture();
+    submit(port::takeInputTime(), 0);
+    s_frame = nullptr;
+    port::pace::stop();
+    app->unlockContext(cpu);
+    const uint32_t before = pf::ticksUsLow();
+    gpu().limitFramesAhead(1);
+    s_waitedUs += pf::ticksUsLow() - before;
+    app->lockContext(cpu);
+    win32::Input::update();
+    countPicture();
 }
 
 // ---- Scenes and draws ----------------------------------------------------------------------------------------------
@@ -1086,6 +1370,8 @@ void BeginScene(App* app, CPU& cpu)
     ++s_scenes;
     win32::hidePointer(app);
     s_sceneFlags = arg(cpu, 2);
+    settleAll();
+    destroyUnloaded();
     s_sceneOpen = true;
     s_drawOpen = false;
     forgetDraws();
@@ -1113,10 +1399,13 @@ void EndScene(App* app, CPU& cpu)
     }
     else if (s_frame)
     {
-        emitScene();
-        emitPictures();
-        if (s_sceneFlags & 4)
-            present(app, cpu);
+        const bool show = (s_sceneFlags & 4) != 0;
+        s_end = End{ show, s_mode, show ? port::takeInputTime() : 0, show ? port::pace::showAt() : 0 };
+        publish();
+        s_asked.fetch_add(1);
+        publish();
+        if (show)
+            presented(app, cpu);
     }
     ret(cpu, 1);
 }
@@ -1125,7 +1414,7 @@ void EndScene(App* app, CPU& cpu)
 // specular, two texture coordinates (addresses, then strides), index count and address.
 void writeStream(reg32* out, uint32_t first, uint32_t vertices, uint32_t indices)
 {
-    const reg32 base = s_vertices + first * sizeof(Vertex);
+    const reg32 base = vertexRoom() + first * sizeof(Vertex);
     for (int i = 0; i < 16; i += 4)
         vst1q_u32(out + i, vdupq_n_u32(0));
     out[16] = out[17] = 0;
@@ -1143,12 +1432,12 @@ void writeStream(reg32* out, uint32_t first, uint32_t vertices, uint32_t indices
         out[12 + i] = sizeof(Vertex);
     }
     out[14] = indices;
-    out[15] = indices ? s_indices : 0;
+    out[15] = indices ? s_draw.sourceIndices : 0;
 }
 
 // Description: 1 type (0x10000 indexed), 2 layer, 3 alpha, 4 texture count, 5 textures, 7 stage operations, 9 vertex
 // count, 10 index count.
-bool openDraw(const reg32* d, bool indexed)
+bool openDraw(const reg32* d, uint32_t indices)
 {
     if (s_drawOpen || !s_sceneOpen)
         return false;
@@ -1168,12 +1457,14 @@ bool openDraw(const reg32* d, bool indexed)
     s_draw.blend = d[3] != 0xff || alpha;
     s_reserved = d[9];
     s_used = 0;
-    if (s_reserved > MaxVertices || (indexed && d[10] > MaxIndices) || s_draw.type < 1 || s_draw.type > 3)
+    if (s_reserved > MaxVertices || indices > MaxIndices || s_draw.type < 1 || s_draw.type > 3)
     {
-        LOG_ONCE("did3d: a draw of type %u with %u vertices and %u indices refused", s_draw.type, unsigned(s_reserved), unsigned(d[10]));
+        LOG_ONCE("did3d: a draw of type %u with %u vertices and %u indices refused", s_draw.type, unsigned(s_reserved), unsigned(indices));
         return false;
     }
-    s_draw.indexCount = indexed ? d[10] : 0;
+    makeRoom(s_reserved, indices);
+    s_draw.indexCount = indices;
+    s_draw.sourceIndices = indexRoom();
     s_drawOpen = true;
     return true;
 }
@@ -1181,7 +1472,7 @@ bool openDraw(const reg32* d, bool indexed)
 void DrawPrimitiveBegin(App*, CPU& cpu)
 {
     const reg32* d = guest<reg32>(arg(cpu, 2));
-    if (!openDraw(d, (d[1] & 0x10000) != 0))
+    if (!openDraw(d, d[1] & 0x10000 ? d[10] : 0))
         return ret(cpu, 0);
     writeStream(guest<reg32>(arg(cpu, 3)), 0, s_reserved, s_draw.indexCount);
     ret(cpu, 1);
@@ -1196,6 +1487,13 @@ void DrawPrimitiveContinue(App*, CPU& cpu)
         return ret(cpu, 0);
     s_used += used;
     s_reserved = more;
+    if (s_verticesUsed + s_used + more > HalfVertices)          // the draw goes on in the other half
+    {
+        const reg32 from = vertexRoom();
+        makeRoom(HalfVertices, 0);
+        s_leftAt = s_draws.count + 1;                           // its indices stay
+        memcpy(guest<Vertex>(vertexRoom()), guest<Vertex>(from), s_used * sizeof(Vertex));
+    }
     writeStream(guest<reg32>(arg(cpu, 4)), s_used, more, 0);
     ret(cpu, 1);
 }
@@ -1211,7 +1509,7 @@ struct Conversion
     uint16x8_t  alphaWide = vreinterpretq_u16_u64(vdupq_n_u64(0xffff000000000000ull));
     uint16x8_t  one = vdupq_n_u16(256);
     uint32x4_t  position = vcombine_u32(vdup_n_u32(0xffffffff), vcreate_u32(0x00000000ffffffffull));
-    uint8x8_t   added = vdup_n_u8(0), factors = vdup_n_u8(0xff);        // of all vertices: or, and
+    uint8x8_t   added = vdup_n_u8(0);               // of all vertices
     explicit Conversion(uint32_t fog) : fogColour(vreinterpret_u8_u32(vdup_n_u32(fog & 0xffffff))) {}
 };
 
@@ -1229,7 +1527,6 @@ template<bool Fog, bool Blend> inline __attribute__((always_inline)) void conver
         g = vsraq_n_u16(g, g, 7);
         diffuse = vshrn_n_u16(vmulq_u16(vmovl_u8(diffuse), vbslq_u16(c.alphaWide, c.one, f)), 8);
         specular = vadd_u8(vshrn_n_u16(vmulq_u16(vmovl_u8(specular), f), 8), vshrn_n_u16(vmulq_u16(vmovl_u8(c.fogColour), g), 8));
-        c.factors = vand_u8(c.factors, f8);
     }
     specular = vbic_u8(specular, c.alpha);
     c.added = vorr_u8(c.added, specular);
@@ -1270,100 +1567,186 @@ template<bool Fog, bool Blend> void convertVertices(Conversion& state, const Ver
     state = c;
 }
 
-// Copies the vertices into the frame's arena and turns the specular colour into the colour added by pass 3.
-bool takeVertices(Draw& d, uint32_t count)
+// Beside a menu, which is narrower than the display: every edge of a triangle that lies at the left or right end of the menu
+// becomes a rectangle from there to the end of the display. It has the colours and the texture of the edge, so the white of the
+// menus and the stripes at their lower end go on. Blended draws are pictures and writing, and stay as they are unless they cover
+// the whole width.
+void addMargin(Draw& d, const Vertex* in, const uint16_t* indices)
 {
-    Vertex* out = static_cast<Vertex*>(render::allocateVertices(*s_frame, count * sizeof(Vertex)));
-    if (!out)
-        return false;
-    const Vertex* in = guest<Vertex>(s_vertices);
-    Spot* spots = nullptr;
-    if (d.blend)
+    struct Edge { uint16_t a, b, c; float end; };
+    static std::vector<Edge> s_edges;
+    const Canvas c = canvas(Whole);
+    const float beside = c.left / c.scaleX + 1.0f, first = 0.75f, last = s_width - 1.25f;
+    const uint32_t corners = indices ? d.indexCount : d.vertexCount;
+    const auto corner = [&](uint32_t i) { return indices ? indices[i] : uint16_t(i); };
+    bool atFirst = false, atLast = false;
+    s_edges.clear();
+    for (uint32_t i = 0; i + 2 < corners; i += d.type == 1 ? 3 : 1)
     {
-        d.firstSpot = s_spots.count;
-        spots = s_spots.add(count + 1);                     // one more: they are written in pairs
+        const bool odd = d.type == 2 && (i & 1);
+        const uint16_t t[3] = { corner(d.type == 3 ? 0 : i), corner(i + (odd ? 2 : 1)), corner(i + (odd ? 1 : 2)) };
+        for (int k = 0; k < 3; ++k)
+        {
+            const uint16_t p = t[k], q = t[(k + 1) % 3], r = t[(k + 2) % 3];
+            const bool left = in[p].x <= first && in[q].x <= first && in[r].x > first, right = in[p].x >= last && in[q].x >= last && in[r].x < last;
+            if ((!left && !right) || in[p].y == in[q].y)
+                continue;
+            s_edges.push_back(Edge{ p, q, r, left ? -beside : s_width + beside });
+            atFirst |= left, atLast |= right;
+        }
     }
-    Conversion c(s_fogColor);
-    if (d.states.fog)
-        spots ? convertVertices<true, true>(c, in, out, count, spots) : convertVertices<true, false>(c, in, out, count, spots);
-    else
-        spots ? convertVertices<false, true>(c, in, out, count, spots) : convertVertices<false, false>(c, in, out, count, spots);
-    d.added = vget_lane_u64(vreinterpret_u64_u8(c.added), 0) != 0;
-    d.fogged = vget_lane_u64(vreinterpret_u64_u8(c.factors), 0) != ~uint64_t(0);
-    d.vertices = out;
-    d.vertexCount = count;
-    return true;
+    const uint32_t count = uint32_t(s_edges.size());
+    if (!count || count > 1000 || (d.blend && !(atFirst && atLast)))
+        return;
+    Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_target, count * 4 * sizeof(Vertex)));
+    uint16_t* list = static_cast<uint16_t*>(render::allocateVertices(*s_target, count * 6 * 2));
+    if (!v || !list)
+        return;
+    s_margins.push_back(Margin{ v, list, count * 4, count * 6 });
+    d.margin = uint32_t(s_margins.size());
+    uint16_t number = 0;
+    for (const Edge& e : s_edges)
+    {
+        Vertex near[2] = { d.vertices[e.b], d.vertices[e.a] };          // the other way round: so it faces the same side
+        // Half a texel inwards, where the texture does not mix with its other end.
+        const float along = (in[e.c].y - in[e.a].y) / (in[e.b].y - in[e.a].y);
+        for (int stage = 0; stage < d.textureCount; ++stage)
+            for (int axis = 0; axis < 2 && d.texture[stage]; ++axis)
+            {
+                const float inner = in[e.c].uv[stage][axis] - (in[e.a].uv[stage][axis] + along * (in[e.b].uv[stage][axis] - in[e.a].uv[stage][axis]));
+                const float half = 0.5f / (axis ? d.texture[stage]->height : d.texture[stage]->width);
+                for (Vertex& n : near)
+                    n.uv[stage][axis] += inner > half ? half : inner < -half ? -half : 0.0f;
+            }
+        Vertex far[2] = { near[1], near[0] };
+        far[0].x = far[1].x = e.end;
+        memcpy(v, near, sizeof(near));
+        memcpy(v + 2, far, sizeof(far));
+        const uint16_t two[6] = { number, uint16_t(number + 1), uint16_t(number + 2), number, uint16_t(number + 2), uint16_t(number + 3) };
+        memcpy(list, two, sizeof(two));
+        v += 4, list += 6, number += 4;
+    }
 }
 
-// The vertices and indices written since the draw was opened go to the frame. False when its memory is full.
-bool closeDraw(uint32_t vertices, uint32_t indices)
+void logDraw(const Draw& d, uint32_t number, const Vertex* in)
+{
+    const Vertex& v = in[0];
+    float box[4] = { v.x, v.y, v.x, v.y };
+    for (uint32_t i = 0; i < d.vertexCount; ++i)
+    {
+        box[0] = std::min(box[0], in[i].x), box[1] = std::min(box[1], in[i].y);
+        box[2] = std::max(box[2], in[i].x), box[3] = std::max(box[3], in[i].y);
+    }
+    pf::logInfo("dump: box %.0f %.0f %.0f %.0f", double(box[0]), double(box[1]), double(box[2]), double(box[3]));
+    pf::logInfo("dump: %u type %u layer %u blend %u textures %u (%ux%u a%d l%u, op %u %u) v %u i %u func %u cull %u fog %u lin %u addr %u%u "
+                "xyz %.1f %.1f %.5f rhw %.5f dif %08x spec %08x uv %.3f %.3f%s", unsigned(number), d.type, unsigned(d.layer), d.blend,
+                d.textureCount, d.texture[0] ? d.texture[0]->width : 0, d.texture[0] ? d.texture[0]->height : 0,
+                d.texture[0] && d.texture[0]->alpha, d.texture[0] ? d.texture[0]->levels : 0, d.operation[0], d.operation[1],
+                unsigned(d.vertexCount), unsigned(d.indexCount), unsigned(d.states.depthFunc), unsigned(d.states.cull), unsigned(d.states.fog),
+                unsigned(d.states.linear), unsigned(d.states.address[0][0]), unsigned(d.states.address[1][0]), double(v.x), double(v.y),
+                double(v.z), double(v.rhw), unsigned(v.diffuse), unsigned(v.specular), double(v.uv[0][0]), double(v.uv[0][1]),
+                d.added ? " added" : "");
+}
+
+// The helper's part of a draw: what the game wrote goes into the frame's arena, the specular colour as the colour added by pass 3.
+void take(Draw& d, uint32_t number)
+{
+    const Vertex* in = guest<Vertex>(d.source);
+    const uint16_t* indices = d.indexCount ? guest<uint16_t>(d.sourceIndices) : nullptr;
+    if (d.mesh)
+    {
+        const sc76::native::Drawn made = sc76::native::draw(*d.mesh);
+        in = made.vertices, indices = made.indices;
+        d.vertexCount = made.vertexCount, d.indexCount = made.indexCount;
+        if (d.indexCount < 3)
+            return;                                             // nothing of it is in view
+    }
+    Vertex* const out = static_cast<Vertex*>(render::allocateVertices(*s_target, d.vertexCount * sizeof(Vertex)));
+    uint16_t* const list = indices ? static_cast<uint16_t*>(render::allocateVertices(*s_target, d.indexCount * 2)) : nullptr;
+    if (!out || (indices && !list))
+    {
+        LOG_ONCE("did3d: vertex arena of a frame full");
+        return;
+    }
+    d.vertices = out;
+    d.indices = list;
+    if (indices)
+        memcpy(list, indices, d.indexCount * 2);
+    Conversion c(d.fogColour);
+    if (d.blend)
+    {
+        if (indices)
+        {
+            d.firstCorner = s_corners.count;
+            memcpy(s_corners.add(d.indexCount), indices, d.indexCount * 2);
+        }
+        d.firstSpot = s_spots.count;
+        Spot* const spots = s_spots.add(d.vertexCount + 1);     // one more: they are written in pairs
+        d.states.fog ? convertVertices<true, true>(c, in, out, d.vertexCount, spots) : convertVertices<false, true>(c, in, out, d.vertexCount, spots);
+    }
+    else
+        d.states.fog ? convertVertices<true, false>(c, in, out, d.vertexCount, nullptr) : convertVertices<false, false>(c, in, out, d.vertexCount, nullptr);
+    d.added = vget_lane_u64(vreinterpret_u64_u8(c.added), 0) != 0;
+    if (narrow())
+        addMargin(d, in, indices);
+    else if (d.layer >= FirstInstrument)
+        d.place = placeOf(d.layer, in, d.vertexCount);
+    if (port::recording())
+        port::recordDraw(&out->x, d.vertexCount, sizeof(Vertex) / 4, d.type, d.textureCount, indices, d.indexCount);
+    if (s_dumping)
+        logDraw(d, number, in);
+    group(number);
+}
+
+Draw& addDraw()
+{
+    if (s_draws.count == s_draws.capacity)
+        settleAll();                                            // they are about to move
+    Draw& d = *s_draws.add(1);
+    d = s_draw;
+    d.states = s_states;
+    d.fogColour = s_fogColor;
+    return d;
+}
+
+void tellHelper(uint32_t work)                                  // of the last draw, about the number of its vertices
+{
+    static uint32_t s_waiting = 0;
+    static const bool s_late = pf::Config::getBool("late", false);      // tests (fastmesh.cpp)
+    s_waiting += work;
+    if ((s_waiting < Batch && s_draws.count > 1) || s_late)
+        return;
+    s_waiting = 0;
+    publish();
+    if (s_verticesUsed >= Batch && s_taken.load() >= s_leftAt)
+        changeHalf();
+    if (port::recording())
+        settleAll();                                            // everything in one order
+}
+
+// A draw is complete. The helper does the rest of it.
+void closeDraw(uint32_t vertices, uint32_t indices)
 {
     s_drawOpen = false;
     const bool indexed = s_draw.indexCount != 0;
-    if (!indexed)
-        indices = 0;
     if (!s_frame || s_hidden || vertices < 3 || vertices > MaxVertices || (indexed && (indices < 3 || indices > MaxIndices)))
-        return true;
-    Draw d = s_draw;
-    d.states = s_states;
-    d.indexCount = indices;
-    if (indexed)
-    {
-        uint16_t* out = static_cast<uint16_t*>(render::allocateVertices(*s_frame, indices * 2));
-        if (!out)
-            return false;
-        memcpy(out, guest<uint16_t>(s_indices), indices * 2);
-        d.indices = out;
-        if (d.blend)
-        {
-            d.firstCorner = s_corners.count;
-            memcpy(s_corners.add(indices), guest<uint16_t>(s_indices), indices * 2);
-        }
-    }
-    if (!takeVertices(d, vertices))
-    {
-        LOG_ONCE("did3d: vertex arena of a frame full");
-        return false;
-    }
-    if (port::recording())
-        port::recordDraw(&d.vertices->x, vertices, sizeof(Vertex) / 4, d.type, d.textureCount, guest<uint16_t>(s_indices), indices);
-    if (d.textureCount > 1)
-    {
-        static uint32_t s_seen = 0;
-        const uint32_t kind = 1u << (d.operation[1] * 4 + (d.texture[1] && d.texture[1]->alpha ? 1 : 0) + (d.blend ? 2 : 0));
-        if (!(s_seen & kind))
-            pf::logInfo("did3d: two textures: operations %u %u, alpha %d %d, blended %u, fogged %d", d.operation[0], d.operation[1],
-                        d.texture[0] && d.texture[0]->alpha, d.texture[1] && d.texture[1]->alpha, d.blend, d.fogged);
-        s_seen |= kind;
-    }
-    if (s_dumping)
-    {
-        const Vertex& v = guest<Vertex>(s_vertices)[0];
-        float box[4] = { v.x, v.y, v.x, v.y };
-        for (uint32_t i = 0; i < vertices; ++i)
-        {
-            box[0] = std::min(box[0], d.vertices[i].x), box[1] = std::min(box[1], d.vertices[i].y);
-            box[2] = std::max(box[2], d.vertices[i].x), box[3] = std::max(box[3], d.vertices[i].y);
-        }
-        pf::logInfo("dump: box %.0f %.0f %.0f %.0f", double(box[0]), double(box[1]), double(box[2]), double(box[3]));
-        pf::logInfo("dump: %u type %u layer %u blend %u textures %u (%ux%u a%d l%u, op %u %u) v %u i %u func %u cull %u fog %u lin %u addr %u%u "
-                    "xyz %.1f %.1f %.5f rhw %.5f dif %08x spec %08x uv %.3f %.3f%s", unsigned(s_draws.size()), d.type, unsigned(d.layer), d.blend,
-                    d.textureCount, d.texture[0] ? d.texture[0]->width : 0, d.texture[0] ? d.texture[0]->height : 0,
-                    d.texture[0] && d.texture[0]->alpha, d.texture[0] ? d.texture[0]->levels : 0, d.operation[0], d.operation[1],
-                    unsigned(vertices), unsigned(indices), unsigned(d.states.depthFunc), unsigned(d.states.cull), unsigned(d.states.fog),
-                    unsigned(d.states.linear), unsigned(d.states.address[0][0]), unsigned(d.states.address[1][0]), double(v.x), double(v.y),
-                    double(v.z), double(v.rhw), unsigned(v.diffuse), unsigned(v.specular), double(v.uv[0][0]), double(v.uv[0][1]),
-                    d.added ? " added" : "");
-    }
-    s_draws.push_back(d);
-    group(uint32_t(s_draws.size() - 1));
-    return true;
+        return;
+    Draw& d = addDraw();
+    d.source = vertexRoom();
+    d.vertexCount = vertices;
+    d.indexCount = indexed ? indices : 0;
+    s_verticesUsed += vertices;
+    s_indicesUsed += (d.indexCount + 1) & ~1u;
+    tellHelper(vertices + 30);
 }
 
 // DrawPrimitiveEnd(driver, stream, bounds, vertices, indices): counts written since Begin or the last Continue.
 void DrawPrimitiveEnd(App*, CPU& cpu)
 {
-    ret(cpu, s_drawOpen && closeDraw(s_used + arg(cpu, 4), arg(cpu, 5)) ? 1 : 0);
+    if (!s_drawOpen)
+        return ret(cpu, 0);
+    closeDraw(s_used + arg(cpu, 4), arg(cpu, 5));
+    ret(cpu, 1);
 }
 
 // ---- Driver and device ---------------------------------------------------------------------------------------------
@@ -1423,13 +1806,24 @@ void StartDriver(App*, CPU& cpu)
     if (!s_driver)
     {
         s_driver = newHandle(MagicDriver, 0x100, nullptr);
-        s_vertices = win32::heap::allocate(MaxVertices * sizeof(Vertex), true);
-        s_indices = win32::heap::allocate(MaxIndices * 2, true);
+        s_vertexPool = win32::heap::allocate(2 * HalfVertices * sizeof(Vertex), true);
+        s_indexPool = win32::heap::allocate(2 * HalfIndices * 2, true);
+        // As much as a track needs, so that nothing has to grow during a race.
+        s_draws.reserve(4096);
+        s_spots.reserve(60000);
+        s_corners.reserve(60000);
+        s_list.reserve(60000);
+        s_boxes.reserve(60000);
+        s_groups.reserve(256);
+        s_triangles.reserve(20000);
         makeLayouts();
         s_dump = pf::Config::getInt("debug_frame_dump", 0);
+        s_wake = new pf::Semaphore("drawing", 0, 1);
+        asm volatile("vmrs %0, fpscr" : "=r"(s_fpscr));
+        (new pf::Thread("drawing", &helperEntry, nullptr, pf::Thread::PriorityNormal, 64 * 1024, pf::cores::renderMask()))->start();
     }
     *guest<reg32>(arg(cpu, 1)) = s_driver;
-    ret(cpu, s_driver && s_vertices && s_indices ? 1 : 0);
+    ret(cpu, s_driver && s_vertexPool && s_indexPool ? 1 : 0);
 }
 
 void resetStates()
@@ -1443,12 +1837,19 @@ void resetStates()
     s_states.linear = 1;
 }
 
+void closeFrame()                                       // a frame whose last scene was not to be shown
+{
+    settleAll();
+    if (s_frame)
+        submit(port::takeInputTime(), 0);
+    s_frame = nullptr;
+}
+
 bool setMode(uint32_t width, uint32_t height)
 {
     if (width < 64 || height < 64 || width > pf::gxm::MaxWindowWidth || height > pf::gxm::MaxWindowHeight)
         return false;
-    if (s_frame)
-        submit();
+    closeFrame();
     s_width = width;
     s_height = height;
     pf::logInfo("did3d: mode %ux%u", unsigned(width), unsigned(height));
@@ -1470,8 +1871,7 @@ void StartDevice(App*, CPU& cpu)
 void StopDevice(App*, CPU& cpu)
 {
     pf::logInfo("did3d: StopDevice");
-    if (s_frame)
-        submit();
+    closeFrame();
     ret(cpu, 1);
 }
 
@@ -1585,7 +1985,7 @@ void GetState(App*, CPU& cpu)
     ret(cpu, 0);
 }
 
-void SetState(App* app, CPU& cpu)
+void SetState(App*, CPU& cpu)
 {
     const reg32 id = arg(cpu, 2);
     const reg32* a = guest<reg32>(arg(cpu, 3));
@@ -1614,6 +2014,7 @@ void SetState(App* app, CPU& cpu)
     case 0xb:
         return ret(cpu, (a[0] == s_width && a[1] == s_height) || setMode(a[0], a[1]));
     case 0xe:
+        settleEnd();
         for (Layer& l : s_layers)
         {
             if (l.id == *a)
@@ -1728,6 +2129,7 @@ void SendCommand(App*, CPU& cpu)
 // Description: 0 flags (1 colour key), 1 width, 2 height, 3 format, 8 pixels, 9 colour key.
 void ImageLoad(App*, CPU& cpu)
 {
+    settleEnd();
     reg32* out = guest<reg32>(arg(cpu, 2));
     const reg32* d = guest<reg32>(arg(cpu, 3));
     *out = 0;
@@ -1752,7 +2154,6 @@ void ImageLoad(App*, CPU& cpu)
     convert(format, guest<uint8_t>(d[8]), width * pixelBytes(format.bits), width, height, pixels.data(), desc.width, image->keyed, d[9]);
     gpu().writeTexture(image->storage, 0, 0, pixels.data(), desc.width * 4);
     image->handle = newHandle(MagicImage, 0x24, image);
-    pf::logInfo("did3d: image %ux%u, %u bits%s", unsigned(width), unsigned(height), unsigned(format.bits), image->keyed ? ", colour key" : "");
     *out = image->handle;
     ret(cpu, 1);
 }
@@ -1768,6 +2169,7 @@ void releaseImage(Image* image)
 
 void ImageUnload(App*, CPU& cpu)
 {
+    settleEnd();
     reg32* handle = guest<reg32>(arg(cpu, 2));
     releaseImage(object<Image>(*handle, MagicImage));
     *handle = 0;
@@ -1776,6 +2178,7 @@ void ImageUnload(App*, CPU& cpu)
 
 void PictureAdd(App*, CPU& cpu)
 {
+    settleEnd();
     Image* image = object<Image>(arg(cpu, 2), MagicImage);
     reg32* out = guest<reg32>(arg(cpu, 4));
     *out = 0;
@@ -1793,8 +2196,9 @@ void PictureAdd(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-void PictureRemove(App* app, CPU& cpu)
+void PictureRemove(App*, CPU& cpu)
 {
+    settleEnd();
     reg32* handle = guest<reg32>(arg(cpu, 2));
     Picture* p = object<Picture>(*handle, MagicPicture);
     *handle = 0;
@@ -1812,6 +2216,7 @@ void PictureRemove(App* app, CPU& cpu)
 // Rectangle: 1 left, 2 right, 3 top, 4 bottom.
 void PictureSetRect(App* app, CPU& cpu)
 {
+    settleEnd();
     Picture* p = object<Picture>(arg(cpu, 2), MagicPicture);
     const reg32* r = guest<reg32>(arg(cpu, 3));
     if (!p)
@@ -1826,6 +2231,7 @@ void PictureSetRect(App* app, CPU& cpu)
 
 void PictureMoveTo(App* app, CPU& cpu)
 {
+    settleEnd();
     Picture* p = object<Picture>(arg(cpu, 2), MagicPicture);
     if (!p)
         return ret(cpu, 0);
@@ -1873,19 +2279,59 @@ Shown shown()
 
 void dumpFrame() { s_dumpNext = true; }
 
+void toGame(float& x, float& y)
+{
+    const Canvas c = canvas(Whole);
+    x = std::min(std::max((x * Wide - c.left) / (s_width * c.scaleX), 0.0f), 1.0f);
+    y = std::min(std::max((y * High - c.top) / (s_height * c.scaleY), 0.0f), 1.0f);
+}
+
 uint32_t sceneNumber() { return s_sceneOpen ? s_scenes : ++s_scenes; }
 
-bool beginTriangles(const uint32_t* description, Vertex*& vertices, uint16_t*& indices)
+bool drawing() { return s_sceneOpen && !s_drawOpen; }
+
+bool beginList(const uint32_t* description, Vertex*& vertices, uint16_t*& indices)
 {
-    if (!openDraw(description, false))
+    if (!openDraw(description, description[10]))
         return false;
-    s_draw.type = 1;
-    s_draw.indexCount = 1;              // indexed; how many is known at the end
-    vertices = guest<Vertex>(s_vertices);
-    indices = guest<uint16_t>(s_indices);
+    vertices = guest<Vertex>(vertexRoom());
+    indices = guest<uint16_t>(s_draw.sourceIndices);
     return true;
 }
 
-void endTriangles(uint32_t vertices, uint32_t indices) { closeDraw(vertices, indices); }
+void endList(uint32_t vertices, uint32_t indices) { closeDraw(vertices, indices); }
+
+bool beginMesh(const uint32_t* description) { return openDraw(description, 0); }
+
+void endMesh(const sc76::native::Mesh& mesh)
+{
+    s_drawOpen = false;
+    s_draw.mesh = &mesh;
+    if (!s_frame || s_hidden)                       // nothing to see, but its own colours are kept
+    {
+        settleAll();
+        sc76::native::draw(mesh);
+        sc76::native::drawn();
+        return;
+    }
+    addDraw();
+    tellHelper(2 * mesh.vertexCount + 100);
+}
+
+void setSides(uint32_t sides) { s_states.cull = sides; }
+
+void setAddress(uint32_t stage, uint32_t mode)
+{
+    if (stage < 2 && mode >= 1 && mode <= 4)
+        s_states.address[0][stage] = s_states.address[1][stage] = s_address[mode];
+}
+
+void settle() { settleAll(); }
+
+void helpUntil(bool (*done)())
+{
+    publish();
+    waitFor(done);
+}
 
 }

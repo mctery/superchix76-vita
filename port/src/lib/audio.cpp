@@ -108,12 +108,6 @@ x86::sreg16 limited(x86::sreg32 sample)
     return x86::sreg16((v < 0.0f ? -bent : bent) * 32767.0f);
 }
 
-// A volume in percent (0 to 100) as a Q15 gain.
-x86::sreg32 volumeSetting(const char* key)
-{
-    return (1 << 15) * std::min(std::max(pf::Config::getInt(key, 100), 0), 100) / 100;
-}
-
 // Rates SceAudioOut accepts on a BGM port.
 const x86::reg32 s_portRates[] = { 8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000 };
 const x86::reg32 s_fallbackRate = 48000;
@@ -251,8 +245,6 @@ void AudioDevice::run()
     x86::reg32 saturated = 0;
     // audio_dump=1 writes what is played to audio.raw in the data folder (16-bit stereo at the output rate), for tests.
     FILE* dump = pf::Config::getBool("audio_dump", false) ? fopen("ux0:data/SuperChix76/audio.raw", "wb") : nullptr;
-    // Volumes of the music and of everything else, in percent of what the game asks for.
-    const x86::sreg32 music = volumeSetting("music_volume"), effects = volumeSetting("effects_volume");
     while (m_running)
     {
         const x86::reg32 wanted = portRate(m_requestedRate.load());
@@ -261,14 +253,10 @@ void AudioDevice::run()
         const x86::reg32 samples = m_grain * s_channelCount;
         memset(m_accumulator, 0, samples * sizeof(m_accumulator[0]));
         if (const Source source = m_source.load())
-        {
             source(m_accumulator, m_grain, m_rate);
-            for (x86::reg32 i = 0; music != s_unityGain && i < samples; ++i)
-                m_accumulator[i] = (m_accumulator[i] * music) >> 15;
-        }
         {
             pf::LockGuard guard(m_mutex);
-            const x86::sreg32 master[s_channelCount] = { (m_masterGain[0] * effects) >> 15, (m_masterGain[1] * effects) >> 15 };
+            const x86::sreg32 master[s_channelCount] = { m_masterGain[0], m_masterGain[1] };
             for (std::vector<AudioBuffer*>::iterator it = m_playingBuffers.begin(); it != m_playingBuffers.end();)
             {
                 if ((*it)->mixInto(m_accumulator, m_grain, m_rate, master))
