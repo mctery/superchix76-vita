@@ -46,4 +46,4 @@ The entry is in `psvitaalive/`: `apps/superchix-76.json` and the author profile 
 - A private catalogue is not possible. The Vita app reads one fixed address on GitHub.
 - The download link works only while this repository is public.
 
-The idea was first rejected on 20 Dec 2026 because of the licence. The user decided the same day to submit the entry. It was sent as [pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the branch `add-superchix-76` of the fork `mctery/PSVitaAlive`, and says openly that there is no permission. Keep the fork until the request is closed.
+The idea was first rejected on 20 Dec 2026 because of the licence. The user decided the same day to submit the entry. It was sent as [pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the branch `add-superchix-76` of the fork `mctery/PSVitaAlive`, and says openly that there is no permission. The user withdrew it the same day, before any review. The fork and its branch are kept, so the request can be reopened.
