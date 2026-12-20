@@ -29,7 +29,7 @@ The installer on the CD holds 1,246 files. All of them are unpacked in `original
 
 The licence is in `original/disc/manual/license.htm` and `original/game/_dir0/license.txt`. It says "REDISTRIBUTION NOT PERMITTED", forbids modification and derivative works, and forbids reverse engineering except where the law allows it. The port was made without permission from the rights holder. It is for personal use, and neither game files nor translated code are to be given to anyone.
 
-The licence names Small Rockets in the United Kingdom. Who holds the rights today has not been looked up.
+The licence names Small Rockets in the United Kingdom, which announced its closure in July 2012. The games made at Fiendish Games, a department of Criterion, were only licensed to Small Rockets. This is stated by [Wikipedia](https://en.wikipedia.org/wiki/Small_Rockets) and by a [former developer](https://aidley.com/projects/hunt-for-the-red-baron-resurrected/). Electronic Arts bought Criterion Software in 2004, so the rights are probably there. No document confirms this for SuperChix '76, and nobody has been contacted.
 
 A demo is in `original/disc/demos/sr-chix-demo-v01.exe`. Its licence allows free copying of the unmodified file. It has not been unpacked, because it uses a different installer, and it is not confirmed that it belongs to this game.
 
@@ -45,4 +45,4 @@ Listing the port in the store was considered on 20 Dec 2026 and rejected.
 - That would be redistribution, which the game's licence forbids. The store's rules also forbid third-party files and artwork without permission.
 - A private catalogue is not possible. The Vita app reads one fixed address on GitHub.
 
-Permission from the rights holder would change this.
+Permission from the rights holder would change this. The user asked about the store again on 20 Dec 2026 and chose not to pursue permission, so nothing was submitted.
