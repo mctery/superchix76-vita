@@ -46,7 +46,7 @@ The port is in the [PSVitaAlive](https://github.com/VegettoSan/PSVitaAlive) stor
 - The download link and the pictures work only while this repository is public.
 - The store copies the installer of each version to archive.org by itself.
 
-History: the idea was first rejected because of the licence. The user decided the same day to submit the entry ([pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the fork `mctery/PSVitaAlive`), withdrew it before any review and reopened it. The store's owner asked for the repository link, which was added, and accepted the request at 20:10. The icon and five pictures followed in [pull request 239](https://github.com/VegettoSan/PSVitaAlive/pull/239), open on 20 Dec 2026. Until it is accepted the store shows a placeholder.
+History: the idea was first rejected because of the licence. The user decided the same day to submit the entry ([pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the fork `mctery/PSVitaAlive`), withdrew it before any review and reopened it. The store's owner asked for the repository link, which was added, and accepted the request at 20:10. The icon and five pictures followed in [pull request 239](https://github.com/VegettoSan/PSVitaAlive/pull/239), open on 20 Dec 2026. Until it is accepted the store shows a placeholder. Keep the fork until it is closed.
 
 ### New releases
 
@@ -55,5 +55,12 @@ The store looks for new releases by itself and passes them on to everyone who ha
 - The release tag is a plain version number higher than the one in the entry, such as `v0.2` or `v0.1.1`. A tag such as `v0.1-build3` is ignored. A tag such as `v0.2-beta` is passed on after a week.
 - The release has exactly one `.vpk` file.
 - The entry has exactly one Download link named `VPK`.
+
+Version 0.2 is ready in `releases/v0.2/`. To publish it, run this in the main folder:
+
+```zsh
+gh release create v0.2 releases/v0.2/SuperChix76.vpk releases/v0.2/sc76.elf releases/v0.2/SHA256SUMS.txt \
+  --title "SuperChix '76 for PS Vita 0.2" --notes-file releases/v0.2/NOTES.md
+```
 
 The store does not change the description. With version 0.2, a third request has to replace the two sentences about the frame rate (42 to 47 fps, limit of 50): "Races run at a steady 40 frames per second."
