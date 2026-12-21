@@ -243,6 +243,16 @@ inline float32x4_t arcCosine(float32x4_t v)
     return vmlaq_f32(vmulq_f32(vsubq_f32(one, share), ends.val[0]), share, ends.val[1]);
 }
 
+// strstr for a name of at most 32 letters: the C library's prepares tables first, which took longer than the search.
+inline bool contains(const char* text, size_t length, const char* part)
+{
+    const size_t n = strlen(part);
+    for (size_t i = 0; i + n <= length; ++i)
+        if (text[i] == part[0] && !memcmp(text + i, part, n))
+            return true;
+    return !n;
+}
+
 struct Mirror                                           // a vertex of a part of a car that reflects
 {
     float   position[3], hit;                           // hit: x of where the line along the normal meets the sphere around the car
@@ -269,12 +279,13 @@ void sub_494f70(App*, CPU& cpu)
     {
         const reg32 part = word(shape + 0x40) + 0x58 * i;
         const char* name = at<char>(word(word(part + 0x28) + 0xc));
-        if (strlen(name) > 0x20)
+        const size_t length = strnlen(name, 0x21);
+        if (length > 0x20)
             continue;
         int layer = -1;
-        if (strstr(name, at<char>(0x4be944)))           // "(CH[0])"
+        if (contains(name, length, at<char>(0x4be944)))         // "(CH[0])"
             layer = 0;
-        if (strstr(name, at<char>(0x4d8060)))           // "(CH[1])"
+        if (contains(name, length, at<char>(0x4d8060)))         // "(CH[1])"
             layer = 1;
         if (layer < 0)
             continue;

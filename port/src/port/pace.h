@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-// The rhythm of the pictures: 40 a second, on a display that changes 60 times a second.
+// The rhythm of the pictures: one for every period of the display, 59.94 a second (40 with rhythm=40).
 namespace port { namespace pace {
 
 // The vertical blank (sceDisplayGetVcount) at which the picture that is being made appears. Begins a new rhythm if there is none.
@@ -20,6 +20,7 @@ struct Report
     uint32_t pictures;
     uint32_t averageUs, longestUs;      // the game's thread needed this for a picture
     uint32_t delayed;                   // times the game was so late that a picture had to stay for longer
+    uint32_t caughtUp;                  // times the display caught up after pictures had been late
 };
 Report report();                        // since the last call
 

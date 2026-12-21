@@ -162,6 +162,12 @@ uint32_t later(uint32_t a, uint32_t b)
 std::atomic<uint32_t> s_inputDelaySum{0}, s_inputDelayCount{0}, s_inputDelayLongest{0};
 // The last vertical blank a picture appeared at (odd while the two are being written), and the pictures that were too late.
 std::atomic<uint32_t> s_vblankWrites{0}, s_vblankNumber{0}, s_vblankUs{0}, s_latePictures{0};
+// Pictures that stayed on the display longer than their plan says (a hitch), and the vertical blanks the last one was planned for
+// and appeared at. Late pictures that keep their distance to each other are no hitch.
+std::atomic<uint32_t> s_repeatedPictures{0};
+uint32_t s_plannedAt, s_shownAt;
+// Periods by which the last planned picture appeared after its time, and how many in a row were as late (pace.cpp).
+std::atomic<uint32_t> s_lateBy{0}, s_lateRun{0};
 
 void displayCallback(const void* data)
 {
@@ -199,9 +205,24 @@ void displayCallback(const void* data)
     }
     sceDisplaySetFrameBuf(&frameBuffer, SCE_DISPLAY_SETBUF_NEXTFRAME);
     if (display->showAt)
+    {
         sceDisplayWaitVblankStart();
+        const uint32_t shown = sceDisplayGetVcount();
+        if (s_plannedAt && int32_t((shown - s_shownAt) - (display->showAt - s_plannedAt)) > 0)
+            ++s_repeatedPictures;
+        s_plannedAt = display->showAt, s_shownAt = shown;
+        const uint32_t lateBy = int32_t(shown - display->showAt) > 0 ? shown - display->showAt : 0;
+        const uint32_t before = s_lateBy.load(std::memory_order_relaxed);
+        s_lateRun.store(!lateBy ? 0 : lateBy == before ? s_lateRun.load(std::memory_order_relaxed) + 1 : 1, std::memory_order_relaxed);
+        s_lateBy.store(lateBy, std::memory_order_relaxed);
+    }
     else
+    {
+        s_plannedAt = 0;
+        s_lateBy.store(0, std::memory_order_relaxed);
+        s_lateRun.store(0, std::memory_order_relaxed);
         sceDisplayWaitVblankStartMulti(display->vblanks ? display->vblanks : 1);
+    }
     s_vblankWrites.fetch_add(1);
     s_vblankNumber.store(sceDisplayGetVcount());
     s_vblankUs.store(perf::now());
@@ -1070,6 +1091,17 @@ bool Device::lastVblank(uint32_t* number, uint32_t* us) const
         after = s_vblankWrites.load();
     } while (before != after || (before & 1));
     return before != 0;
+}
+
+uint32_t Device::repeatedPictures()
+{
+    return s_repeatedPictures.exchange(0);
+}
+
+uint32_t Device::lateness(uint32_t* inRow) const
+{
+    *inRow = s_lateRun.load(std::memory_order_relaxed);
+    return s_lateBy.load(std::memory_order_relaxed);
 }
 
 uint32_t Device::latePictures()

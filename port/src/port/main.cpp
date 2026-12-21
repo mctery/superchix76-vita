@@ -1,6 +1,8 @@
 // SuperChix '76 for the PS Vita: starts the translated HotChix2.exe with the user's own files.
 // ux0:data/SuperChix76/ holds the installed game folder of the CD edition, the user's CD image (.cue and .bin, or disc.iso
-// without the music), sc76.cfg, registry.txt and sc76.log.
+// without the music), sc76.cfg, registry.txt and sc76.log. An installer built with the owner's game files (build.py
+// --game-files) has them in app0:SuperChix76/ instead: the data folder's own come first, and whatever is written goes there.
+// Such an installer contains the game: only for the owner's own Vita.
 #include "did3d.h"
 #include "guest_module.h"
 #include "preload.h"
@@ -23,6 +25,7 @@
 #include <psp2/ctrl.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/power.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <cstdio>
 #include <cstring>
@@ -42,6 +45,39 @@ namespace port { void notice(const std::string& title, const std::string& text);
 namespace win32 { void traceCalls(WinApplication& app); void traceFunctions(WinApplication& app); void checkFiles(); }   // calltrace.cpp, functiontrace.cpp, filecheck.cpp
 
 static const std::string s_data = "ux0:data/SuperChix76";
+static const std::string s_base = "app0:SuperChix76";
+
+static bool exists(const std::string& path)
+{
+    struct stat status;
+    return stat(path.c_str(), &status) == 0;
+}
+
+// A file of the game: the one in the data folder, else the one in the installer.
+static std::string gameFile(const std::string& name)
+{
+    const std::string data = s_data + "/" + name, base = s_base + "/" + name;
+    return exists(data) || !exists(base) ? data : base;
+}
+
+// The folder with the CD image (a .cue, or disc.iso): the data folder, else the installer.
+static std::string discFolder()
+{
+    for (const std::string& folder : { s_data, s_base })
+        if (DIR* directory = opendir(folder.c_str()))
+        {
+            bool found = false;
+            while (const dirent* entry = readdir(directory))
+            {
+                const size_t length = strlen(entry->d_name);
+                found |= (length > 4 && strcasecmp(entry->d_name + length - 4, ".cue") == 0) || strcasecmp(entry->d_name, "disc.iso") == 0;
+            }
+            closedir(directory);
+            if (found)
+                return folder;
+        }
+    return s_data;
+}
 
 // The system folder the game checks its DirectX version in (winapi_extra.cpp has the versions).
 static void makeSystemFolder()
@@ -61,7 +97,7 @@ static void fixSettings()
 {
     const std::string path = s_data + "/hcgs.ini";
     std::string text;
-    if (FILE* file = fopen(path.c_str(), "rb"))
+    if (FILE* file = fopen(gameFile("hcgs.ini").c_str(), "rb"))
     {
         char buffer[512];
         for (size_t n; (n = fread(buffer, 1, sizeof(buffer), file)) > 0; )
@@ -111,11 +147,13 @@ int main(int, char**)
     pf::g_showFatal = &port::showFatal;
 
     GuestModule exe, jpeg, audio, software;
-    if (!exe.load(s_data + "/HotChix2.exe", "37ae3161d8b66542c0eb39e94269877f5f284660bcd0cbe52371891486175437", 0, nullptr)
-        || !jpeg.load(s_data + "/d5use.dll", "735b07dd8e5c9eb2c6dabeb6edc7956946d9105cbfda4f03086fa0fd2cff9f0c", 0x500000, "d5use.dll")
-        || !audio.load(s_data + "/d5usex.dll", "d06d14673b0c2ddb0d5f3bb97b91518158d55e87de75cfd0d798d5941ffc4c4c", 0x570000,
+    const bool installed = exists(s_base);
+    pf::logInfo("game files: %s", installed ? "in the installer and the data folder" : "in the data folder");
+    if (!exe.load(gameFile("HotChix2.exe"), "37ae3161d8b66542c0eb39e94269877f5f284660bcd0cbe52371891486175437", 0, nullptr)
+        || !jpeg.load(gameFile("d5use.dll"), "735b07dd8e5c9eb2c6dabeb6edc7956946d9105cbfda4f03086fa0fd2cff9f0c", 0x500000, "d5use.dll")
+        || !audio.load(gameFile("d5usex.dll"), "d06d14673b0c2ddb0d5f3bb97b91518158d55e87de75cfd0d798d5941ffc4c4c", 0x570000,
                        "d5usex.dll")
-        || !software.load(s_data + "/disw8R.dll", "0c297072f80a3751929fd47da6f47f2362d225cc820a4a5e4727a19758c8a85a", 0x5c0000,
+        || !software.load(gameFile("disw8R.dll"), "0c297072f80a3751929fd47da6f47f2362d225cc820a4a5e4727a19758c8a85a", 0x5c0000,
                           "disw8r.dll"))
     {
         port::notice("Game files needed", "This port does not contain the game. Copy the installed game folder of your SuperChix '76 CD to the "
@@ -131,13 +169,15 @@ int main(int, char**)
 
     if (!pf::gxm::Device::get().init())
         pf::fatal("graphics initialisation failed");
+    win32::File::setDataDirectory((s_data + "/").c_str());
+    if (installed)
+        win32::File::setBaseDirectory((s_base + "/").c_str());
     port::preload::start(s_data + "/");
     makeSystemFolder();
     fixSettings();
-    if (!win32::disc::insert(s_data.c_str(), (s_data + "/disc").c_str()))
+    if (!win32::disc::insert(discFolder().c_str(), (s_data + "/disc").c_str()))
         port::notice("Game CD needed", "The game looks for its CD, and there is none. Copy the image of your own SuperChix '76 CD (the .cue "
                      "and the .bin file) to\n\n    ux0:data/SuperChix76/\n\nThe music is played from it as well.");
-    win32::File::setDataDirectory((s_data + "/").c_str());
     win32::registry::load((s_data + "/registry.txt").c_str());
     win32::kernel32::setModulePath("C:\\HotChix2.exe");
     win32::kernel32::setResourceSection(0x400000, exe.resources);

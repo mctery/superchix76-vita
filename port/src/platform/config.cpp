@@ -26,6 +26,8 @@ const char* const Known[] =
     // Input script (src/port/input.cpp), the flight along the track (fastload.cpp), log of Windows calls (calltrace.cpp), checks of
     // a traced build (functiontrace.cpp), what plays and the sound itself (src/lib/audio.cpp).
     "track_survey", "input_script", "record", "snapshot", "snapshot_state", "profile_states", "translated", "late", "call_trace", "call_times", "stack_check", "number_check", "file_check", "profile", "audio_log", "audio_dump", "timing_log",
+    // Pictures every period or every one and a half (src/port/pace.cpp).
+    "rhythm",
     // Renderer and cores.
     "alpha_draw_order", "gxm_precomputed", "gxm_lists", "gxm_core2", "cull_swap", "shader_precision", "particle_precision",
     "use_core3", "core3_tasks", "debug_frame_dump", "gpu_scene_log",

@@ -193,16 +193,29 @@ void sub_43b1f0(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// Gives an object back to its pool (pool, object): looks for it in the pool's blocks.
+// Gives an object back to its pool (pool, object): looks for it in the pool's blocks. Where an object was found is kept, because the
+// game gives the same objects back again and again and the search was the slow part. A kept place counts only while its block is
+// still one of the pool's and still has the object at that place. An object is in one block only, so the result is the same.
 void sub_46b860(App*, CPU& cpu)
 {
     const reg32 pool = arg(cpu, 1), object = arg(cpu, 2), head = pool + 0x1c;
     const uint32_t count = word(pool + 0x10);
+    struct Place { reg32 object, pool, block, index; };
+    static Place s_places[1024];
+    Place& kept = s_places[(object >> 3 ^ object >> 13) & 1023];
+    reg32 found = 0, i = 0;
+    if (kept.object == object && kept.pool == pool && kept.index < count && word(word(kept.block + 0xc) + 4 * kept.index) == object)
+        for (reg32 block = word(head); block != head; block = word(block))
+            if (block == kept.block)
+            {
+                found = block, i = kept.index;
+                break;
+            }
     const uint32x4_t wanted = vdupq_n_u32(object);
-    for (reg32 block = word(head); block != head; block = word(block))
+    for (reg32 block = found ? head : word(head); block != head; block = word(block))
     {
         const reg32* items = at<reg32>(word(block + 0xc));
-        uint32_t i = 0;
+        i = 0;
         for (; i + 8 <= count; i += 8)
         {
             __builtin_prefetch(items + i + 32);
@@ -213,13 +226,17 @@ void sub_46b860(App*, CPU& cpu)
             ++i;
         if (i == count)
             continue;
-        uint8_t* used = at<uint8_t>(word(block + 8)) + (i >> 3);
-        *used = uint8_t(*used & ~(1u << (i & 7)));
-        --*at<reg32>(block + 0x10);
-        --*at<reg32>(pool + 0x14);
-        return ret(cpu, 1);
+        found = block;
+        kept = Place{ object, pool, block, i };
+        break;
     }
-    ret(cpu, 0);
+    if (!found)
+        return ret(cpu, 0);
+    uint8_t* used = at<uint8_t>(word(found + 8)) + (i >> 3);
+    *used = uint8_t(*used & ~(1u << (i & 7)));
+    --*at<reg32>(found + 0x10);
+    --*at<reg32>(pool + 0x14);
+    ret(cpu, 1);
 }
 
 // The vector with the length 1 (in, out).

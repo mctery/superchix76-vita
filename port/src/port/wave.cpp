@@ -33,7 +33,7 @@ public:
         uint32_t size = 0;
         if (port::preload::find(path, &m_memory, &size))
             m_size = LONG(size);
-        else if ((m_file = fopen(path.c_str(), "rb")) != nullptr)
+        else if ((m_file = fopen(File::readHost(path).c_str(), "rb")) != nullptr)
         {
             fseek(m_file, 0, SEEK_END);
             m_size = LONG(ftell(m_file));

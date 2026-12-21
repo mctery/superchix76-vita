@@ -1,4 +1,4 @@
-"""Builds the port for the Vita with VitaSDK: build.py [--release] [--objects-only] [--only <substring>] [-j N]
+"""Builds the port for the Vita with VitaSDK: build.py [--release] [--objects-only] [--only <substring>] [-j N] [--game-files <folder>]
 
 generated/  translated game code (-O1, with --release -O2), src/  runtime and port code (-O2), shaders/gxp  embedded as C arrays.
 Objects are rebuilt when a source or a header it includes changed, or the command that compiles it (kept beside it, .cmd).
@@ -6,6 +6,10 @@ Objects are rebuilt when a source or a header it includes changed, or the comman
 With --release the compiler uses the counts in build/profile/, if they are there: how often each branch was taken in test runs
 (tests/train.sh makes them with --count). Code that runs for every picture then lies together, which saves the processor waits
 for instructions. The results stay the same.
+
+build/sc76.vpk never holds game files. --game-files <folder> makes build/sc76_with_game.vpk as well, with the game files of that
+folder (an installed CD edition with the image of the CD, as ux0:data/SuperChix76/ holds them) in app0:SuperChix76/. Such an
+installer contains the game: only for the owner's own Vita, never for a release.
 """
 import argparse, concurrent.futures as cf, glob, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
@@ -14,7 +18,7 @@ ENV = dict(os.environ, VITASDK=SDK, TMPDIR=os.path.join(HERE, 'tmp'))
 ARCH = '-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard'.split()
 COMMON = ARCH + ('-fno-math-errno -fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables -ffunction-sections '
                  '-fdata-sections -MMD -DVITA -D__vita__ -DWITH_MMX -Iinclude -Isrc').split()
-VERSION = (0, 2)                                  # of the port: the log and the LiveArea show it. The release tag is v0.2
+VERSION = (0, 3)                                  # of the port: the log and the LiveArea show it. The release tag is v0.3
 CXX = ['-std=gnu++17']
 GEN = ['-O1', '-w', '-fno-tree-slp-vectorize', '-Igenerated/sc76', '-Igenerated/d5use', '-Igenerated/d5usex', '-Igenerated/disw8r']
 # Icon and LiveArea: the ones made of the game's pictures (scripts/livearea.py, for the owner's own use), else neutral drawings.
@@ -95,6 +99,16 @@ def run(*cmd):
     return r.stdout + r.stderr
 
 
+# The game's files in a folder like ux0:data/SuperChix76/, without what the port or the player wrote there (as ../scripts/to_vita.sh).
+def game_files(folder):
+    skip = ('sc76.log', 'sc76.cfg', 'input.txt', 'registry.txt')
+    found = sorted(os.path.relpath(f, folder) for f in glob.glob(os.path.join(folder, '**', '*'), recursive=True) if os.path.isfile(f))
+    found = [f for f in found if not f.startswith(('windows/', 'disc/')) and f not in skip and not os.path.basename(f).startswith('.')]
+    if 'HotChix2.exe' not in found or not any(f.lower().endswith('.cue') for f in found):
+        sys.exit('%s: HotChix2.exe or the .cue of the CD image is missing' % folder)
+    return found
+
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--objects-only', action='store_true'); p.add_argument('--only')
     p.add_argument('-j', type=int, default=max(2, (os.cpu_count() or 4) - 2)); p.add_argument('--lines', type=int, default=12)
@@ -102,6 +116,7 @@ def main():
     p.add_argument('--release', action='store_true', help='translated code at -O2')
     p.add_argument('--count', action='store_true', help='a build that counts branches, as build/count/eboot.bin (tests/train.sh)')
     p.add_argument('--check-alignment', action='store_true', help='report unaligned floats in the fast functions')
+    p.add_argument('--game-files', default='', help='a folder with the game: also build/sc76_with_game.vpk, for the owner only')
     a = p.parse_args(); RELEASE[:] = [1] if a.release or a.count else []; COUNT[:] = [1] if a.count else []; os.makedirs('build/count', exist_ok=True)
     CHECK[:] = [1] if a.check_alignment else []; TRACE[:] = [t for t in a.trace.split(',') if t]; os.makedirs('build/obj', exist_ok=True); os.makedirs('tmp', exist_ok=True)
     src = [f for f in sorted(glob.glob('src/**/*.cpp', recursive=True)) + [c for c in sorted(glob.glob(JPEG + '**/*.c', recursive=True)) if os.path.basename(c) not in INCLUDED] + sorted(glob.glob('generated/*/*.cpp')) + shaders()
@@ -131,6 +146,11 @@ def main():
     art = [a for f in sorted(glob.glob(root + '*.png') + glob.glob(root + 'livearea/**/*.*', recursive=True)) for a in ('-a', '%s=sce_sys/%s' % (f, f[len(root):]))]
     run(BIN + 'vita-pack-vpk', '-s', 'build/param.sfo', '-b', 'build/eboot.bin', *art, 'build/sc76.vpk')
     print(run(BIN + 'arm-vita-eabi-size', 'build/sc76.elf')); print('built build/sc76.vpk')
+    if a.game_files:
+        game = game_files(a.game_files)
+        files = [x for f in game for x in ('-a', '%s=SuperChix76/%s' % (os.path.join(a.game_files, f), f))]
+        run(BIN + 'vita-pack-vpk', '-s', 'build/param.sfo', '-b', 'build/eboot.bin', *art, *files, 'build/sc76_with_game.vpk')
+        print('built build/sc76_with_game.vpk with %d game files from %s: only for the owner\'s own Vita' % (len(game), a.game_files))
 
 
 if __name__ == '__main__':

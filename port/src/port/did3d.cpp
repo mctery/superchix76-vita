@@ -92,6 +92,7 @@ struct Image                        // ImageLoad: a 2D bitmap with an optional c
 {
     render::TextureStorage* storage;
     uint32_t    width, height;
+    uint32_t    sides[2];           // of a page (emitPictures): the colour of its left and right end, 0xAARRGGBB
     bool        keyed;
     int         references;
     reg32       handle;
@@ -593,6 +594,7 @@ void makeLayouts()
 
 const float Wide = pf::gxm::DisplayWidth, High = pf::gxm::DisplayHeight;
 const uint32_t FirstInstrument = 0x8033;                // the layers from here on lie over the track
+const uint32_t Flares = 0x803f, Countdown = 0x8045;     // the light of the lamps (caRENDERPRIORITY_FLARE); 3, 2, 1, go! at the start
 
 inline bool narrow()                                { return s_width * pf::gxm::DisplayHeight < s_height * pf::gxm::DisplayWidth; }
 
@@ -612,9 +614,12 @@ Canvas canvas(int place)
 
 // An instrument belongs to the side it is at: the laps, the place and the times are at the left, the map and the speed at the
 // right. The menu over a race (its box, its lines, the stars beside them) is in the middle. Something over the whole width, like
-// a picture that fades, is none of these.
+// a picture that fades, is none of these. Two layers over the track are no instruments: the game draws them with the camera of
+// the race, as the track itself. The flares shine on the lamps of the cars, and 3, 2, 1, go! fly in front of the camera.
 Place placeOf(uint32_t layer, const Vertex* v, uint32_t count)
 {
+    if (layer == Flares || layer == Countdown)
+        return Whole;
     float left = v[0].x, right = left;
     for (uint32_t i = 1; i < count; ++i)
         left = std::min(left, v[i].x), right = std::max(right, v[i].x);
@@ -625,7 +630,7 @@ Place placeOf(uint32_t layer, const Vertex* v, uint32_t count)
     return right < 0.32f * s_width ? AtLeft : left > 0.68f * s_width ? AtRight : InMiddle;
 }
 
-uint32_t vertexConstants(int place, bool white)
+uint32_t vertexConstants(const Canvas& c, bool white)
 {
     uint32_t offset = render::NoConstants;
     float* memory = render::allocateConstants(*s_target, sizeof(render::FixedVertexConstants) / 4, &offset);
@@ -633,8 +638,7 @@ uint32_t vertexConstants(int place, bool white)
         return offset;
     render::FixedVertexConstants& v = *reinterpret_cast<render::FixedVertexConstants*>(memory);
     memset(&v, 0, sizeof(v));
-    const Canvas c = canvas(place);                     // the centres of pixels are at integers, in both pictures
-    v.screen[0] = 2.0f * c.scaleX / Wide;
+    v.screen[0] = 2.0f * c.scaleX / Wide;               // the centres of pixels are at integers, in both pictures
     v.screen[1] = -2.0f * c.scaleY / High;
     v.screen[2] = 2.0f * (c.left + 0.5f * c.scaleX - 0.5f) / Wide - 1.0f;
     v.screen[3] = 1.0f - 2.0f * (c.top + 0.5f * c.scaleY - 0.5f) / High;
@@ -690,7 +694,7 @@ void openFrame(App* app, CPU& cpu)
     f.viewports[f.viewportCount++] = render::Viewport{ 0, 0, Wide, High, 0.0f, 1.0f };
     for (int place = 0; place < (narrow() ? 1 : Places); ++place)
         for (int white = 0; white < 2; ++white)
-            s_vertexConstants[place][white] = vertexConstants(place, white != 0);
+            s_vertexConstants[place][white] = vertexConstants(canvas(place), white != 0);
     s_fragmentConstants[0] = fragmentConstants(false);
     s_fragmentConstants[1] = fragmentConstants(true);
     s_triangleCount = s_drawCount = 0;
@@ -1062,38 +1066,78 @@ void emitScene()
     }
 }
 
+// A rectangle of the game's picture, drawn at a place of the display: with a part of a texture, or in one colour (no texture).
+bool emitQuad(uint32_t constants, float x0, float y0, float x1, float y1, render::TextureStorage* texture, const float (&uv)[4],
+              uint32_t colour, bool blend)
+{
+    Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_target, 4 * sizeof(Vertex)));
+    render::DrawCall* c = v ? newCall() : nullptr;
+    if (!c)
+        return false;
+    const Vertex quad[4] = { { x0, y0, 0, 1, colour, 0, { { uv[0], uv[1] }, { 0, 0 } } }, { x1, y0, 0, 1, colour, 0, { { uv[2], uv[1] }, { 0, 0 } } },
+                             { x1, y1, 0, 1, colour, 0, { { uv[2], uv[3] }, { 0, 0 } } }, { x0, y1, 0, 1, colour, 0, { { uv[0], uv[3] }, { 0, 0 } } } };
+    memcpy(v, quad, sizeof(quad));
+    c->state.vertexProgram = render::VpFixedScreen;
+    c->state.fragmentProgram = texture ? render::FpFixedTexture : render::FpFixedColor;
+    c->state.layout = s_layoutBase;
+    c->state.primitive = render::PrimitiveFan;
+    c->state.depthEnable = 1;
+    c->state.depthFunc = CmpAlways;
+    c->state.blendEnable = blend ? 1 : 0;
+    c->state.srcBlend = BlendSrcAlpha;
+    c->state.dstBlend = BlendInvSrcAlpha;
+    if (texture)
+    {
+        c->state.textures[0] = texture;
+        c->state.samplers[0] = render::Sampler{ render::AddressClamp, render::AddressClamp, 0, render::MipNone };
+        texture->lastUse = s_target->index;
+    }
+    c->vertexConstants = constants;
+    c->fragmentConstants = s_fragmentConstants[0];
+    c->vertices = v;
+    c->count = c->vertexCount = 4;
+    return true;
+}
+
+// The pictures of a loading screen make a page of 640x480. In a mode of the size of a race the game puts it in the middle, at its
+// own size, and on a mode change it lays a new one over the old one. So the page is the last picture of that size: it is shown
+// as large as the display's height allows, in either mode, and of the pictures only what lies on it, as on the screen of the
+// original. Beside it the display has the colour of the page's left and right end, as the menus have their background there.
+// Without a page, the game's whole picture is shown.
 void emitPictures(uint32_t mode)
 {
+    const Picture* page = nullptr;
+    for (const Picture* p : s_pictures)
+        if (p->mode == mode && p->right - p->left >= 640 && p->bottom - p->top >= 480 && p->image && p->image->storage)
+            page = p;
+    const float left = page ? float(page->left) : 0.0f, top = page ? float(page->top) : 0.0f;
+    const float right = page ? float(page->right) : float(s_width), bottom = page ? float(page->bottom) : float(s_height);
+    const float scale = std::min(Wide / (right - left), High / (bottom - top));
+    const Canvas shown = { scale, scale, (Wide - (right - left) * scale) * 0.5f - left * scale, (High - (bottom - top) * scale) * 0.5f - top * scale };
+    uint32_t constants = render::NoConstants;
+    if (page && (right - left) * scale < Wide - 0.5f)
+    {
+        if ((constants = vertexConstants(shown, false)) == render::NoConstants)
+            return;
+        const float beside = Wide / scale, none[4] = {};
+        emitQuad(constants, left - 0.5f - beside, top - 0.5f, left - 0.5f, bottom - 0.5f, nullptr, none, page->image->sides[0], false);
+        emitQuad(constants, right - 0.5f, top - 0.5f, right - 0.5f + beside, bottom - 0.5f, nullptr, none, page->image->sides[1], false);
+    }
     for (const Picture* p : s_pictures)
     {
         if (p->mode != mode || p->right <= p->left || p->bottom <= p->top || !p->image || !p->image->storage)
             continue;
-        Vertex* v = static_cast<Vertex*>(render::allocateVertices(*s_target, 4 * sizeof(Vertex)));
-        render::DrawCall* c = v ? newCall() : nullptr;
-        if (!c)
+        const float x0 = std::max(float(p->left), left), x1 = std::min(float(p->right), right);
+        const float y0 = std::max(float(p->top), top), y1 = std::min(float(p->bottom), bottom);
+        if (x1 <= x0 || y1 <= y0)
+            continue;
+        if (constants == render::NoConstants && (constants = vertexConstants(shown, false)) == render::NoConstants)
             return;
         render::TextureStorage* storage = p->image->storage;
-        const float u = float(p->right - p->left) / storage->desc.width, t = float(p->bottom - p->top) / storage->desc.height;
-        const float x0 = p->left - 0.5f, x1 = p->right - 0.5f, y0 = p->top - 0.5f, y1 = p->bottom - 0.5f;
-        const Vertex quad[4] = { { x0, y0, 0, 1, 0xffffffff, 0, { { 0, 0 }, { 0, 0 } } }, { x1, y0, 0, 1, 0xffffffff, 0, { { u, 0 }, { 0, 0 } } },
-                                 { x1, y1, 0, 1, 0xffffffff, 0, { { u, t }, { 0, 0 } } }, { x0, y1, 0, 1, 0xffffffff, 0, { { 0, t }, { 0, 0 } } } };
-        memcpy(v, quad, sizeof(quad));
-        c->state.vertexProgram = render::VpFixedScreen;
-        c->state.fragmentProgram = render::FpFixedTexture;
-        c->state.layout = s_layoutBase;
-        c->state.primitive = render::PrimitiveFan;
-        c->state.depthEnable = 1;
-        c->state.depthFunc = CmpAlways;
-        c->state.blendEnable = p->image->keyed ? 1 : 0;
-        c->state.srcBlend = BlendSrcAlpha;
-        c->state.dstBlend = BlendInvSrcAlpha;
-        c->state.textures[0] = storage;
-        c->state.samplers[0] = render::Sampler{ render::AddressClamp, render::AddressClamp, 0, render::MipNone };
-        storage->lastUse = s_target->index;
-        c->vertexConstants = s_vertexConstants[Whole][0];
-        c->fragmentConstants = s_fragmentConstants[0];
-        c->vertices = v;
-        c->count = c->vertexCount = 4;
+        const float w = storage->desc.width, h = storage->desc.height;
+        const float uv[4] = { (x0 - p->left) / w, (y0 - p->top) / h, (x1 - p->left) / w, (y1 - p->top) / h };
+        if (!emitQuad(constants, x0 - 0.5f, y0 - 0.5f, x1 - 0.5f, y1 - 0.5f, storage, uv, 0xffffffff, p->image->keyed))
+            return;
     }
 }
 
@@ -1267,10 +1311,10 @@ void countPicture()
         gpu().inputDelay(&delay, &longest);
         const port::pace::Report pace = port::pace::report();
         pf::logInfo("did3d: %.1f fps, %u triangles in %u draws, %u textures of %u KB; game %.1f ms (longest %.0f), helper %.1f, waited for it %.1f, "
-                    "for the GPU %.1f; %u delayed, %u late of %u; input to picture %.0f ms (longest %.0f)", double(s_fps), unsigned(s_lastTriangles),
+                    "for the GPU %.1f; %u delayed, %u caught up, %u late, %u repeated of %u; input to picture %.0f ms (longest %.0f)", double(s_fps), unsigned(s_lastTriangles),
                     unsigned(s_lastDraws), unsigned(s_textures.size()), unsigned(s_textureBytes / 1024), pace.averageUs / 1000.0, pace.longestUs / 1000.0,
-                    s_helperUs / 1000.0 / s_pictures, s_settleUs / 1000.0 / s_pictures, s_gpuUs / 1000.0 / s_pictures, unsigned(pace.delayed),
-                    unsigned(gpu().latePictures()), unsigned(pace.pictures), delay / 1000.0, longest / 1000.0);
+                    s_helperUs / 1000.0 / s_pictures, s_settleUs / 1000.0 / s_pictures, s_gpuUs / 1000.0 / s_pictures, unsigned(pace.delayed), unsigned(pace.caughtUp),
+                    unsigned(gpu().latePictures()), unsigned(gpu().repeatedPictures()), unsigned(pace.pictures), delay / 1000.0, longest / 1000.0);
         s_helperUs = s_settleUs = s_gpuUs = s_pictures = 0;
     }
     s_fpsFrames = 0;
@@ -2126,6 +2170,22 @@ void SendCommand(App*, CPU& cpu)
 
 // ---- Images and pictures -------------------------------------------------------------------------------------------
 
+// The colour most of a column of an image has: the median of each channel, so a figure that touches the end does not count.
+uint32_t columnColour(const uint32_t* pixels, uint32_t stride, uint32_t height)
+{
+    static std::vector<uint8_t> s_channel;
+    uint32_t colour = 0xff000000;
+    for (int shift = 0; shift < 24; shift += 8)
+    {
+        s_channel.resize(height);
+        for (uint32_t y = 0; y < height; ++y)
+            s_channel[y] = uint8_t(pixels[y * stride] >> shift);
+        std::nth_element(s_channel.begin(), s_channel.begin() + height / 2, s_channel.end());
+        colour |= uint32_t(s_channel[height / 2]) << shift;
+    }
+    return colour;
+}
+
 // Description: 0 flags (1 colour key), 1 width, 2 height, 3 format, 8 pixels, 9 colour key.
 void ImageLoad(App*, CPU& cpu)
 {
@@ -2153,6 +2213,8 @@ void ImageLoad(App*, CPU& cpu)
     std::vector<uint32_t> pixels(size_t(desc.width) * desc.height, 0);
     convert(format, guest<uint8_t>(d[8]), width * pixelBytes(format.bits), width, height, pixels.data(), desc.width, image->keyed, d[9]);
     gpu().writeTexture(image->storage, 0, 0, pixels.data(), desc.width * 4);
+    for (int side = 0; side < 2; ++side)
+        image->sides[side] = columnColour(pixels.data() + (side ? width - 1 : 0), desc.width, height);
     image->handle = newHandle(MagicImage, 0x24, image);
     *out = image->handle;
     ret(cpu, 1);

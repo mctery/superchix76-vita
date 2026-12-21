@@ -10,11 +10,13 @@
 #include <unistd.h>
 #include <cctype>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <psp2/io/stat.h>
 #include <platform/sync.h>
 #include <algorithm>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace win32
@@ -24,6 +26,18 @@ namespace win32
 static std::string s_currentDirectory = "C:\\";
 static std::string s_dataDirectory = "ux0:data/SuperChix76/";
 static std::string s_cdDirectory = "ux0:data/SuperChix76/";
+// Read-only files under the names of the data folder, for what the data folder does not have (the game in the installer).
+// Empty: none. Whatever is written goes to the data folder.
+static std::string s_baseDirectory;
+
+// The same place in the base folder for a host path in the data folder (with or without a trailing slash); empty if none.
+static std::string inBase(const std::string& host)
+{
+    const size_t n = s_dataDirectory.size() - 1;      // without the slash
+    if (s_baseDirectory.empty() || host.compare(0, n, s_dataDirectory, 0, n) || (host.size() > n && host[n] != '/'))
+        return std::string();
+    return s_baseDirectory.substr(0, s_baseDirectory.size() - 1) + host.substr(n);
+}
 
 static bool isSeparator(char c)
 {
@@ -162,6 +176,7 @@ struct Listing
 {
     std::vector<WIN32_FIND_DATAA>           entries;
     std::unordered_map<std::string, size_t> byName;         // in lower case
+    std::unordered_set<std::string>         fromBase;       // the names that only the base folder has
 };
 static std::unordered_map<std::string, Listing> s_listings;
 static std::unordered_map<std::string, const Listing*> s_folders;       // the same, by the game's own way to write a path
@@ -174,22 +189,36 @@ static std::string lower(std::string s)
     return s;
 }
 
-static void readDirectory(const std::string& path, Listing& listing)
+static void readEntries(const std::string& path, Listing& listing, bool base)
 {
     DIR* d = opendir(path.c_str());
     if (!d)
         return;
     while (const struct dirent* entry = readdir(d))
     {
+        const std::string name = lower(entry->d_name);
+        if (base && listing.byName.count(name))
+            continue;                   // the data folder's own comes first
         WIN32_FIND_DATAA data;
         memset(&data, 0, sizeof(data));
         data.dwFileAttributes = SCE_S_ISDIR(entry->d_stat.st_mode) ? 16 : 0;
         data.nFileSizeLow = x86::reg32(entry->d_stat.st_size);
         strncpy(data.cFileName, entry->d_name, sizeof(data.cFileName) - 1);
-        listing.byName[lower(entry->d_name)] = listing.entries.size();
+        listing.byName[name] = listing.entries.size();
         listing.entries.push_back(data);
+        if (base)
+            listing.fromBase.insert(name);
     }
     closedir(d);
+}
+
+// A folder of the data folder lists what the base folder has in its place as well.
+static void readDirectory(const std::string& path, Listing& listing)
+{
+    readEntries(path, listing, false);
+    const std::string base = inBase(path);
+    if (!base.empty())
+        readEntries(base, listing, true);
 }
 
 // With s_listingsLock held.
@@ -201,6 +230,44 @@ static const Listing& listingOf(const std::string& path)
     Listing& listing = s_listings[path];
     readDirectory(path, listing);
     return listing;
+}
+
+// The host path to read a file of the data folder from: the base folder's when only that has the file.
+static std::string forReading(const std::string& host)
+{
+    if (inBase(host).empty() || host.size() < s_dataDirectory.size())
+        return host;
+    const size_t slash = host.rfind('/');
+    pf::LwLockGuard guard(s_listingsLock);
+    return listingOf(host.substr(0, slash)).fromBase.count(lower(host.substr(slash + 1))) ? inBase(host) : host;
+}
+
+// Before a file of the data folder is created or changed: the folders that only the base folder has are made, and a file that
+// only the base folder has is copied first when its content is kept.
+static void prepareWrite(const std::string& host, bool keep)
+{
+    if (inBase(host).empty())
+        return;
+    for (size_t slash = host.find('/', s_dataDirectory.size()); slash != std::string::npos; slash = host.find('/', slash + 1))
+    {
+        const std::string folder = host.substr(0, slash);
+        if (mkdir(folder.c_str(), 0777) == 0)
+            File::changed(folder);
+    }
+    const std::string from = forReading(host);
+    if (!keep || from == host)
+        return;
+    FILE* in = fopen(from.c_str(), "rb");
+    FILE* out = in ? fopen(host.c_str(), "wb") : nullptr;
+    std::vector<char> buffer(16384);
+    size_t n;
+    while (out && (n = fread(buffer.data(), 1, buffer.size(), in)) > 0)
+        fwrite(buffer.data(), 1, n, out);
+    if (out)
+        fclose(out);
+    if (in)
+        fclose(in);
+    File::changed(host);
 }
 
 void File::changed(const std::string& path)
@@ -400,9 +467,14 @@ File::File(const char* path, x86::reg32 mode, x86::reg32 flags, x86::reg32 creat
     m_readOnly = !writes;
     const bool changes = writes || creationFlags != OPEN_EXISTING;
     if (changes)
+    {
         port::preload::drop(m_filename);
+        prepareWrite(m_filename, creationFlags == OPEN_EXISTING || creationFlags == OPEN_ALWAYS);
+    }
     else if (!m_readFilter && port::preload::find(m_filename, &m_memory, &m_memorySize))
         return;
+    else
+        m_filename = forReading(m_filename);
     m_file = open(m_filename.c_str(), openFlags, 0664);
     if (changes)
         changed(m_filename);
@@ -629,7 +701,8 @@ bool File::setCurrentDirectory(const char* path)
     std::string host = moveToRoot(directory);
     struct stat buffer;
     memset(&buffer, 0, sizeof(buffer));
-    if (stat(host.c_str(), &buffer) != 0 || !S_ISDIR(buffer.st_mode))
+    const auto folder = [&](const std::string& p) { return !p.empty() && stat(p.c_str(), &buffer) == 0 && S_ISDIR(buffer.st_mode); };
+    if (!folder(host) && !folder(inBase(host)))
     {
         pf::logError("SetCurrentDirectory %s: not found (%s)", path, host.c_str());
         return false;
@@ -644,6 +717,19 @@ void File::setDataDirectory(const char* path)
     s_dataDirectory = path;
     if (s_dataDirectory.empty() || s_dataDirectory.back() != '/')
         s_dataDirectory.append("/");
+}
+
+void File::setBaseDirectory(const char* path)
+{
+    s_baseDirectory = path;
+    if (!s_baseDirectory.empty() && s_baseDirectory.back() != '/')
+        s_baseDirectory.append("/");
+    changed();
+}
+
+std::string File::readHost(const std::string& host)
+{
+    return forReading(host);
 }
 
 void File::setCdDirectory(const char* path)

@@ -55,6 +55,9 @@ public:
     bool lastVblank(uint32_t* number, uint32_t* us) const;
     // Pictures with a showAt that came too late for it since the last call.
     uint32_t latePictures();
+    uint32_t repeatedPictures();       // stayed on the display longer than planned, since the last call
+    // Periods by which the last picture with a showAt appeared after it (0: on time), and how many in a row were as late.
+    uint32_t lateness(uint32_t* inRow) const;
     // Index of the newest frame the GPU has finished; every older frame is finished too.
     uint32_t completedFrame();
     // Game thread, after submitFrame: waits until at most `ahead` of the submitted frames are not drawn yet. The next frame

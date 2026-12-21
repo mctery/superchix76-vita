@@ -120,7 +120,7 @@ BOOL WritePrivateProfileStringA(SC_ARGS, LPCSTR section, LPCSTR key, LPCSTR valu
         return 1;       // flush of the profile cache: nothing is cached
     const std::string path = File::hostPath(file);
     std::vector<std::string> lines;
-    if (FILE* in = fopen(path.c_str(), "rb"))
+    if (FILE* in = fopen(File::readHost(path).c_str(), "rb"))         // or the installer's, the first time
     {
         char line[1024];
         while (fgets(line, sizeof(line), in))

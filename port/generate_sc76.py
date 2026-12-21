@@ -36,13 +36,22 @@ ALIGNED = {'sc76': addresses('aligned.txt')}        # of these, the ones whose f
 # Called for every vertex: compiled into the callers. And the C library's conversion to an integer, done on the spot.
 INLINE = {'sc76': [0x46bc00, 0x46bba0, 0x46d350]}
 FTOL = {'sc76': [0x4a0f3c]}
-# Written natively, with the same results: src/port/fastmesh.cpp, fastdraw.cpp, fastlight.cpp, fastlamps.cpp, fastworld.cpp, fastload.cpp.
+# Net x87 pushes of functions the depth analysis cannot follow. _CIpow takes x and y from the x87 stack and leaves x^y: the C library
+# code behind it has paths the analysis does not see through. Known, its callers (the car physics, 42f3b0 and others) keep their x87
+# values in locals instead of cpu.fpu, and write them there only for the call.
+FPU_DELTAS = {'sc76': {0x4a0ff0: -1}}
+# Written natively, with the same results: src/port/fastmesh.cpp, fastdraw.cpp, fastlight.cpp, fastlamps.cpp, fastworld.cpp, fastload.cpp,
+# fastgame.cpp.
 NATIVE = {'sc76': [0x4585e0, 0x458820, 0x4589d0, 0x458b40, 0x457c20, 0x437030, 0x460470, 0x494f70, 0x4083d0,
                    0x46eca0, 0x43b1f0, 0x46b860, 0x46b9d0, 0x46d4d0, 0x4447b0, 0x486a60,
                    # loading: fastload.cpp
                    0x43aef0, 0x43b190, 0x454be0, 0x462bc0, 0x463e10, 0x464450, 0x46b390, 0x46b4a0, 0x46f2b0, 0x472aa0, 0x48a930, 0x417a30, 0x45d200,
                    # the clock: pace.cpp
-                   0x470040]}
+                   0x470040,
+                   # work of the game in a race: fastgame.cpp
+                   0x4829a0, 0x46bfb0, 0x470b60, 0x45d8c0, 0x45d2b0, 0x43b330, 0x441710, 0x45c220,
+                   0x45ca80, 0x413210, 0x413450, 0x485af0, 0x485bd0, 0x444350, 0x4366f0,
+                   0x46d5c0, 0x486c80, 0x4570c0, 0x456b70]}
 
 
 def exports(data):
@@ -110,6 +119,7 @@ def main():
     fpu.ALIGNED.update(ALIGNED.get(a.module, []))
     fpu.FTOL[:] = FTOL.get(a.module, [])
     g.writer.INLINE.update(INLINE.get(a.module, []))
+    g.FPU_DELTAS = FPU_DELTAS.get(a.module, {})
     if base is not None:
         seed(exports(data))
         write = g.writer.Writer.write

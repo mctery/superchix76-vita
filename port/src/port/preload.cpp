@@ -123,7 +123,7 @@ bool readWhole(const Item& item)
         pf::sleepMs(uint32_t(s_delay));
     for (int tries = 0; tries < 2; ++tries)             // an open file does not survive that the Vita is put to sleep
     {
-        const SceUID file = sceIoOpen(item.path.c_str(), SCE_O_RDONLY, 0);
+        const SceUID file = sceIoOpen(win32::File::readHost(item.path).c_str(), SCE_O_RDONLY, 0);     // or the installer's
         if (file < 0)
             return false;
         uint32_t done = 0;

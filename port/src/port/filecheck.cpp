@@ -20,7 +20,7 @@ static unsigned s_files = 0, s_folders = 0, s_reads = 0, s_errors = 0;
 
 static void checkFile(const std::string& path, const WIN32_FIND_DATAA& data)
 {
-    const std::string host = File::hostPath(path.c_str());
+    const std::string host = File::readHost(File::hostPath(path.c_str()));       // or the installer's
     struct stat status;
     memset(&status, 0, sizeof(status));
     if (stat(host.c_str(), &status) != 0 || x86::reg32(status.st_size) != data.nFileSizeLow)

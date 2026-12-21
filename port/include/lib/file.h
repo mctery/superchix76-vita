@@ -89,6 +89,11 @@ public:
     // False if the directory does not exist.
     static bool setCurrentDirectory(const char* path);
     static void setDataDirectory(const char* path);
+    // Files that the data folder does not have are read from this folder, under the same names (the game in the installer,
+    // read-only). Whatever is written goes to the data folder. Before guest code runs.
+    static void setBaseDirectory(const char* path);
+    // The host path to read a file of the data folder from: the base folder's when only that has the file.
+    static std::string readHost(const std::string& host);
     static void setCdDirectory(const char* path);
     static x86::reg32 remove(const char* filename);
     // What is at a guest path; false if nothing is. The directories of the data folder are read once and kept.

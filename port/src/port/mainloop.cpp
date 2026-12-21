@@ -99,6 +99,7 @@ Button nearestButton(WinApplication* app, x86::CPU& cpu, int x, int y)
 }
 
 x86::reg32 s_pages[6];              // the pages at the last look; cleared outside the menu, as a new page may get an old address
+uint32_t s_names[6];                // and a sum of their names: after a race a page is in the list before it has its name
 bool s_options, s_main;             // the Options page or the first page is open
 
 // A page keeps its objects in a ring: the next and the last one are named in the words at Link of each, and at Children of the page.
@@ -200,11 +201,18 @@ void focus(WinApplication* app, x86::CPU& cpu, uint32_t now)
     static bool s_done = true;
     const auto word = [app](x86::reg32 address) -> x86::reg32 { return app->getMemory<x86::reg32>(address); };
     x86::reg32 pages[6] = {};
+    uint32_t names[6] = {};
     for (x86::reg32 i = 0; i < 6 && i <= word(Pages); ++i)
+    {
         pages[i] = word(Pages + 4 * i);
-    if (memcmp(pages, s_pages, sizeof(pages)))
+        names[i] = 2166136261u;
+        for (const char* c = &app->getMemory<char>(pages[i] + NameOfPage); i && *c && c < &app->getMemory<char>(pages[i] + NameOfPage + 32); ++c)
+            names[i] = (names[i] ^ uint8_t(*c)) * 16777619u;
+    }
+    if (memcmp(pages, s_pages, sizeof(pages)) || memcmp(names, s_names, sizeof(names)))
     {
         memcpy(s_pages, pages, sizeof(pages));
+        memcpy(s_names, names, sizeof(names));
         s_options = s_main = false;
         for (x86::reg32 i = 1; i < 6 && i <= pages[0]; ++i)
         {
@@ -313,6 +321,7 @@ void mainLoop(WinApplication* app, x86::CPU& cpu, uint32_t now)
     if (word(GameState) != MenuState)
     {
         memset(s_pages, 0, sizeof(s_pages));
+        memset(s_names, 0, sizeof(s_names));
         s_options = s_main = false;
         return;
     }
