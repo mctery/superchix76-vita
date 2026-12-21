@@ -1,12 +1,6 @@
 #ifndef WINAPI_D3D9_INTERNAL_H_
 #define WINAPI_D3D9_INTERNAL_H_
 
-// Direct3D 9 layer: COM objects in guest memory, Direct3D types, the device state machine that records frames
-// (platform/render.h) and the binding the effect layer (d3dx9.cpp) gives the device.
-//
-// A guest COM object is 8 bytes of guest memory: its vtable and a handle. The handle indexes the host object
-// table; vtable slots hold their own guest address, under which the method is registered.
-
 #include <lib/winapp.h>
 #include <lib/memmap.h>
 #include <winapi/types.h>
@@ -23,7 +17,6 @@ namespace win32 { namespace d3d9
 namespace render = pf::render;
 namespace texture = pf::texture;
 
-// Bitwise equality of count dwords at a and b.
 inline bool sameWords(const void* a, const void* b, uint32_t count)
 {
     const uint8_t* p = static_cast<const uint8_t*>(a);
@@ -38,8 +31,6 @@ inline bool sameWords(const void* a, const void* b, uint32_t count)
     }
     return true;
 }
-
-// ---- Constants and types -------------------------------------------------------------------------------------------
 
 enum : HRESULT
 {
@@ -86,7 +77,7 @@ enum : DWORD
 
 struct D3DMATRIX
 {
-    float m[16];        // rows
+    float m[16];
 };
 
 struct D3DVIEWPORT9
@@ -122,7 +113,7 @@ struct D3DDISPLAYMODE
 struct D3DLOCKED_RECT
 {
     LONG    Pitch;
-    DWORD   pBits;      // guest address
+    DWORD   pBits;
 };
 
 struct D3DSURFACE_DESC
@@ -182,7 +173,6 @@ struct D3DDEVICE_CREATION_PARAMETERS
     DWORD   BehaviorFlags;
 };
 
-// D3DCAPS9 as 76 DWORDs; the indices of the fields this layer sets.
 enum CapsField
 {
     CapsDeviceType = 0, CapsAdapterOrdinal, CapsCaps, CapsCaps2, CapsCaps3, CapsPresentationIntervals,
@@ -205,8 +195,6 @@ struct D3DCAPS9
 {
     DWORD field[CapsCount];
 };
-
-// ---- Objects -------------------------------------------------------------------------------------------------------
 
 enum Kind
 {
@@ -231,8 +219,6 @@ public:
 
     Kind kind() const               { return m_kind; }
     x86::reg32 guest() const        { return m_guest; }
-    // Deletes the object (and frees its guest block) on the last reference. Texture surfaces count their
-    // container's references, as in Direct3D.
     virtual ULONG addRef()
     {
         const ULONG refs = ++m_refs;
@@ -241,11 +227,8 @@ public:
         return refs;
     }
     virtual ULONG release();
-    // A reference of a binding that deferred calls change (device texture stages, vertex declaration, stream and
-    // indices, render target and depth; effect textures), counted apart as well.
     virtual void bind()             { ++m_bindings; addRef(); }
     virtual ULONG unbind()          { --m_bindings; return release(); }
-    // The addresses a binding slot holding this object holds: the object (a texture: and its level surfaces).
     virtual void slotValues(std::vector<const void*>& values) const     { values.push_back(this); }
 
     HRESULT QueryInterface(WinApplication* app, x86::CPU& cpu, const GUID* iid, x86::reg32* object);
@@ -254,21 +237,17 @@ public:
 
 private:
     friend x86::reg32 publish(WinApplication* app, Object* object);
-    // A reference other than a binding was added to an object only bindings held.
     void heldAgain();
 
     Kind        m_kind;
     uint32_t    m_refs;
     x86::reg32  m_guest;
     uint32_t    m_bindings = 0;
-    bool        m_boundOnly = false;    // counted in bridge::countBoundOnly
+    bool        m_boundOnly = false;
 };
 
-// Gives a host object its guest COM object (the vtable of its kind) and returns the guest address.
 x86::reg32 publish(WinApplication* app, Object* object);
-// The host object of a guest COM pointer; null for 0 or an unknown pointer (logged).
 Object* lookup(x86::reg32 guest);
-// Builds the vtables and registers the methods, once.
 void initInterfaces(WinApplication* app);
 
 class Device;
@@ -276,23 +255,15 @@ class Device;
 namespace bridge
 {
 
-// True on the thread that runs deferred calls (d3d9_native.h).
 bool onQueueThread();
-// Queue thread: the object is deleted by the next drain.
 void deleteLater(Object* object);
-// Objects that only bindings hold: added when one becomes so, removed when it is held again or deleted. While there
-// are any, a call that changes a binding slot holding one of them, or binds one of them, runs at once (its references
-// then change on the game thread). Game thread.
 void countBoundOnly(Object* object, bool bound);
-// A device is deleted.
 void deviceGone(const Device* device);
 
 }
 
-// Counts object publications and deletions.
 extern uint32_t g_objectGeneration;
 
-// A guest method that drains the deferred calls (d3d9_native.h) before it runs; cpu.ip is its slot address.
 template< MethodPtr M >
 void drained(WinApplication* app, x86::CPU& cpu)
 {
@@ -301,19 +272,15 @@ void drained(WinApplication* app, x86::CPU& cpu)
     bridge::afterDirect();
 }
 
-// A vtable slot: the method, or null for one that logs its name and guest address and traps.
 struct MethodEntry
 {
     const char* name;
     MethodPtr   method;
 };
-// Builds the vtable of a kind; slots in interface order.
 void buildInterface(WinApplication* app, Kind kind, const char* interfaceName, const MethodEntry* methods,
                     uint32_t count);
-// The effect interfaces (d3dx9.cpp).
 void initEffectInterfaces(WinApplication* app);
 
-// Guest entries of the methods native code calls directly (d3d9_native.cpp, d3d9_native.h).
 namespace guest
 {
 
@@ -356,12 +323,10 @@ void EffectEnd(WinApplication* app, x86::CPU& cpu);
 
 #define D3D_METHOD(cls, fn) { #fn, &win32::d3d9::drained<&win32::Wrapper<decltype(&cls::fn), &cls::fn>::stdcall> }
 #define D3D_NAMED(name, cls, fn) { name, &win32::d3d9::drained<&win32::Wrapper<decltype(&cls::fn), &cls::fn>::stdcall> }
-// A method that reads only what its object was created with: no drain.
 #define D3D_FIXED(cls, fn) { #fn, &win32::Wrapper<decltype(&cls::fn), &cls::fn>::stdcall }
 #define D3D_FIXED_NAMED(name, cls, fn) { name, &win32::Wrapper<decltype(&cls::fn), &cls::fn>::stdcall }
 #define D3D_TRAP(fn) { #fn, nullptr }
 
-// Logs a message once per call site.
 #define D3D_LOG_ONCE(...) do { static bool logged_ = false; if (!logged_) { logged_ = true; pf::logInfo(__VA_ARGS__); } } while (0)
 
 class Device;
@@ -402,7 +367,6 @@ public:
     static void fillCaps(D3DCAPS9* caps);
 };
 
-// Textures, cube textures and their surfaces.
 class Texture : public Object
 {
 public:
@@ -416,9 +380,7 @@ public:
     Device* device() const                      { return m_device; }
     bool valid() const                          { return m_storage != nullptr; }
     void fillDesc(UINT level, D3DSURFACE_DESC* desc) const;
-    // The surface of a level (and face), kept while the texture lives; one reference added for the caller.
     Surface* surface(WinApplication* app, uint32_t face, uint32_t level);
-    // Game thread, once per frame: drops kept linear copies over the byte cap whose uploads are finished.
     static void trimKept();
 
     HRESULT GetDevice(WinApplication* app, x86::CPU& cpu, x86::reg32* device);
@@ -444,7 +406,6 @@ public:
 private:
     HRESULT lock(uint32_t face, uint32_t level, D3DLOCKED_RECT* locked, const RECT* rect, DWORD flags);
     HRESULT unlock(uint32_t face, uint32_t level);
-    // The level's kept linear copy, taken out of the cache; null when there is none.
     MemMap* takeKept(uint32_t index, uint32_t* ticket);
     void keep(uint32_t index, MemMap* memory, uint32_t ticket);
 
@@ -454,12 +415,12 @@ private:
     render::TextureDesc     m_desc;
     DWORD                   m_format, m_usage, m_pool;
     render::TextureStorage* m_storage;
-    std::vector<MemMap*>    m_locks;        // per face * levels + level: the guest buffer of a lock
-    std::vector<uint32_t>   m_tickets;      // the upload reading a locked buffer (0: none)
+    std::vector<MemMap*>    m_locks;
+    std::vector<uint32_t>   m_tickets;
     std::vector<DWORD>      m_lockFlags;
-    std::vector<bool>       m_written;      // the level has been written since creation
-    std::vector<uint8_t>    m_lockCounts;   // locks so far, saturating at 2
-    std::vector<KeptLevel*> m_kept;         // the linear copy kept after the last unlock (KeptLevels lock)
+    std::vector<bool>       m_written;
+    std::vector<uint8_t>    m_lockCounts;
+    std::vector<KeptLevel*> m_kept;
     std::vector<Surface*>   m_surfaces;
 };
 
@@ -468,7 +429,7 @@ class Surface : public Object
 public:
     enum Role
     {
-        RoleLevel,          // a level (face) of a texture
+        RoleLevel,
         RoleBackBuffer,
         RoleDepth
     };
@@ -485,7 +446,6 @@ public:
     render::DepthStorage* depth() const     { return m_depth; }
     void setContainer(Texture* texture, uint32_t face, uint32_t level);
     void setDepth(render::DepthStorage* depth) { m_depth = depth; }
-    // The device is deleted before the surface: the surface no longer refers to it.
     void detachDevice()                     { m_device = nullptr; }
     ULONG addRef() override;
     ULONG release() override;
@@ -509,11 +469,9 @@ private:
     DWORD                   m_format;
     Texture*                m_container = nullptr;
     uint32_t                m_face = 0, m_level = 0;
-    render::DepthStorage*   m_depth = nullptr;      // owned for RoleDepth
+    render::DepthStorage*   m_depth = nullptr;
 };
 
-// Vertex and index buffers: the guest writes a shadow copy in guest memory; unlocks copy into the GPU buffer,
-// a new one when the current is still read by frames in flight (unless NOOVERWRITE).
 class Buffer : public Object
 {
 public:
@@ -524,10 +482,7 @@ public:
     bool valid() const                      { return m_storage != nullptr; }
     UINT size() const                       { return m_size; }
     DWORD format() const                    { return m_format; }
-    // Guest address of the memory Lock hands out (offset 0); it keeps the bytes written until the next write.
     x86::reg32 shadowAddress() const;
-    // Game thread: called at each last Unlock with the buffer's guest COM pointer and the locked range of its
-    // memory, before the bytes go to the GPU copy; null stops it.
     typedef void (*UnlockObserver)(x86::reg32 buffer, x86::reg32 data, UINT size);
     static void setUnlockObserver(UnlockObserver observer);
 
@@ -558,45 +513,38 @@ public:
     VertexDeclaration(Device* device, const D3DVERTEXELEMENT9* elements, uint32_t count, DWORD fvf);
 
     DWORD fvf() const                           { return m_fvf; }
-    // The layout of these elements at a stream stride (registered once per stride).
     uint8_t layout(uint32_t stride);
-    // Components of the TEXCOORD0 input (0: none).
     uint32_t texComponents() const              { return m_texComponents; }
     bool positionT() const                      { return m_layout.positionT; }
 
     HRESULT GetDevice(WinApplication* app, x86::CPU& cpu, x86::reg32* device);
     HRESULT GetDeclaration(WinApplication* app, x86::CPU& cpu, D3DVERTEXELEMENT9* elements, UINT* count);
 
-    // Layout of an FVF code; stride from the FVF.
     static render::VertexLayout fvfLayout(DWORD fvf, uint32_t* texComponents);
 
 private:
     Device*                         m_device;
     std::vector<D3DVERTEXELEMENT9>  m_elements;
     DWORD                           m_fvf;
-    render::VertexLayout            m_layout;   // stride 0
+    render::VertexLayout            m_layout;
     uint32_t                        m_texComponents = 0;
     uint32_t                        m_stride = 0;
     uint8_t                         m_layoutId = 0;
 };
 
-// ---- Recording: the game thread records state changes and draws; the render thread resolves them -----------------
-
-// Commands of a frame's stream: a header word (Command in bits 0-7, arguments above) and payload words.
 enum Command : uint8_t
 {
-    CmdRenderState,         // header: state << 8; value
-    CmdStageState,          // header: stage << 8 | type << 16; value
-    CmdSamplerState,        // header: sampler << 8 | type << 16; value
-    CmdTransform,           // header: transform << 8 (Transform); 16 floats
-    CmdViewport,            // D3DVIEWPORT9
-    CmdFixedState,          // FixedState, whole
-    CmdValues,              // header: block << 8; offset | count << 16; count floats
-    CmdDraw,                // DrawRecord
-    CmdProduct              // header: block << 8; offset | count << 16; FPSCR; count matrices, their product
+    CmdRenderState,
+    CmdStageState,
+    CmdSamplerState,
+    CmdTransform,
+    CmdViewport,
+    CmdFixedState,
+    CmdValues,
+    CmdDraw,
+    CmdProduct
 };
 
-// The VFP status and control register of the calling thread (0 and no effect off the Vita).
 inline uint32_t readFpscr()
 {
 #if defined(__arm__)
@@ -617,8 +565,6 @@ inline void writeFpscr(uint32_t value)
 #endif
 }
 
-// out = m[0] * m[1] (* m[2]) for count 2 or 3, multiplied left to right as D3DXMatrixMultiply does, with the
-// thread's FPSCR set to fpscr.
 void matrixProduct(const float* matrices, uint32_t count, uint32_t fpscr, float* out);
 
 enum Transform : uint8_t
@@ -626,12 +572,11 @@ enum Transform : uint8_t
     TransformWorld, TransformView, TransformProjection, TransformTexture0, TransformCount
 };
 
-// Growing word buffer, one per frame in flight.
 struct Stream
 {
     uint32_t*   data = nullptr;
     uint32_t    size = 0, capacity = 0;
-    bool        motionBlurEnhanced = false;     // the frame draws the enhanced motion blur (Device::motionBlurQuad)
+    bool        motionBlurEnhanced = false;
 
     uint32_t* append(uint32_t words)
     {
@@ -644,12 +589,9 @@ struct Stream
     void grow(uint32_t words);
 };
 
-// The stream of a frame index, emptied; game thread.
 Stream& frameStream(uint32_t frameIndex);
-// Render thread: completes the draws of a frame from its stream (Frame::resolve).
 void resolveFrame(render::Frame& frame);
 
-// Device state the draws read, mirrored on the render thread.
 struct FixedState
 {
     DWORD           renderStates[256];
@@ -668,29 +610,26 @@ enum : uint8_t
     NoEffect = 0xff
 };
 
-// The active effect pass of a draw: its kind and value blocks (parameters, shared parameters of its pool).
 struct EffectDraw
 {
     uint16_t    own, shared;
-    uint8_t     kind, pass;     // kind NoEffect: fixed function
+    uint8_t     kind, pass;
     uint8_t     pad[2];
 };
 
 struct DrawRecord
 {
-    uint32_t                        draw;       // index in Frame::draws; the game thread filled its geometry
+    uint32_t                        draw;
     uint8_t                         primitive, layout, texComponents, positionT;
     EffectDraw                      effect;
-    const render::TextureStorage*   textures[render::MaxSamplers];  // stage 0, or the pass's samplers
-    uint32_t                        deviceSamplers; // effect draws: Device::deviceSamplers() at the draw
-    const render::BufferStorage*    vertexStorage;  // the vertex buffer the geometry is in; null: frame arena
+    const render::TextureStorage*   textures[render::MaxSamplers];
+    uint32_t                        deviceSamplers;
+    const render::BufferStorage*    vertexStorage;
 };
-
-// ---- Effects (d3dx9.cpp) -------------------------------------------------------------------------------------------
 
 struct EffectBinding
 {
-    uint8_t         vertexProgram;          // render::VertexProgram
+    uint8_t         vertexProgram;
     uint8_t         fragmentProgram;
     uint8_t         samplerCount;
     render::Sampler samplers[render::MaxSamplers];
@@ -706,31 +645,19 @@ class EffectPass
 {
 public:
     virtual ~EffectPass() {}
-    // Game thread, per draw: the pass and the storages of its samplers (the rest null).
     virtual void record(EffectDraw& effect, const render::TextureStorage* textures[render::MaxSamplers]) const = 0;
 };
 
-// Game thread: value blocks changed while no frame recorded, sent whole.
 void syncEffectValues(Stream& stream);
-// Game thread: every value block sent whole with the next frame.
 void markEffectValuesDirty();
-// Render thread: floats of a value block, and what a pass draws with from mirrored blocks (shared may be null).
-// projected: stage 0 TEXTURETRANSFORMFLAGS has PROJECTED and the draw has four texture coordinates (ps_1_1 divides
-// them by the last one).
 uint32_t effectBlockFloats();
 void effectBinding(const EffectDraw& effect, const float* own, const float* shared, bool projected,
                    EffectBinding& binding);
 void effectVertexConstants(const EffectDraw& effect, const float* own, const float* shared, float* out);
 void effectFragmentConstants(const EffectDraw& effect, const float* own, const float* shared, float* out);
-// Car passes: the smallest diffuse alpha car_v outputs (DiffuseMin.w and DiffuseRange.w); false for other kinds or
-// when it has no lower bound.
 bool effectCarDiffuseAlpha(const EffectDraw& effect, const float* own, const float* shared, float* lowest);
-// The sampler stage a pass reads with its sampler slot (ps_1_1: tN reads stage N), or -1 for an unused slot.
 int effectSamplerStage(const EffectDraw& effect, uint32_t slot);
 
-// ---- Fixed-function resolution (d3d9_state.cpp, pure) ----------------------------------------------------------------
-
-// Texture stage state indices and values used here.
 enum : DWORD
 {
     D3DTSS_COLOROP = 1, D3DTSS_COLORARG1 = 2, D3DTSS_COLORARG2 = 3, D3DTSS_ALPHAOP = 4, D3DTSS_ALPHAARG1 = 5,
@@ -749,12 +676,12 @@ struct FixedStage
     DWORD colorOp, colorArg1, colorArg2;
     DWORD alphaOp, alphaArg1, alphaArg2;
     DWORD transformFlags;
-    bool  textured;         // a texture is bound to stage 0
+    bool  textured;
 };
 
 struct FixedResult
 {
-    uint8_t fragmentProgram;    // FpFixedColor, FpFixedTexture or FpFixedProjected
+    uint8_t fragmentProgram;
     float   textureMask[4];
     float   scale[4];
     float   addMask[4];
@@ -762,30 +689,19 @@ struct FixedResult
     float   factorMask[4];
 };
 
-// Stage 0 colour and alpha operations as program and masks; unsupported operations are logged and approximated.
 FixedResult resolveFixed(const FixedStage& stage);
-// Texture coordinate padding for an input of n components: missing components become (.., 1, 0).
 void texturePad(uint32_t components, float pad[4]);
-// Alpha test constants (sign, threshold) for D3DCMP func and ALPHAREF; false: the test always passes.
 bool alphaTest(DWORD func, DWORD ref, float out[2]);
 
 struct BlendFactorDraw
 {
-    DWORD   src, dst;           // D3DBLEND; BLENDFACTOR / INVBLENDFACTOR replaced
-    uint8_t output;             // render::FactorOutput
-    float   factor[4];          // uBlendFactor (rgba)
+    DWORD   src, dst;
+    uint8_t output;
+    float   factor[4];
 };
-// BLENDFACTOR (14) and INVBLENDFACTOR (15) blends as fixed factors and a program factor output. variants: the
-// program has factor variants and no alpha test; alphaWrite: the colour mask writes alpha. What is not exact is
-// logged and approximated (14 as ONE, 15 as ZERO).
 BlendFactorDraw resolveBlendFactor(DWORD src, DWORD dst, DWORD op, DWORD factor, bool variants, bool alphaWrite);
-// Row-vector product out = a * b.
 void multiply(const float* a, const float* b, float* out);
-// The same product with the same float results; NEON when the calling thread's FPSCR rounds to nearest with
-// flush-to-zero and default NaN (the modes NEON always uses).
 void multiplyFast(const float* a, const float* b, float* out);
-
-// ---- Device --------------------------------------------------------------------------------------------------------
 
 enum : DWORD
 {
@@ -795,7 +711,6 @@ enum : DWORD
     MaxSamplerStages = 16
 };
 
-// Bits of a stage in Device::deviceSamplers.
 enum : uint32_t
 {
     DeviceTexture = 1, DeviceAddressU = 2, DeviceAddressV = 4, DeviceMagFilter = 8, DeviceMinFilter = 16,
@@ -810,16 +725,11 @@ public:
 
     void setEffectPass(const EffectPass* pass)  { m_effectPass = pass; }
     const EffectPass* effectPass() const        { return m_effectPass; }
-    // Stages 0..3, 8 bits each (DeviceTexture, DeviceAddressU ...): the device texture and sampler states written
-    // after the last effect Pass or effect SetTexture of that stage. These win over the pass's own for effect draws.
     uint32_t deviceSamplers() const             { return m_deviceSamplers; }
     void effectPassApplied()                    { m_deviceSamplers = 0; }
     void effectTextureApplied(uint32_t stage)   { m_deviceSamplers &= ~(uint32_t(DeviceTexture) << (stage * 8)); }
-    // The stream of the frame being recorded; null between frames.
     Stream* stream() const                      { return m_stream; }
-    // A depth surface is destroyed: it leaves the list whose depths follow the msaa mode.
     void forgetDepth(Surface* surface);
-    // What draws need bound: stream 0 and its stride, indices, a declaration, the FVF.
     void bindings(bool& stream, UINT& stride, bool& indices, bool& declaration, DWORD& fvf) const
     {
         stream = m_state.stream != nullptr;
@@ -828,15 +738,12 @@ public:
         declaration = m_state.declaration != nullptr;
         fvf = m_state.fvf;
     }
-    // Addresses of the binding slots (bridge::countBoundOnly); null for a stage, stream or index without one.
     const void* textureSlot(DWORD stage) const  { return stage < MaxSamplerStages ? &m_state.textures[stage] : nullptr; }
     const void* declarationSlot() const         { return &m_state.declaration; }
     const void* streamSlot(UINT stream) const   { return stream == 0 ? &m_state.stream : nullptr; }
     const void* indicesSlot() const             { return &m_state.indices; }
     const void* targetSlot(DWORD index) const   { return index == 0 ? &m_state.target : nullptr; }
     const void* depthSlot() const               { return &m_state.depth; }
-    // Appends the slots that hold one of values (Object::slotValues of the objects only bindings hold). Game thread,
-    // no queued calls.
     void boundOnlySlots(const std::vector<const void*>& values, std::vector<const void*>& slots) const;
 
     HRESULT TestCooperativeLevel(WinApplication* app, x86::CPU& cpu);
@@ -909,9 +816,6 @@ public:
     HRESULT DrawPrimitive(WinApplication* app, x86::CPU& cpu, DWORD type, UINT start, UINT count);
     HRESULT DrawIndexedPrimitive(WinApplication* app, x86::CPU& cpu, DWORD type, LONG baseVertex, UINT minIndex,
                                  UINT vertices, UINT startIndex, UINT count);
-    // Native callers: memory of the frame being recorded for vertex data (null when the frame's vertex arena is
-    // full), and DrawIndexedPrimitive with base vertex 0 that reads the stream's vertices from such memory instead of
-    // the stream's buffer; stream stride, declaration and indices as set.
     void* frameVertices(WinApplication* app, x86::CPU& cpu, uint32_t bytes);
     HRESULT drawIndexedFrameVertices(WinApplication* app, x86::CPU& cpu, DWORD type, UINT minIndex, UINT vertices,
                                      UINT startIndex, UINT count, const void* data);
@@ -953,13 +857,10 @@ private:
 
     void defaults();
     void resetBackBuffer(const D3DPRESENT_PARAMETERS& params);
-    // Sets a state slot with a binding reference (Object::bind).
     template< typename T > void bindSlot(T*& slot, T* object);
     render::Frame* frame(WinApplication* app, x86::CPU& cpu);
     render::Scene* scene();
-    // False when the frame's viewport table is full (the frame then takes no more draws).
     bool viewportIndex(render::Frame& frame, const render::Viewport& viewport, uint16_t* index);
-    // Records a state change for the render thread (header and one value word).
     void record(uint32_t header, DWORD value);
     void recordWords(uint32_t header, const void* payload, uint32_t words);
     void submit();
@@ -967,15 +868,8 @@ private:
                  const uint16_t* indices, uint32_t vertexCount, uint8_t layout, uint32_t texComponents,
                  bool positionT, render::BufferStorage* vertexStorage, render::BufferStorage* indexStorage);
     VertexDeclaration* fvfDeclaration(DWORD fvf);
-    // Enhanced motion blur (bridge::setMotionBlurEnhanced): the motion blur passes sample texel centres, and the
-    // composite (filter1 with BLENDFACTOR/INVBLENDFACTOR, FactorAlphaMask) leaves the centre of the screen sharp and
-    // covers the rest more towards the edges and the faster the camera moves. Adjusts a 48-byte filter quad
-    // (position, colour, four texture coordinates) of these passes.
     void motionBlurQuad(float* vertices);
-    // Game thread, when a frame is opened: takes the msaa sample count of bridge::setMsaaSamples; when it changed,
-    // every depth surface gets a depth for the new count (the old one is freed after the frames using it).
     void applyMsaa();
-    // A depth for the current msaa mode, or a single-sampled one when that cannot be allocated (its scenes stay 1x).
     render::DepthStorage* createDepth(uint32_t width, uint32_t height);
 
     WinApplication*         m_app;
@@ -988,23 +882,22 @@ private:
     Surface*                m_autoDepth = nullptr;
     const EffectPass*       m_effectPass = nullptr;
     uint32_t                m_deviceSamplers = 0;
-    bool                    m_motionBlurEnhanced = false;   // the frame being recorded draws the enhanced motion blur
-    uint32_t                m_msaaSamples = 1;      // samples of the depths created now and of the frames opened
-    std::vector<Surface*>   m_depthSurfaces;        // the auto depth and CreateDepthStencilSurface surfaces alive
-    uint32_t                m_blurPasses = 0;       // half-size motion blur quads since the last composite
-    float                   m_blurStep[4] = {};     // per-tap offsets of the zoom: left, top, right, bottom edge
+    bool                    m_motionBlurEnhanced = false;
+    uint32_t                m_msaaSamples = 1;
+    std::vector<Surface*>   m_depthSurfaces;
+    uint32_t                m_blurPasses = 0;
+    float                   m_blurStep[4] = {};
     std::vector<VertexDeclaration*> m_fvfDeclarations;
     DWORD                   m_lights[8][26] = {};
     BOOL                    m_lightEnabled[8] = {};
     DWORD                   m_material[17] = {};
 
-    // Recording
     render::Frame*          m_frame = nullptr;
-    bool                    m_sceneOpen = false;    // m_frame's last scene is the current target
+    bool                    m_sceneOpen = false;
     uint32_t                m_vblanks;
     bool                    m_frameFull = false;
     Stream*                 m_stream = nullptr;
-    bool                    m_stateDirty = true;    // changed while no frame recorded: sent whole before a draw
+    bool                    m_stateDirty = true;
 };
 
 }}
@@ -1012,7 +905,6 @@ private:
 namespace win32
 {
 
-// Guest COM pointers as host objects in method arguments (null for 0).
 #define D3D9_UNPACKER(type)                                                     \
 template<> struct Unpacker<type*>                                               \
 {                                                                               \

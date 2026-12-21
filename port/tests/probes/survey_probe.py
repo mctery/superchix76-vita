@@ -1,4 +1,3 @@
-# Runs on after the loading until the game updates the camera for the first picture of the race, with the flight along the track (SURVEY=1) or without
 native = address['_ZN4sc766native10sub_417a30EPN5win3214WinApplicationERN3x863CPUE'] & ~1; guest = address['_ZN4sc7616sub_417a30_guestEPN5win3214WinApplicationERN3x863CPUE'] & ~1
 state = [0]
 def entered(uc, a, size, data):

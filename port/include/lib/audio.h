@@ -12,7 +12,6 @@ namespace win32
 
 class AudioBuffer;
 
-// PCM sample layout: 1 or 2 channels, 8-bit unsigned or 16-bit signed samples.
 struct AudioFormat
 {
     x86::reg32 channels;
@@ -22,7 +21,6 @@ struct AudioFormat
     x86::reg32 frameBytes() const { return channels * bitsPerSample / 8; }
 };
 
-// DirectSound3D: where the listener is, which way it faces and how distance and speed change sounds.
 struct AudioListener
 {
     float position[3] = { 0, 0, 0 }, velocity[3] = { 0, 0, 0 };
@@ -30,36 +28,30 @@ struct AudioListener
     float distanceFactor = 1.0f, rolloffFactor = 1.0f, dopplerFactor = 1.0f;
 };
 
-// The place of a buffer with 3D control.
 struct AudioSpatial
 {
     enum { Normal, HeadRelative, Disabled };
 
-    bool        enabled = false;        // created with DSBCAPS_CTRL3D
-    bool        muteAtMaximum = false;  // DSBCAPS_MUTE3DATMAXDISTANCE
+    bool        enabled = false;
+    bool        muteAtMaximum = false;
     x86::reg32  mode = Normal;
     float       position[3] = { 0, 0, 0 }, velocity[3] = { 0, 0, 0 };
     float       minimum = 1.0f, maximum = 1.0e9f;
 };
 
-// An event set when a buffer's play cursor passes an offset, or when it stops (offset ~0).
 struct AudioNotification
 {
     x86::reg32  offset, event;
 };
 
-// SceAudioOut port fed by a mixer thread on the audio core, 16-bit stereo. The port runs at the primary buffer's
-// rate (SetFormat) when SceAudioOut supports it, else at 48 kHz; buffers at other rates are resampled. Each output
-// block is about 20 ms; the port queues one block while the next is mixed, so the hardware is never starved as
-// long as the game keeps its buffers filled.
 class AudioDevice : public GenericResource
 {
     friend class AudioBuffer;
 public:
     static constexpr x86::reg32 s_channelCount = 2;
-    static constexpr x86::reg32 s_defaultRate = 44100;      // that of CD music
-    static constexpr x86::reg32 s_maxGrain = 1024;          // frames per output block, at most
-    static constexpr x86::sreg32 s_unityGain = 1 << 15;     // Q15 gains
+    static constexpr x86::reg32 s_defaultRate = 44100;
+    static constexpr x86::reg32 s_maxGrain = 1024;
+    static constexpr x86::sreg32 s_unityGain = 1 << 15;
     static constexpr AudioFormat s_outputFormat = { s_channelCount, 16, s_defaultRate };
 
     AudioDevice();
@@ -68,18 +60,14 @@ public:
     void play(AudioBuffer* buffer, bool looping);
     void stop(AudioBuffer* buffer);
     pf::Mutex& mutex() { return m_mutex; }
-    // With the mutex held.
     AudioListener& listener() { return m_listener; }
-    // Output rate for the primary buffer's format; applied before the next block.
     void setOutputRate(x86::reg32 sampleRate);
-    // Adds its sound to every block (the CD player). Called on the audio thread.
     typedef void (*Source)(x86::sreg32* accumulator, x86::reg32 frames, x86::reg32 rate);
     void setSource(Source source)                   { m_source.store(source); }
 
 private:
     static int threadEntry(void* self);
     void run();
-    // Port rate for a requested rate, and frames per block at a rate.
     static x86::reg32 portRate(x86::reg32 sampleRate);
     static x86::reg32 grainFrames(x86::reg32 sampleRate);
     bool configurePort(x86::reg32 rate);
@@ -90,9 +78,9 @@ private:
     std::vector<AudioBuffer*>   m_playingBuffers;
     AudioListener               m_listener;
     std::atomic<Source>         m_source{ nullptr };
-    x86::sreg32                 m_masterGain[s_channelCount];   // primary buffer volume and pan
-    x86::reg32                  m_rate;                         // port rate (audio thread, and m_mutex)
-    x86::reg32                  m_grain;                        // frames per block (audio thread)
+    x86::sreg32                 m_masterGain[s_channelCount];
+    x86::reg32                  m_rate;
+    x86::reg32                  m_grain;
     std::atomic<x86::reg32>     m_requestedRate;
     std::atomic<bool>           m_running;
     pf::Thread*                 m_thread;
@@ -100,12 +88,6 @@ private:
     x86::sreg16                 m_output[s_maxGrain * s_channelCount];
 };
 
-// DirectSound-style ring buffer in guest memory. While playing, the mixer reads it from the play
-// cursor at the buffer's frequency, resampled to the output rate: a looping buffer wraps until it is
-// stopped, any other buffer stops at its end and rewinds. A primary buffer not written for a whole
-// lap plays silence. Volume and pan are in hundredths of a decibel. The play cursor the game reads
-// moves through each mixed block in real time, from the block's start at its mix to its end one
-// block duration later, so it never passes what the mixer has read.
 class AudioBuffer : public GenericResource
 {
     friend class AudioDevice;
@@ -113,16 +95,13 @@ public:
     static constexpr x86::reg32 s_primaryBufferBytes = 4096 * AudioDevice::s_channelCount * sizeof(x86::sreg16);
 
     AudioBuffer(AudioDevice* device, WinApplication* app, x86::reg32 bufferSize, const AudioFormat& format, bool primary);
-    // A buffer of its own that plays the same samples (DuplicateSoundBuffer).
     explicit AudioBuffer(const AudioBuffer& original);
     ~AudioBuffer();
 
-    // COM objects using the buffer (the buffer and its 3D and notification interfaces); true when none is left.
     void acquire()                      { ++m_references; }
     bool release()                      { return --m_references == 0; }
 
     AudioDevice* device() const         { return m_device; }
-    // Changed with the device's mutex held; used from the next block on.
     AudioSpatial& spatial()             { return m_spatial; }
     void setNotifications(const std::vector<AudioNotification>& notifications);
 
@@ -137,29 +116,20 @@ public:
     void play(bool looping);
     void stop();
     bool playing() const;
-    // Guest address of the buffer memory.
     x86::reg32 lock() const;
-    // The game has written new data.
     void unlock();
-    // Byte offset of the play cursor: within the last mixed block by the time since its mix; everything
-    // before it has been mixed.
     x86::reg32 position() const;
     void setPosition(x86::reg32 offset);
 
-    // A primary buffer's format also sets the output rate.
     void setFormat(const AudioFormat& format);
     void setVolume(x86::sreg32 volume);
     void setPan(x86::sreg32 pan);
-    // 0 selects the format's sample rate.
     void setFrequency(x86::reg32 frequency);
 
 private:
-    // Adds `frames` output frames at outputRate into the stereo accumulator; returns false once a
-    // non-looping buffer has reached its end.
     bool mixInto(x86::sreg32* accumulator, x86::reg32 frames, x86::reg32 outputRate, const x86::sreg32* masterGain);
     void updateGain();
-    void describe(const AudioListener& listener) const;     // to the log
-    // Factors of the two channels and of the frequency from the place of the buffer.
+    void describe(const AudioListener& listener) const;
     void place(const AudioListener& listener, float (&gain)[2], float& rate) const;
     void notify(x86::reg32 from, x86::reg32 frames, bool ended);
 
@@ -169,17 +139,17 @@ private:
     x86::reg32          m_bufferSize;
     std::shared_ptr<MemMap> m_memmap;
     AudioSpatial        m_spatial;
-    float               m_lastGain[2] = { -1.0f, -1.0f };   // place factors at the end of the last block
+    float               m_lastGain[2] = { -1.0f, -1.0f };
     std::vector<AudioNotification> m_notifications;
     const x86::reg8*    m_data;
     AudioFormat         m_format;
-    x86::reg32          m_position;     // next frame the mixer reads, in bytes, frame aligned
-    x86::reg32          m_blockIndex;   // frame index at the start of the last mixed block
-    x86::reg32          m_blockFrames;  // source frames of that block, 0 when there is none
-    x86::reg32          m_blockUs;      // its output duration
-    uint64_t            m_blockStartUs; // time of its mix
-    x86::reg32          m_staleFrames;  // frames mixed since the last unlock, up to one lap
-    x86::reg32          m_phase;        // fraction of the current source frame, 16 bits
+    x86::reg32          m_position;
+    x86::reg32          m_blockIndex;
+    x86::reg32          m_blockFrames;
+    x86::reg32          m_blockUs;
+    uint64_t            m_blockStartUs;
+    x86::reg32          m_staleFrames;
+    x86::reg32          m_phase;
     x86::reg32          m_frequency;
     x86::sreg32         m_volume;
     x86::sreg32         m_pan;
@@ -191,4 +161,4 @@ private:
 
 }
 
-#endif /*!LIB_AUDIO_H_*/
+#endif

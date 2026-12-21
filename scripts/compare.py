@@ -1,5 +1,3 @@
-# compare.py <a.bin> <b.bin>: two records of the same test (record=<name> in sc76.cfg, port/src/port/record.cpp), picture by
-# picture: where they first differ, and by how much.
 import sys
 import numpy as np
 T = np.dtype([('state', '<u4'), ('clock', '<u4'), ('draws', '<u4'), ('vertices', '<u4'), ('indices', '<u4'), ('cars', '<f4', (8, 6)),

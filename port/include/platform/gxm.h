@@ -1,9 +1,6 @@
 #ifndef PLATFORM_GXM_H_
 #define PLATFORM_GXM_H_
 
-// The display device: the game window's front-buffer image (565 pixels) scaled to the display through a gamma
-// table, and the Direct3D frames of platform/render.h. Everything in this header is platform neutral.
-
 #include <platform/render.h>
 #include <cstdint>
 
@@ -13,13 +10,13 @@ enum
 {
     DisplayWidth    = 960,
     DisplayHeight   = 544,
-    MaxWindowWidth  = 1024,     // largest game window
+    MaxWindowWidth  = 1024,
     MaxWindowHeight = 768
 };
 
 struct Rect
 {
-    int x0, y0, x1, y1;     // [x0, x1) x [y0, y1); empty when x0 >= x1 or y0 >= y1
+    int x0, y0, x1, y1;
 
     bool empty() const { return x0 >= x1 || y0 >= y1; }
     void unite(const Rect& r);
@@ -33,72 +30,37 @@ public:
     bool init();
     void shutdown();
 
-    // Writes rows of 565 pixels (stride in pixels) into the front image of a width x height window over the
-    // rectangle area and shows the result at the next vblank. A new window size clears the image. Any thread;
-    // calls are serialised by the caller. Never waits for the GPU.
     void writeFront(const uint16_t* pixels, uint32_t stride, uint32_t width, uint32_t height, const Rect& area);
 
-    // Everything shown from now on is colour^(1/gamma).
     void setGamma(float gamma);
-    // Display rectangle a width x height window is shown in: the largest centred one of its proportions.
     static Rect windowRect(uint32_t width, uint32_t height);
 
-    // ---- Direct3D frames and resources: game thread only ----
-
-    // A frame slot to record a frame with a width x height back buffer into. Waits while every slot is in flight;
-    // the caller releases the execution lock around the call.
     render::Frame* beginFrame(uint32_t width, uint32_t height);
-    // Queues the recorded frame: drawn on the render thread and shown vblanks vblanks after the previous image
-    // (1: 60 Hz, 2: 30 Hz), in the window rectangle of its back buffer. Never waits.
     void submitFrame(render::Frame* frame, uint32_t vblanks);
-    // A vertical blank that was seen lately: its number (sceDisplayGetVcount) and when it was (perf::now()). False before the first.
     bool lastVblank(uint32_t* number, uint32_t* us) const;
-    // Pictures with a showAt that came too late for it since the last call.
     uint32_t latePictures();
-    uint32_t repeatedPictures();       // stayed on the display longer than planned, since the last call
-    // Periods by which the last picture with a showAt appeared after it (0: on time), and how many in a row were as late.
+    uint32_t repeatedPictures();
     uint32_t lateness(uint32_t* inRow) const;
-    // Index of the newest frame the GPU has finished; every older frame is finished too.
     uint32_t completedFrame();
-    // Game thread, after submitFrame: waits until at most `ahead` of the submitted frames are not drawn yet. The next frame
-    // then starts from fresh input, instead of waiting in beginFrame with the input already read.
     void limitFramesAhead(uint32_t ahead);
-    // From reading the input to the vertical blank that shows the picture made from it, in microseconds, since the last call:
-    // average and longest. False when no picture was shown.
     bool inputDelay(uint32_t* average, uint32_t* longest);
-    // Index of the newest frame begun (render::Frame::index), 0 before the first.
     uint32_t lastBegunFrame() const;
-    // Program list: after init, before the game draws or registers vertex layouts. Creates the shader programs listed
-    // in path (written by an earlier run) now instead of at their first draw, and lists every program created in
-    // path at shutdown.
     void usePrograms(const char* path);
     bool busy(const render::Resource& resource) { return resource.lastUse > completedFrame(); }
 
-    // Null when out of memory. Target textures are rendered to and sampled; the others are written by
-    // writeTexture. Contents start undefined.
     render::TextureStorage* createTexture(const render::TextureDesc& desc);
-    // One level of one face (0 unless a cube) in the Direct3D layout (rows of pitch bytes), to or from the
-    // texture. Writing a busy texture changes what frames in flight show.
     void writeTexture(render::TextureStorage* texture, uint32_t face, uint32_t level, const void* data,
                       uint32_t pitch);
     void readTexture(const render::TextureStorage* texture, uint32_t face, uint32_t level, void* data,
                      uint32_t pitch);
-    // Every level and face of a texture of the same description.
     void copyTexture(render::TextureStorage* to, const render::TextureStorage* from);
-    // The same write and copy on a worker thread; the result is the upload's ticket (0: done at once). Uploads
-    // touching one texture run in the order they were queued, and the direct calls above wait for them. data must
-    // stay unchanged until uploadDone(ticket). TextureStorage::uploads counts a texture's queued writes; frames
-    // recorded while it is not 0 set Frame::uploads, and the render thread waits for them before drawing.
     uint32_t writeTextureAsync(render::TextureStorage* texture, uint32_t face, uint32_t level, const void* data,
                                uint32_t pitch);
     uint32_t copyTextureAsync(render::TextureStorage* to, const render::TextureStorage* from);
     bool uploadDone(uint32_t ticket);
     void waitUpload(uint32_t ticket);
-    // samples: 1, or 2 or 4 for a depth the multisampled scenes of frames with that Frame::msaaSamples use.
     render::DepthStorage* createDepth(uint32_t width, uint32_t height, uint32_t samples);
-    // Vertex or index data; BufferStorage::data is written directly.
     render::BufferStorage* createBuffer(uint32_t size);
-    // Freed once the frames that may still read the resource and its queued uploads are finished.
     void release(render::TextureStorage* texture);
     void release(render::DepthStorage* depth);
     void release(render::BufferStorage* buffer);

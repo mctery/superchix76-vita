@@ -1,5 +1,4 @@
 #!/bin/zsh
-# get.sh: download JDK and Ghidra from their official releases, check SHA-256, unpack beside this folder.
 cd "${0:A:h}"
 curl -fsSL -C - -o jdk.tar.gz 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5.1_2.tar.gz' &
 curl -fsSL -C - -o ghidra.zip 'https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip' &

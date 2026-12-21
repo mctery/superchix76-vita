@@ -8,9 +8,6 @@
 namespace win32
 {
 
-// Recursive mutex: guest CRITICAL_SECTION / mutex HANDLE, and the host's own locks. Lightweight unless the kernel
-// mutex's hand-off on unlock matters: Kernel passes it to the first waiter (FIFO), KernelPriority to the waiter with
-// the highest thread priority (the execution lock, WinApplication::yieldContext).
 class Mutex : public GenericResource
 {
 public:

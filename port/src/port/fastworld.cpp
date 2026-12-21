@@ -1,5 +1,3 @@
-// Small functions of the game that run very often in a race, written natively (see fastdraw.cpp): what is in view (0x46eca0,
-// 0x43b1f0), vectors and matrices, the pools the game takes its objects from (0x46b860).
 #include "guestcode.h"
 #include "neon.h"
 
@@ -15,7 +13,7 @@ namespace native
 namespace
 {
 
-struct Volume                           // what a mesh fills: a sphere and a box
+struct Volume
 {
     uint32_t    flags;
     float       centre[3], radius;
@@ -23,12 +21,12 @@ struct Volume                           // what a mesh fills: a sphere and a box
 };
 static_assert(sizeof(Volume) == 0x2c, "Volume");
 
-struct Plane { float x, y, z, d; uint32_t sides; };     // sides: bytes 0 to 2, for which axes the low end is the nearer one
+struct Plane { float x, y, z, d; uint32_t sides; };
 
 struct Frustum { Plane planes[6]; float high[3], low[3]; };
 static_assert(offsetof(Frustum, high) == 0x78, "Frustum");
 
-struct Planes                           // all six, by component; the last two twice
+struct Planes
 {
     float32x4x4_t   a, b;
     explicit Planes(const Frustum& f)
@@ -53,7 +51,7 @@ const uint32_t Sign = 0x80000000;
 uint32_t sphereInView(const Frustum& f, const float* centre, float radius)
 {
     const float32x4_t r = vdupq_n_f32(radius);
-    const float32x4_t c = vld1q_f32(centre);                    // (the fourth is the radius, masked below)
+    const float32x4_t c = vld1q_f32(centre);
     const uint32x4_t axes = vcombine_u32(vdup_n_u32(Sign), vcreate_u32(Sign));
     const uint32x4_t beyond = vorrq_u32(vreinterpretq_u32_f32(vsubq_f32(vaddq_f32(c, r), vld1q_f32(f.low))),
                                         vreinterpretq_u32_f32(vaddq_f32(vsubq_f32(vld1q_f32(f.high), c), r)));
@@ -98,7 +96,7 @@ uint32_t boxInView(const Frustum& f, const float* high, const float* low)
     return in ? Inside : Partly;
 }
 
-inline void transform(const float* p, const float* m, float* out)       // 0x46bc00
+inline void transform(const float* p, const float* m, float* out)
 {
     const float x = p[0], y = p[1], z = p[2];
     out[0] = x * m[0] + m[3] * y + m[6] * z + m[9];
@@ -108,7 +106,6 @@ inline void transform(const float* p, const float* m, float* out)       // 0x46b
 
 }
 
-// What of a volume is in view (frustum, volume, matrix or 0, where to put the volume in the world or 0): 0 all, 1 a part, 2 nothing.
 void sub_46eca0(App*, CPU& cpu)
 {
     const Frustum& f = *at<Frustum>(arg(cpu, 1));
@@ -123,11 +120,11 @@ void sub_46eca0(App*, CPU& cpu)
         return ret(cpu, boxInView(f, v.high, v.low));
     }
     const float* m = at<float>(matrix);
-    if (!(*at<uint8_t>(matrix + 0x30) & 1))             // turned: only the sphere can be used
+    if (!(*at<uint8_t>(matrix + 0x30) & 1))
     {
         float centre[4];
         transform(v.centre, m, centre);
-        float longest = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];        // 0x46be00
+        float longest = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
         const float b = m[3] * m[3] + m[4] * m[4] + m[5] * m[5], c = m[6] * m[6] + m[7] * m[7] + m[8] * m[8];
         if (b > longest) longest = b;
         if (c > longest) longest = c;
@@ -148,8 +145,6 @@ void sub_46eca0(App*, CPU& cpu)
     ret(cpu, boxInView(f, w.high, w.low));
 }
 
-// Calls a function for everything in view near the camera (?, camera, function, two arguments): the things of five sectors of the
-// track, each once.
 void sub_43b1f0(App* app, CPU& cpu)
 {
     const reg32 camera = arg(cpu, 2), function = arg(cpu, 3), argument1 = arg(cpu, 4), argument2 = arg(cpu, 5);
@@ -193,9 +188,6 @@ void sub_43b1f0(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// Gives an object back to its pool (pool, object): looks for it in the pool's blocks. Where an object was found is kept, because the
-// game gives the same objects back again and again and the search was the slow part. A kept place counts only while its block is
-// still one of the pool's and still has the object at that place. An object is in one block only, so the result is the same.
 void sub_46b860(App*, CPU& cpu)
 {
     const reg32 pool = arg(cpu, 1), object = arg(cpu, 2), head = pool + 0x1c;
@@ -239,14 +231,12 @@ void sub_46b860(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// The vector with the length 1 (in, out).
 void sub_46d4d0(App*, CPU& cpu)
 {
     normalise(at<float>(arg(cpu, 1)), at<float>(arg(cpu, 2)));
     ret(cpu);
 }
 
-// A free place in a block of a pool (block, where to put its number, pool): 0 when the block is full.
 void sub_46b9d0(App*, CPU& cpu)
 {
     const reg32 block = arg(cpu, 1), pool = arg(cpu, 3);
@@ -265,14 +255,13 @@ void sub_46b9d0(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// The box around the four corners of a quad, its place and size (quad, wheel, offset).
 void sub_4447b0(App*, CPU& cpu)
 {
     const reg32 quad = arg(cpu, 1), wheel = arg(cpu, 2);
     const float *p = at<float>(word(quad + 0x44)), *offset = at<float>(arg(cpu, 3)), *w = at<float>(wheel);
     float *high = at<float>(quad + 0x20), *low = at<float>(quad + 0x2c), *place = at<float>(quad + 0x10);
     float32x4_t lowest = vld1q_f32(p), highest = lowest;
-    for (int i = 0; i < 3; ++i)                             // (the last one has a word of something else behind it)
+    for (int i = 0; i < 3; ++i)
     {
         p += 3;
         const float32x4_t v = vld1q_f32(p);
@@ -290,7 +279,6 @@ void sub_4447b0(App*, CPU& cpu)
     ret(cpu);
 }
 
-// The triangles of a mesh that touch the box at [0x4f259c] (mesh): marks them and their corners, and puts the mesh on a list.
 void sub_486a60(App* app, CPU& cpu)
 {
     const reg32 mesh = arg(cpu, 1), entry = call(app, cpu, sub_486c80, { mesh });
@@ -305,7 +293,7 @@ void sub_486a60(App* app, CPU& cpu)
     const float32x4_t x0 = vdupq_n_f32(box[0]), y0 = vdupq_n_f32(box[1]), z0 = vdupq_n_f32(box[2]);
     const float32x4_t x1 = vdupq_n_f32(box[3]), y1 = vdupq_n_f32(box[4]), z1 = vdupq_n_f32(box[5]);
     const auto signs = [](float32x4_t a, float32x4_t b) { return vreinterpretq_u32_f32(vsubq_f32(a, b)); };
-    for (int i = 0; i < vertices; i += 4, p += 12)          // (may read a little beyond the last one)
+    for (int i = 0; i < vertices; i += 4, p += 12)
     {
         const float32x4x3_t v = vld3q_f32(p);
         uint32x4_t c = signs(v.val[0], x1);

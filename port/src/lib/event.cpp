@@ -12,24 +12,21 @@ static const x86::reg32 WAIT_TIMEOUT = 0x102;
 static const x86::reg32 WAIT_FAILED = 0xffffffff;
 static const size_t MAXIMUM_WAIT_OBJECTS = 64;
 
-// One blocked WaitFor*Object call. Lives on the waiting thread's stack while it is registered.
 struct EventWaiter
 {
-    Event**         events;     // null once the object is closed
+    Event**         events;
     size_t          count;
     bool            waitAll;
-    bool            done;       // satisfied; result is valid
-    bool            posted;     // semaphore posted and not taken yet
+    bool            done;
+    bool            posted;
     x86::reg32      result;
-    x86::reg32      threadId;   // guest thread (mutex ownership)
+    x86::reg32      threadId;
     pf::Semaphore*  semaphore;
 };
 
-// Guards all object state, the waiter lists and the semaphore pool. The lock and unlock calls are full barriers, so
-// guest data published before a signal is visible to the thread the signal wakes.
 static pf::LwMutex*                 s_lock = nullptr;
-static std::vector<EventWaiter*>    s_waiters;      // every registered waiter, for broadcastTerminate
-static std::vector<pf::Semaphore*>  s_semaphores;   // idle wake-up semaphores, count 0
+static std::vector<EventWaiter*>    s_waiters;
+static std::vector<pf::Semaphore*>  s_semaphores;
 static std::unordered_map<x86::reg32, Event*> s_handles;
 
 static void wake(EventWaiter& waiter)
@@ -52,7 +49,6 @@ Event::Event(Kind kind, bool initialState, x86::reg32 count, x86::reg32 maximum)
 {
 }
 
-// A wait still registered goes on without the object, as a wait on a closed handle does on Windows.
 Event::~Event()
 {
     pf::LwLockGuard guard(*s_lock);
@@ -171,7 +167,6 @@ void Event::broadcastTerminate()
     }
 }
 
-// Under s_lock.
 bool Event::signaledFor(const EventWaiter& waiter) const
 {
     switch (m_kind)
@@ -182,7 +177,6 @@ bool Event::signaledFor(const EventWaiter& waiter) const
     }
 }
 
-// Under s_lock: what a satisfied wait takes from the object.
 void Event::take(const EventWaiter& waiter)
 {
     switch (m_kind)
@@ -194,7 +188,6 @@ void Event::take(const EventWaiter& waiter)
     }
 }
 
-// Under s_lock: completes the wait if its objects allow it now, taking what it acquires.
 bool Event::tryComplete(EventWaiter& waiter)
 {
     if (waiter.waitAll)
@@ -222,7 +215,6 @@ bool Event::tryComplete(EventWaiter& waiter)
     return true;
 }
 
-// Under s_lock: wakes the waiters the signalled object satisfies, in FIFO order, until it is taken.
 void Event::release()
 {
     for (size_t i = 0; i < m_waiters.size(); ++i)
@@ -239,7 +231,6 @@ void Event::reset()
     m_isSet = false;
 }
 
-// Releases the waiters a set would release, then resets the event.
 x86::reg32 Event::pulse()
 {
     pf::LwLockGuard guard(*s_lock);
@@ -318,7 +309,6 @@ x86::reg32 Event::wait(x86::CPU& cpu, const x86::reg32* handles, size_t count, b
             unregister((*e)->m_waiters, &waiter);
     }
     unregister(s_waiters, &waiter);
-    // A wake-up posted after the timeout is still pending: take it so the pooled semaphore is at 0.
     if (waiter.posted)
         waiter.semaphore->wait();
     s_semaphores.push_back(waiter.semaphore);

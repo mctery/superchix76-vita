@@ -1,5 +1,3 @@
-// presskey <pid> <key code> [ms]: presses a key in the windows of a process (macOS virtual key codes: 35 is P, the PS button of Vita3K).
-// For tests of the emulator. macOS asks for the permission to control the computer the first time.
 import CoreGraphics
 import Foundation
 let a = CommandLine.arguments

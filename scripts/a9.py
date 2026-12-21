@@ -1,5 +1,3 @@
-# The cost of a block of Thumb-2 code on a Cortex-A9, for replay.py and loadtime.py: two instructions a cycle, one of them a load
-# or store, one floating-point instruction a cycle, results after the latencies of ARM's manual. Caches are taken as warm.
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB
 from capstone.arm import ARM_OP_REG
 md = Cs(CS_ARCH_ARM, CS_MODE_THUMB); md.detail = True
@@ -15,7 +13,7 @@ def cost(ins):
     if m.startswith(('vmla', 'vmls', 'vnmla', 'vnmls')): return 'f', 2 if d or q else 1, 9 if d or q else 8
     if m.startswith(('vmul', 'vnmul')): return 'f', 2 if d or q else 1, 6 if d or q else 5
     if m.startswith(('vadd', 'vsub', 'vcvt', 'vcmp', 'vrec', 'vrsq', 'vmin', 'vmax')): return 'f', 2 if q else 1, 4
-    if m.startswith('vmrs'): return 'fx', 1, 5                  # waits for the comparison
+    if m.startswith('vmrs'): return 'fx', 1, 5
     if m.startswith('vmov') and any(o.type == ARM_OP_REG and ins.reg_name(o.reg).startswith('r') for o in ins.operands): return 'fx', 1, 5
     if m.startswith('v'): return 'f', 1, 2
     if m.startswith(('ldm', 'stm', 'push', 'pop')): return 'l', max(1, len(ins.operands) // 2), 2
@@ -25,7 +23,6 @@ def cost(ins):
 
 
 def simulate(data, address):
-    """Instructions and cycles of one run of the block."""
     ready = {}; t = 0.0; fp = ls = 0.0; n = 0; last = 0.0
     for ins in md.disasm(data, address):
         n += 1; kind, issue, latency = cost(ins); read, write = ins.regs_access()
@@ -34,6 +31,5 @@ def simulate(data, address):
         if kind in ('l', 'fl'): start = max(start, ls); ls = start + max(1, issue)
         for r in write: ready[r] = start + latency
         t += 0.5; last = max(last, start + (latency if kind == 'fx' else 1))
-        # out of order: the issue point moves on, but not farther than a window of about 20 instructions ahead
         t = max(t, start - 10)
     return n, max(t, last)

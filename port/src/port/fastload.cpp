@@ -1,6 +1,3 @@
-// The functions of the game that take most of the time while a track or the menu is loaded, written natively. They leave the same
-// in the game's memory as the translated ones (checked with ../scripts/loadtime.py --out and --translated); translated=1 in
-// sc76.cfg runs those instead.
 #include "did3d.h"
 #include "guestcode.h"
 #include "pace.h"
@@ -16,7 +13,7 @@
 #include <cstring>
 #include <vector>
 
-namespace port { uint32_t takeInputTime(); }                        // input.cpp
+namespace port { uint32_t takeInputTime(); }
 
 namespace sc76
 {
@@ -57,21 +54,16 @@ namespace native
 namespace
 {
 
-// ---- Memory --------------------------------------------------------------------------------------------------------
-
-// The game's own malloc and free keep a list of all blocks, with the place in the source that made them, a guard word in front
-// and behind, and write "new " or "free" all over the block.
 struct Block { reg32 next, back, size, what; char source[16]; reg32 line, guard; };
 const reg32 FirstBlock = 0x4f1a20, Guard = 0xabcdef, FreedGuard = 0x123456;
 
-// The file name in the path of a source file. The program holds a few dozen such paths and allocates 60,000 blocks for a track.
 struct Source { reg32 path; bool usable; char name[sizeof(Block::source)]; };
 
 const Source& sourceOf(reg32 path)
 {
     static Source s_sources[256];
     Source& s = s_sources[(path >> 2) % 256];
-    if (s.path != path || path < 0x400000 || path >= 0x500000)      // a text of the program itself stays as it is
+    if (s.path != path || path < 0x400000 || path >= 0x500000)
     {
         const char* name = strrchr(at<char>(path), '\\');
         memset(&s, 0, sizeof(s));
@@ -101,7 +93,6 @@ void fill(uint8_t* to, uint32_t pattern, uint32_t size)
 
 }
 
-// 0x46b390: allocates (size, what, source file, line).
 void sub_46b390(App* app, CPU& cpu)
 {
     const reg32 size = arg(cpu, 1);
@@ -127,7 +118,6 @@ void sub_46b390(App* app, CPU& cpu)
     ret(cpu, address + sizeof(Block));
 }
 
-// 0x46b4a0: frees. The helper of the renderer may still read what a mesh is made of.
 void sub_46b4a0(App*, CPU& cpu)
 {
     did3d::settle();
@@ -146,9 +136,6 @@ void sub_46b4a0(App*, CPU& cpu)
     ret(cpu);
 }
 
-// ---- Files ---------------------------------------------------------------------------------------------------------
-
-// 0x46f2b0: reads from a stream (stream, where to, bytes). Most reads are a few bytes, and their file is in memory.
 void sub_46f2b0(App* app, CPU& cpu)
 {
     const reg32 stream = arg(cpu, 1), kind = word(stream), mode = word(stream + 4);
@@ -167,15 +154,11 @@ void sub_46f2b0(App* app, CPU& cpu)
     sub_46f2b0_guest(app, cpu);
 }
 
-// ---- Pictures ------------------------------------------------------------------------------------------------------
-
 namespace
 {
 
-// A pixel format of the game: bits, then the masks of alpha, red, green and blue.
 struct Format { reg32 bits, alpha, red, green, blue; };
 
-// Three bytes a pixel, red first or blue first.
 bool threeBytes(const Format& f, bool* redFirst)
 {
     *redFirst = f.red == 0xff;
@@ -184,7 +167,6 @@ bool threeBytes(const Format& f, bool* redFirst)
 
 bool fourBytes(const Format& f) { return f.bits == 32 && f.red == 0xff0000 && f.green == 0xff00 && f.blue == 0xff && (!f.alpha || f.alpha == 0xff000000); }
 
-// The game widens a channel with a table for its number of bits. For eight it changes nothing.
 const reg32 Widen = 0x4f1170;
 
 bool eightStaysEight()
@@ -198,7 +180,6 @@ bool eightStaysEight()
 
 }
 
-// 0x462bc0: converts the pixels of one level (from, its format, to, its format).
 void sub_462bc0(App* app, CPU& cpu)
 {
     const reg32 from = arg(cpu, 1), to = arg(cpu, 3), size = word(from + 8);
@@ -214,7 +195,7 @@ void sub_462bc0(App* app, CPU& cpu)
         return sub_462bc0_guest(app, cpu);
     const uint8_t* s = at<uint8_t>(word(from + 0xc));
     uint8_t* d = at<uint8_t>(word(to + 0xc));
-    const uint8_t alpha = out.alpha ? *at<uint8_t>(word(Widen)) : 0;        // what the table has for no bits at all
+    const uint8_t alpha = out.alpha ? *at<uint8_t>(word(Widen)) : 0;
     uint32_t n = size / 3;
     const uint8x8_t a = vdup_n_u8(alpha);
     for (; n >= 16; n -= 16, s += 48, d += 64)
@@ -232,8 +213,6 @@ void sub_462bc0(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x463e10: counts how often each alpha and each brightness occurs (pixels, level, format, counts). Pixels without any alpha do
-// not count for the brightness.
 void sub_463e10(App* app, CPU& cpu)
 {
     const reg32 pixels = arg(cpu, 1), level = arg(cpu, 2), counts = arg(cpu, 4);
@@ -253,7 +232,6 @@ void sub_463e10(App* app, CPU& cpu)
     for (uint32_t left = pixels; left; )
     {
         const uint32_t n = std::min<uint32_t>(left, Batch);
-        // The sum of the channels over three: 2 * 10923 / 65536, exact for sums up to 765.
         const int16x8_t thirdOf = vdupq_n_s16(10923);
         const auto third = [thirdOf](uint8x8_t a, uint8x8_t b, uint8x8_t c) -> uint8x8_t {
             return vmovn_u16(vreinterpretq_u16_s16(vqdmulhq_s16(vreinterpretq_s16_u16(vaddw_u8(vaddl_u8(a, b), c)), thirdOf)));
@@ -279,7 +257,6 @@ void sub_463e10(App* app, CPU& cpu)
             mean[i] = uint8_t((p[0] + p[1] + p[2]) / 3);
             opacity[i] = three ? 0 : p[3];
         }
-        // Four tables in turn: equal neighbours do not wait for each other.
         const auto count = [](const uint8_t* from) {
             uint32_t a, b;
             memcpy(&a, from, 4);
@@ -300,7 +277,7 @@ void sub_463e10(App* app, CPU& cpu)
                 uint32_t a, b;
                 memcpy(&a, opacity + i, 4);
                 memcpy(&b, opacity + i + 4, 4);
-                if (!(a | b))                                   // most pixels are either transparent or opaque
+                if (!(a | b))
                 {
                     s_alpha[0][0] += 8;
                     continue;
@@ -338,7 +315,6 @@ void sub_463e10(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x464450: puts a channel of a second picture into the alpha of the first (pixels, level, format, second level, its bits, mask).
 void sub_464450(App* app, CPU& cpu)
 {
     uint32_t n = arg(cpu, 1);
@@ -358,16 +334,15 @@ void sub_464450(App* app, CPU& cpu)
     ret(cpu);
 }
 
-// 0x454be0: makes a picture of three bytes a pixel of a JPEG file (stream, where to put the picture).
 void sub_454be0(App* app, CPU& cpu)
 {
     const reg32 stream = arg(cpu, 1), result = arg(cpu, 2);
-    if (word(stream) > 1)                                   // not a file
+    if (word(stream) > 1)
         return sub_454be0_guest(app, cpu);
     cpu.esp -= 20;
     const reg32 local = cpu.esp;
-    call(app, cpu, sub_46f480, { stream, 0, 2 });           // to the end
-    call(app, cpu, sub_46f530, { stream, local });          // where is that?
+    call(app, cpu, sub_46f480, { stream, 0, 2 });
+    call(app, cpu, sub_46f530, { stream, local });
     call(app, cpu, sub_46f480, { stream, 0, 0 });
     const reg32 size = word(local), file = size ? win32::heap::allocate(size + 16, false) : 0;
     reg32 image = 0;
@@ -384,23 +359,19 @@ void sub_454be0(App* app, CPU& cpu)
     if (!image)
         call(app, cpu, sub_46f480, { stream, 0, 0 });
     cpu.esp += 20;
-    if (!image)                                             // damaged, or of a kind for the game's own library
+    if (!image)
         return sub_454be0_guest(app, cpu);
     *at<reg32>(result) = image;
     ret(cpu, 1);
 }
 
-// ---- The tree of sectors -------------------------------------------------------------------------------------------
-
 namespace
 {
 
-// A node of the tree: the axis it divides (-1: a sector, the end of a branch), where, and the two halves.
 struct Node { reg32 axis, where, low, high; };
 const reg32 SectorNumber = 0x2c, SectorBox = 0xc, SectorMeshes = 0x24;
 const reg32 FindSector = 0x43b1c0, TestLine = 0x434de0, LineFrom = 0x4dd144, LineTo = 0x4dd160;
 
-// Goes through the sectors of a tree in order until visit returns 1.
 template<class Visit> void walk(reg32 tree, Visit visit)
 {
     reg32 waiting[50];
@@ -425,7 +396,6 @@ template<class Visit> void walk(reg32 tree, Visit visit)
     while (depth >= 0);
 }
 
-// 0x46d8f0: are both ends of a line beyond the same side of a box? By the signs of the differences, as the game has it.
 inline float32x4_t three(const float* v) { return vcombine_f32(vld1_f32(v), vset_lane_f32(v[2], vdup_n_f32(0), 0)); }
 
 inline bool beyond(const float* from, const float* to, const float* box)
@@ -436,11 +406,10 @@ inline bool beyond(const float* from, const float* to, const float* box)
     return any(vshrq_n_u32(vorrq_u32(below, above), 31)) != 0;
 }
 
-// While the shadows are read, the tree stays as it is and is asked 13,000 times for the sector with a number.
 struct Sectors
 {
     reg32 tree = 0;
-    std::vector<std::pair<reg32, reg32>> byNumber;      // the first one in the tree's order for each number
+    std::vector<std::pair<reg32, reg32>> byNumber;
 
     void read(reg32 t)
     {
@@ -460,7 +429,6 @@ bool s_readingShadows = false;
 
 }
 
-// 0x48a930: calls a function for the sectors of a tree until it returns 1 (tree, function, two arguments for it).
 void sub_48a930(App* app, CPU& cpu)
 {
     const reg32 tree = arg(cpu, 1), function = arg(cpu, 2), a = arg(cpu, 3), b = arg(cpu, 4);
@@ -476,7 +444,6 @@ void sub_48a930(App* app, CPU& cpu)
     }
     else if (function == TestLine)
     {
-        // Most sectors are nowhere near the line; the game's function looks into the others.
         walk(tree, [app, &cpu, a, b](reg32 sector) {
             if (!word(sector + SectorMeshes) || beyond(at<float>(word(LineFrom)), at<float>(word(LineTo)), at<float>(sector + SectorBox)))
                 return 2;
@@ -488,7 +455,6 @@ void sub_48a930(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x43b190: the sector of a tree with a number (tree, number).
 void sub_43b190(App* app, CPU& cpu)
 {
     if (!s_readingShadows)
@@ -499,7 +465,6 @@ void sub_43b190(App* app, CPU& cpu)
     ret(cpu, s_sectors.find(arg(cpu, 2)));
 }
 
-// 0x43aef0: reads the shadows of a track from its file.
 void sub_43aef0(App* app, CPU& cpu)
 {
     s_readingShadows = true;
@@ -508,14 +473,10 @@ void sub_43aef0(App* app, CPU& cpu)
     s_readingShadows = false;
 }
 
-// ---- Meshes --------------------------------------------------------------------------------------------------------
-
-// 0x45d200: the material with a name, or none (name, where to put it). The game goes through all of them, up to 600,000 names
-// for a track, and compares each without regard to case.
 void sub_45d200(App* app, CPU& cpu)
 {
     const reg32 Count = 0x4f0c8c, Materials = 0x4f0e9c, Name = 0xc, Locale = 0x4f451c;
-    if (word(Locale))                                       // other rules for the case of letters than plain ASCII
+    if (word(Locale))
         return sub_45d200_guest(app, cpu);
     const auto small = [](uint8_t c) -> uint8_t { return c >= 'A' && c <= 'Z' ? uint8_t(c + 32) : c; };
     const uint8_t* const wanted = at<uint8_t>(arg(cpu, 1));
@@ -539,9 +500,6 @@ void sub_45d200(App* app, CPU& cpu)
     ret(cpu, found != 0);
 }
 
-// 0x472aa0: the faces of a mesh that have one material become a part of their own (mesh, material). Corners that share a point and
-// its texture coordinates share a vertex; the game compares each corner with all vertices it has made so far, here only with
-// those of the same point.
 void sub_472aa0(App* app, CPU& cpu)
 {
     const reg32 mesh = arg(cpu, 1), material = arg(cpu, 2);
@@ -561,7 +519,6 @@ void sub_472aa0(App* app, CPU& cpu)
     const reg32 list = call(app, cpu, sub_4710f0, { ~0u, 0x20, ~0u });
     if (!list)
         return ret(cpu, 0);
-    // For each point of the mesh the first and the last of its vertices, for each vertex the next one of its point.
     static std::vector<int32_t> s_first, s_last, s_next;
     std::fill(s_first.begin(), s_first.end(), -1);
     s_next.clear();
@@ -634,12 +591,6 @@ void sub_472aa0(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// ---- The start of a race -------------------------------------------------------------------------------------------
-
-// 0x417a30: the first time a race starts after loading, the game flies along the track, about 60 pictures from one point of the
-// road to the next. That puts every texture into the memory of the graphics card and works out the colours in which the lamps
-// and the sun light each mesh, so that nothing of it is left for the race. The port lets it do all this without showing the
-// pictures, which would take the player a second or two. track_survey=1 in sc76.cfg shows them (tests).
 void sub_417a30(App* app, CPU& cpu)
 {
     const bool hidden = !pf::Config::getBool("track_survey", false);
@@ -649,7 +600,7 @@ void sub_417a30(App* app, CPU& cpu)
     if (!hidden || port::recording())
         return;
     port::pace::stop();
-    port::takeInputTime();                  // it was read before all this: the next picture does not answer it
+    port::takeInputTime();
 }
 
 }

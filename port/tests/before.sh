@@ -1,5 +1,4 @@
 #!/bin/zsh
-# before.sh <tag> <levels...>: one heavy picture of each track, with the native functions and with the translated ones; without the test recorder's share
 cd "${0:A:h}/.."; T=$1; shift
 for l in $@; do SCRIPT=tests/input/snap$l.txt tests/snaps.sh ${T}s$l > /dev/null
   ../tools/venv/bin/python -I ../scripts/replay.py tmp/${T}s$l.snap build/sc76.elf --top 160 --translated > tmp/${T}t$l.cost 2>&1; rm -f tmp/${T}s$l.snap

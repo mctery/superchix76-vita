@@ -1,13 +1,7 @@
-"""String instructions, with and without rep prefixes.
-
-REP loops keep esi/edi/ecx in temporaries and write them back once; guest memory cannot alias the CPU state.
-"""
-
 from .ctx import T
 
 
 def _segment(ctx, op):
-    """Segment base of a string operand ('' when none)."""
     if op.mem.segment:
         return 'cpu.e%s + ' % ctx.ins.reg_name(op.mem.segment)
     return ''
@@ -32,7 +26,6 @@ def cg_movs(ctx, dst, src, prefix=None):
     if prefix is None:
         return _single(ctx, ['const x86::reg32 si = %s;' % ctx.reg('esi'), 'const x86::reg32 di = %s;' % ctx.reg('edi')] + store,
                        dst.size, ('esi', 'edi'))
-    # rep and repne both copy ecx elements: movs does not test ZF.
     lines = ['const x86::reg32 step = %s;' % _step(dst.size),
              'x86::reg32 si = %s;' % ctx.reg('esi'), 'x86::reg32 di = %s;' % ctx.reg('edi'),
              'for (x86::reg32 n = %s; n != 0; --n)' % ctx.reg('ecx'), '{'] + \
@@ -64,7 +57,6 @@ def cg_lods(ctx, value, src, prefix=None):
 
 
 def _compare(ctx, left, right, size, prefix, regs):
-    """scas/cmps: left and right are (load expression builder over the temporaries)."""
     bits = size * 8
     t = T(bits)
     if prefix is None:

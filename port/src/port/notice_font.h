@@ -1,4 +1,3 @@
-// Made by scripts/noticefont.py from Aileron Regular (CC0).
 const int FontHeight = 34;
 const unsigned char FontWidths[95] =
 {

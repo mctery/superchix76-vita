@@ -6,8 +6,6 @@
 #include <cmath>
 #include <limits>
 
-//#define X87_DEBUG 1
-
 namespace x86
 {
 
@@ -320,9 +318,6 @@ namespace x86
     typedef double Float;
 #endif
 
-    // The result of an x87 instruction in single-precision mode: rounded to 24 bits, half to even, with the exponent range of
-    // a double. Direct3D leaves the x87 in that mode, and some code depends on it: a value rounded by a 32-bit store must
-    // equal the one still in its register.
     inline Float single(Float value)
     {
         reg64 bits;
@@ -332,11 +327,8 @@ namespace x86
         return value;
     }
 
-    // The same with the range of a float as well: for values that stay far from its ends. The compiler turns an operation on
-    // extended floats that ends in this into one in single precision.
     inline Float narrow(Float value)        { return Float(float(value)); }
 
-    // libm rounding to an integral double; mode is the x87 RC field (0 nearest, 1 down, 2 up, 3 toward zero).
     [[gnu::cold, gnu::noinline]] inline double roundIntegralLibm(double value, reg32 mode)
     {
         switch (mode)
@@ -348,14 +340,11 @@ namespace x86
         }
     }
 
-    // Bit-identical to roundIntegralLibm. Needs FPSCR round-to-nearest; independent of flush-to-zero.
-    // NaN, infinities and |value| >= 2^31 (2^52 for mode 0) take the libm path.
     inline double roundIntegral(double value, reg32 mode)
     {
         const double magnitude = fabs(value);
         if (mode == 0)
         {
-            // Adding 2^52 leaves no fraction bits, so the FPU rounds half to even.
             if (__builtin_expect(magnitude < 0x1p52, 1))
                 return copysign((magnitude + 0x1p52) - 0x1p52, value);
         }
@@ -363,10 +352,8 @@ namespace x86
         {
             const bool negative = std::signbit(value);
             double result = copysign(double(sreg32(value)), value);
-            // Down for negatives and up for positives move a fractional value away from zero.
             if (mode == (negative ? 1u : 2u))
             {
-                // Bit compare instead of ==, which would treat a flushed denormal as integral.
                 uint64_t valueBits, resultBits;
                 memcpy(&valueBits, &value, sizeof(valueBits));
                 memcpy(&resultBits, &result, sizeof(resultBits));
@@ -378,19 +365,13 @@ namespace x86
         return roundIntegralLibm(value, mode);
     }
 
-    // fist/fistp of an integral value: NaN and values out of range give the integer indefinite (the most negative
-    // value, which -2^(bits-1) converts to as well), as on x86 with the invalid exception masked. T is sreg16, sreg32
-    // or sreg64.
     template <typename T>
     inline T fistInteger(double value)
     {
-        // |value| < 2^(bits-1) exactly when the biased exponent is below 1023 + bits - 1; NaN and infinities are not.
-        // An integer test avoids an FPSCR transfer.
         constexpr uint32_t limit = uint32_t(1023 + 8 * sizeof(T) - 1) << 20;
         uint64_t bits;
         memcpy(&bits, &value, sizeof(bits));
         const uint32_t high = uint32_t(bits >> 32) & 0x7fffffffu;
-        // |value| < 2^31 converts with one vcvt instead of __aeabi_d2lz.
         if (sizeof(T) == 8 && __builtin_expect(high < (uint32_t(1023 + 31) << 20), 1))
             return T(sreg32(value));
         if (__builtin_expect(high < limit, 1))
@@ -398,8 +379,6 @@ namespace x86
         return std::numeric_limits<T>::min();
     }
 
-    // _ftol: fistInteger<sreg64>(trunc(value)). |value| < 2^31 converts with one vcvt (it rounds toward zero),
-    // without the trunc and __aeabi_d2lz calls.
     inline sreg64 truncInteger64(double value)
     {
         uint64_t bits;
@@ -418,14 +397,11 @@ namespace x86
         return fistInteger<sreg64>(trunc(double(value)));
     }
 
-    // fild qword: the exact sum of the two halves rounded once, as the soft-float __aeabi_l2d gives it, but in VFP
-    // instructions. Needs FPSCR round-to-nearest.
     inline double int64ToDouble(sreg64 value)
     {
         return double(sreg32(uint64_t(value) >> 32)) * 0x1p32 + double(reg32(value));
     }
 
-    // Compares roundIntegral with libm on edge cases and a pseudo-random sweep; logs mismatches.
     void fpuSelfTest();
 
     struct FPU
@@ -513,7 +489,6 @@ namespace x86
             status.word &= ~0x4700;
             status.word |= r;
 #else
-            // C3 (0x4000) equal, C0 (0x100) below, all of C3, C2 (0x400) and C0 unordered; one store, no branches.
             const reg16 below = val1 < val2;
             const reg16 equal = val1 == val2;
             const reg16 unordered = val1 != val1 || val2 != val2;
@@ -653,7 +628,6 @@ namespace x86
 #endif
         }
 
-        // fprem1: IEEE remainder (quotient rounded to nearest).
         inline Float rem1(const Float &val1, const Float &val2)
         {
             int quotient = 0;
@@ -662,7 +636,6 @@ namespace x86
             return result;
         }
 
-        // C2 = 0 (reduction complete); C0, C3, C1 = quotient bits 2, 1, 0.
         inline void setQuotient(int64_t quotient)
         {
             const uint64_t q = uint64_t(quotient < 0 ? -quotient : quotient);
@@ -672,7 +645,6 @@ namespace x86
             status.c1 = q & 1;
         }
 
-        // fxam: C3 C2 C0 = class (zero 100, normal 010, denormal 110, infinity 011, NaN 001), C1 = sign.
         inline void examine(const Float &value)
         {
             const double v = value;
@@ -687,8 +659,6 @@ namespace x86
             }
         }
 
-        // fnstenv/fldenv (28-byte protected-mode environment) and fnsave/frstor (environment and the 8 registers
-        // as 80-bit values, st0 first). Implemented in cpu.cpp.
         void storeEnvironment(x86::reg8* memory);
         void loadEnvironment(const x86::reg8* memory);
         void save(x86::reg8* memory);
@@ -706,7 +676,6 @@ namespace x86
 #endif
             return result;
 #else
-            // The exponent is truncated; beyond +-2^16 the result over- or underflows anyway.
             const double n = trunc(double(val2));
             return ldexp(double(val1), int(n > 65536.0 ? 65536.0 : (n < -65536.0 ? -65536.0 : n)));
 #endif
@@ -752,4 +721,4 @@ namespace x86
 
 }
 
-#endif /* !FPU_H_ */
+#endif

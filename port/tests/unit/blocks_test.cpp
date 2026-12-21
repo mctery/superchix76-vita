@@ -37,7 +37,6 @@ public:
                 return;
             hole = next(hole);
         }
-        // Those behind it move up, unless they are before their own first place then.
         for (size_t i = next(hole); m_places[i].address; i = next(i))
         {
             const size_t wanted = first(m_places[i].address), mask = m_places.size() - 1;

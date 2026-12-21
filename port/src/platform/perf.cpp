@@ -47,7 +47,6 @@ std::atomic<uint32_t> s_cacheBytes{0};
 std::atomic<uint32_t> s_cacheLevels{0};
 std::atomic<uint32_t> s_audio[AudioCount];
 
-// Hitch log sums (Totals), counted while the hitch log is on.
 struct HitchTotals
 {
     std::atomic<uint32_t> events[EventCount];
@@ -67,27 +66,22 @@ inline void hitchAdd(std::atomic<uint32_t>& sum, uint32_t value)
     sum.fetch_add(value, std::memory_order_relaxed);
 }
 
-// Slow presents: written by the render thread, taken by the game thread.
 const uint32_t SlowPresentSlots = 16;
 SlowPresent s_slowPresents[SlowPresentSlots];
 std::atomic<uint32_t> s_slowWritten{0};
 std::atomic<uint32_t> s_slowTaken{0};
 std::atomic<uint32_t> s_slowDropped{0};
-// Render thread only.
 uint32_t s_hitchLastPresent = 0;
 uint32_t s_renderAvgUs = 0;
 uint32_t s_queueAvgUs = 0;
 uint32_t s_parts[RenderPartCount] = {};
 uint32_t s_partAvgs[RenderPartCount] = {};
 
-// Moves average 1/16 of the way to value.
 inline void average(uint32_t& avg, uint32_t value)
 {
     avg = uint32_t(int32_t(avg) + (int32_t(value) - int32_t(avg)) / 16);
 }
 
-// Render thread: queues the present if its interval is over HitchUs, updates the running averages and starts the
-// next present's parts.
 void hitchPresent(uint32_t frame, uint32_t time, uint32_t renderUs, uint32_t queueUs)
 {
     const uint32_t last = s_hitchLastPresent;
@@ -120,7 +114,6 @@ void hitchPresent(uint32_t frame, uint32_t time, uint32_t renderUs, uint32_t que
     }
 }
 
-// Execution lock holders by name.
 struct HolderStats
 {
     std::atomic<const char*> name{nullptr};
@@ -131,7 +124,6 @@ struct HolderStats
 const int HolderSlots = 8;
 HolderStats s_holders[HolderSlots];
 
-// Guest memory blocks by caller kind.
 struct AllocStats
 {
     std::atomic<uint32_t> count{0};
@@ -143,7 +135,6 @@ AllocStats s_allocs[AllocCount];
 const char* const s_allocNames[AllocCount] = { "other", "virtual", "heap", "chunk", "view", "texlock", "buffer",
                                                "thread", "sound" };
 
-// Reasons of voice renders and SND tick parts under the lock, with the guest address of the first failure.
 struct LockedAudio
 {
     std::atomic<const char*> reason{nullptr};
@@ -153,7 +144,6 @@ struct LockedAudio
 const int LockedAudioSlots = 10;
 LockedAudio s_lockedAudio[LockedAudioSlots];
 
-// Timer callbacks by guest address; written by the timer service thread.
 struct TimerStats
 {
     std::atomic<uint32_t> callback;
@@ -164,12 +154,11 @@ struct TimerStats
 const int TimerCount = 4;
 TimerStats s_timers[TimerCount];
 
-// Threads whose CPU time is logged.
 struct Tracked
 {
     std::atomic<const char*> name;
     SceUID thread;
-    uint64_t lastClocks;    // updated by the log
+    uint64_t lastClocks;
 };
 const int TrackedCount = 12;
 Tracked s_tracked[TrackedCount];
@@ -202,8 +191,6 @@ struct Line
     }
 };
 
-// Second log line, per frame: where the game thread's time without the execution lock went, who held the lock,
-// CPU time of the tracked threads and the timer callbacks.
 void logBlocking(uint32_t elapsed, uint32_t frames)
 {
     Line line;
@@ -252,8 +239,6 @@ void logBlocking(uint32_t elapsed, uint32_t frames)
     logInfo("%s", line.text);
 }
 
-// Third log line, per interval: texture uploads, read-backs, the kept linear copies, waits for worker writes and
-// guest memory blocks.
 void logUploads()
 {
     uint32_t u[UploadCount];
@@ -272,8 +257,6 @@ void logUploads()
             unsigned(u[UploadGuestBlocks]), double(u[UploadGuestBlockUs]) / 1000.0);
 }
 
-// Fourth log line, per interval: execution lock hold time by thread (ms per frame, holds per second, longest hold)
-// and the guest memory blocks by caller kind (count, KB, ms, ms of it searching the block map).
 void logHolders(uint32_t elapsed, uint32_t frames)
 {
     Line line;
@@ -304,10 +287,6 @@ void logHolders(uint32_t elapsed, uint32_t frames)
     logInfo("%s", line.text);
 }
 
-// Fifth log line, per interval: EA SND voice renders without and with the execution lock (count, ms per frame,
-// why the lock was kept, for the tick parts too), the render loop without the lock (runs, ms per frame, ms per run
-// and the longest run, the parts that took it again), the bank routines (runs, ms per frame, translated and
-// interpreted runs, instructions interpreted, decodes) and the SND output module's 16-bit saturation.
 void logAudio(uint32_t frames)
 {
     uint32_t a[AudioCount];
@@ -344,7 +323,6 @@ void logAudio(uint32_t frames)
     logInfo("%s", line.text);
 }
 
-// Render thread only (set by init() before that thread starts).
 uint32_t s_intervalStart = 0;
 uint32_t s_frames = 0;
 uint32_t s_drawCalls = 0;
@@ -366,7 +344,6 @@ void init(bool enabled, bool hitchLog)
             sceKernelGetThreadCpuAffinityMask(sceKernelGetThreadId()),
             scePowerGetArmClockFrequency(), scePowerGetBusClockFrequency(),
             scePowerGetGpuClockFrequency(), scePowerGetGpuXbarClockFrequency());
-    // A profiler maps sampled PCs to the ELF with this (load address minus the symbol's ELF address).
     if (enabled)
         logInfo("perf: pf::perf::init at %p", reinterpret_cast<void*>(&init));
 }
@@ -562,7 +539,6 @@ void audioMax(Audio counter, uint32_t value)
     }
 }
 
-// The audio thread only.
 void audioLocked(const char* reason, uint32_t address)
 {
     for (LockedAudio& locked : s_lockedAudio)

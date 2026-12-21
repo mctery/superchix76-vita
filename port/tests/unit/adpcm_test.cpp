@@ -28,7 +28,6 @@ struct Channel
     }
 };
 
-// One block of bytes (the last one may be short); returns the sample frames written to out.
 DWORD decodeBlock(const BYTE* in, DWORD bytes, int channels, int16_t* out, DWORD capacity)
 {
     Channel c[2];
@@ -65,7 +64,6 @@ const int s_steps[89] = { 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 2
     29794, 32767 };
 const int s_indexSteps[8] = { -1, -1, -1, -1, 2, 4, 6, 8 };
 
-// What a code does at each step: the change of the value, times 256, plus the next step.
 struct Codes
 {
     int32_t entry[89 * 16];
@@ -105,7 +103,6 @@ struct Channel
     }
 };
 
-// One block of bytes (the last one may be short); returns the sample frames written to out.
 DWORD decodeBlock(const BYTE* in, DWORD bytes, int channels, int16_t* out, DWORD capacity)
 {
     Channel c[2];
@@ -123,7 +120,7 @@ DWORD decodeBlock(const BYTE* in, DWORD bytes, int channels, int16_t* out, DWORD
         const DWORD n = std::min<DWORD>(8, capacity - frames);
         for (int i = 0; i < channels; ++i)
         {
-            uint32_t codes;                             // eight, the first in the lowest bits
+            uint32_t codes;
             memcpy(&codes, in + at + 4 * i, 4);
             Channel channel = c[i];
             int16_t* to = out + frames * channels + i;
@@ -142,7 +139,7 @@ int main()
     for (int round = 0; round < 60000; ++round)
     {
         for (BYTE& x : in) x = BYTE(rand() >> 7);
-        if (round % 3 == 0) for (BYTE& x : in) x |= 0x77;          // runs into the limits
+        if (round % 3 == 0) for (BYTE& x : in) x |= 0x77;
         const int channels = 1 + rand() % 2; const DWORD bytes = rand() % 2049, capacity = rand() % 5 ? 10000 / channels : rand() % 3000;
         memset(a, 0x55, sizeof(a)); memset(b, 0x55, sizeof(b));
         const DWORD x = before::decodeBlock(in, bytes, channels, a, capacity), y = after::decodeBlock(in, bytes, channels, b, capacity);

@@ -1,4 +1,3 @@
-// Writes the C of every function of the program to one file, in address order. Argument: the output file.
 import ghidra.app.script.GhidraScript;
 import ghidra.app.decompiler.*;
 import ghidra.program.model.listing.*;

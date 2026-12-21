@@ -1,4 +1,3 @@
-// Raw deflate (RFC 1951), for the cabinets of the CD (install.cpp). Small and plain: the files of the game are 24 MB in all.
 #include "inflate.h"
 
 #include <cstring>
@@ -11,8 +10,8 @@ namespace
 
 struct Huffman
 {
-    uint16_t count[16];     // codes of each length
-    uint16_t symbol[320];   // symbols ordered by code
+    uint16_t count[16];
+    uint16_t symbol[320];
 };
 
 struct Reader
@@ -207,7 +206,6 @@ bool inflateRaw(const uint8_t* in, size_t size, std::vector<uint8_t>& out)
     Reader r{ in, size };
     for (;;)
     {
-        // The cabinets end a chunk with an empty stored block (a flush), not with a last block.
         if (r.atEnd() && r.held < 3)
             return true;
         const uint32_t last = r.get(1), type = r.get(2);

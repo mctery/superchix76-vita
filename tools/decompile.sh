@@ -1,6 +1,4 @@
 #!/bin/zsh
-# decompile.sh <binary> <out.c>: Ghidra headless analysis and decompilation. Settings, caches, temporary files and the
-# Ghidra project all stay in this folder (XDG_* for the launcher, the application.* properties for Ghidra itself).
 H="${0:A:h}"; IN="${1:A}"; OUT="${2:A}"; N="${OUT:t:r}"
 export JAVA_HOME=$(echo "$H"/jdk/*/Contents/Home); G=$(echo "$H"/ghidra/ghidra_*)
 export XDG_CONFIG_HOME="$H/ghidra_home/config" XDG_CACHE_HOME="$H/ghidra_home/cache" TMPDIR="$H/ghidra_home/tmp"

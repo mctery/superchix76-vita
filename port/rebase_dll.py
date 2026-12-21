@@ -1,7 +1,3 @@
-"""Rebases a PE DLL the way the Windows loader does: applies its base relocations for a new image base.
-
-Usage: rebase_dll.py <in.dll> <new base hex> <out.dll>
-"""
 import struct, sys
 
 

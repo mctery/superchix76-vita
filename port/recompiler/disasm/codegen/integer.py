@@ -1,5 +1,3 @@
-"""Integer, data movement and stack instructions."""
-
 from capstone import x86 as X
 
 from .ctx import T, S, lit
@@ -9,12 +7,9 @@ def block(lines):
     return ['{'] + ['    ' + l for l in lines] + ['}']
 
 
-# ---- moves ----------------------------------------------------------------------------------------------------
-
 def cg_mov(ctx, dst, src):
     bits = dst.size * 8
     if src.type == X.X86_OP_REG and src.size != dst.size:
-        # Segment register moves: zero-extend or truncate.
         return ctx.put(dst, '%s(%s)' % (T(bits), ctx.val(src)))
     return ctx.put(dst, ctx.val(src, bits))
 
@@ -64,8 +59,6 @@ cg_fclex = cg_nop
 cg_fnclex = cg_nop
 
 
-# ---- arithmetic -----------------------------------------------------------------------------------------------
-
 def _binary(ctx, dst, src, kind, op, write=True):
     bits = dst.size * 8
     t = T(bits)
@@ -108,7 +101,6 @@ def cg_xor(ctx, dst, src):
 
 def cg_test(ctx, dst, src):
     if ctx.fn.fused.get(ctx.index) == ctx.index:
-        # fcom; fnstsw ax; test ah, mask: the flags come from the compared values, not from ah.
         address = ctx.ins.address
         values = {'fa': 'lzfa_%x' % address, 'fb': 'lzfb_%x' % address}
         kind = 'ftest%02x' % (src.imm & 0xff)
@@ -253,10 +245,7 @@ def cg_idiv(ctx, src):
     return block(lines)
 
 
-# ---- shifts and rotates ---------------------------------------------------------------------------------------
-
 def _count(ctx, op):
-    """(C++ count expression, constant count or None)."""
     if op.type == X.X86_OP_IMM:
         return str(op.imm & 31), op.imm & 31
     return '(%s & 31)' % ctx.val(op, 8), None
@@ -345,8 +334,6 @@ def cg_shrd(ctx, dst, src, cnt):
 
 
 def _rotate(ctx, dst, cnt, left):
-    """The count is masked to 5 bits, then taken modulo the width: a nonzero masked count sets CF even when the value
-    comes back unchanged (8- and 16-bit rotates by a multiple of the width)."""
     bits = dst.size * 8
     t = T(bits)
     count, constant = _count(ctx, cnt)
@@ -420,10 +407,7 @@ def cg_rcr(ctx, dst, cnt):
     return block(lines + loop + ['if (%s %% %d != 0)' % (count, period), '{'] + ['    ' + l for l in body + writer('v')] + ['}'])
 
 
-# ---- bit scans ------------------------------------------------------------------------------------------------
-
 def _bit_scan(ctx, dst, src, index):
-    """dst = the bit index when the source is not 0, else its old value (written either way, as cmovcc)."""
     bits = dst.size * 8
     lines = ['const x86::reg32 s = %s;' % ctx.val(src, 32)]
     lines += ctx.set_flags({'zf': '(s == 0)'})
@@ -439,10 +423,7 @@ def cg_bsr(ctx, dst, src):
     return _bit_scan(ctx, dst, src, '31 - __builtin_clz(s)')
 
 
-# ---- bit tests: CF = the selected bit; the other flags are left as they were -------------------------------
-
 def _bit_test(ctx, base, offset, update):
-    """bt/bts/btr/btc. A register offset into memory selects the dword at base + 4 * (offset >> 5)."""
     bits = base.size * 8
     t = T(bits)
     lines = []
@@ -490,8 +471,6 @@ def cg_xadd(ctx, dst, src):
     lines += ctx.set_flags({}, kind='add', bits=bits, operands={'a': 'a', 'b': 'b'})
     return block(lines + ctx.put(src, 'a') + writer('r'))
 
-
-# ---- flag instructions ----------------------------------------------------------------------------------------
 
 def cg_clc(ctx):
     return ctx.set_flags({'cf': 'false'})
@@ -552,16 +531,12 @@ def cg_setcc(ctx, dst, cc):
 
 
 def cg_cmovcc(ctx, dst, src, cc):
-    """dst = src when cc holds; the source is read either way (as on x86, where a memory source may fault)."""
     bits = dst.size * 8
     return block(['const %s s = %s;' % (T(bits), ctx.val(src, bits))]
                  + ctx.put(dst, '%s ? s : %s' % (ctx.cond(cc), ctx.val(dst, bits))))
 
 
-# ---- stack ----------------------------------------------------------------------------------------------------
-
 def stack_slot(ins):
-    """Bytes push/pop move esp by: 2 with an operand-size prefix, else 4 (segment registers too)."""
     return 2 if ins.prefix[2] == 0x66 else 4
 
 
@@ -611,10 +586,7 @@ def cg_leave(ctx):
                  ctx.set_reg('esp', 's + 4'))
 
 
-# ---- runtime --------------------------------------------------------------------------------------------------
-
 def _runtime(ctx, call, reads, writes):
-    """A CPU helper working on cpu: the registers it reads are stored first, the ones it writes reloaded."""
     ctx.boundary('runtime')
     lines = []
     for r in reads:
@@ -635,7 +607,6 @@ def cg_cpuid(ctx):
 
 
 def cg_rdtsc(ctx):
-    # When nothing reads edx afterwards, only the low word of the counter is needed (recording keeps the full form).
     if not ctx.record and not ctx.fn.reg_live_out(ctx.index, 'edx'):
         return _runtime(ctx, 'cpu.rdtscLow();', (), ('eax',))
     return _runtime(ctx, 'cpu.rdtsc();', (), ('eax', 'edx'))
@@ -647,11 +618,9 @@ def cg_int3(ctx):
 
 
 def cg_int(ctx, vector):
-    """A software interrupt raises an exception in user mode; the game only has them on error paths."""
     ctx.boundary('trap')
     return ['x86::guestTrap(0x%x, "int 0x%x");' % (ctx.ins.address, vector.imm)]
 
 
 def cg_xlatb(ctx):
-    """al = byte [ebx + al] (ds segment)."""
     return ctx.set_reg('al', ctx.load(8, '%s + %s' % (ctx.reg('ebx'), ctx.reg('al'))))

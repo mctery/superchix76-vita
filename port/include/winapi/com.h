@@ -14,7 +14,6 @@ class IUnknown;
 
 x86::reg32 ComAlloc(WinApplication* app);
 x86::reg32 ComGetIndex(WinApplication* app, const IUnknown* pointer);
-// IID_IUnknown, which every object answers.
 bool isUnknown(const GUID& iid);
 
 bool InitialiseComMemory(WinApplication* app);
@@ -50,4 +49,4 @@ private:
 
 }}
 
-#endif /*!WINAPI_COM_H_*/
+#endif

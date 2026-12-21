@@ -5,8 +5,6 @@
 #include <lib/audio.h>
 #include <cstring>
 
-// The one listener of the audio device (lib/audio.h). Settings apply from the next mixed block on, deferred or not.
-
 namespace win32 { namespace dsound
 {
 
@@ -150,9 +148,9 @@ x86::reg32 IDirectSound3DListener::init(WinApplication* app, x86::reg32 memblock
 {
     x86::reg32* vtable = reinterpret_cast<x86::reg32*>(memBlock);
     s_iDirectSound3DListenerVtable = memblockIndex;
-    vtable[0] = 0x400000;       // IUnknown_QueryInterface
-    vtable[1] = 0x400001;       // IUnknown_AddRef
-    vtable[2] = 0x400002;       // IUnknown_Release
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
 #define METHOD(slot, name)                                                                                              \
     app->registerMethod(0x400078 + slot, {"IDirectSound3DListener::" #name,                                             \
                         &Wrapper<decltype(&IDirectSound3DListener::name), &IDirectSound3DListener::name>::stdcall});    \

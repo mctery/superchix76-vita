@@ -1,5 +1,3 @@
-"""Writes one recompiled function as C++."""
-
 import re
 
 from . import codegen
@@ -7,7 +5,6 @@ from .codegen import ctx as C
 
 
 def raw(module, fn, ins):
-    """Comment text of an instruction: address, bytes, disassembly."""
     if not ins.size:
         return '%s %s' % (ins.__class__.__name__, ins.op_str)
     data = module.image.read(ins.address, ins.size)
@@ -15,7 +12,6 @@ def raw(module, fn, ins):
 
 
 def function_body(module, fn, function_names):
-    """Body lines of the function after its local declarations."""
     ctx = C.Ctx(fn, function_names, record=False)
     sub = fn.sub
     lines = []
@@ -25,7 +21,6 @@ def function_body(module, fn, function_names):
         lines.append('    goto L_entry_0x%08x;' % fn.entry_address)
     fallthrough = False
     for i, ins in enumerate(fn.instructions):
-        # Labels go before the first instruction at an address (an added jump shares its predecessor's address).
         first = fn.index_of[ins.address] == i
         if first and ins.address in fn.dynamic_targets:
             if fallthrough:
@@ -58,7 +53,6 @@ def function_body(module, fn, function_names):
 
 
 def declarations(fn, body):
-    """Locals used by the body: flags (loaded when live on entry) and saved operands of lazy producers."""
     text = '\n'.join(body)
     used = set(re.findall(r'\b(f_[a-z]{2}|lz[a-z]+_[0-9a-f]+)\b', text))
     lines = []
@@ -85,8 +79,6 @@ def declarations(fn, body):
 
 
 def write_entry(out, header, module, program, fn, name, qualifier, declare, app_type, function_names):
-    """Declares and writes one guest function. With a native override the translated body becomes <name>_guest,
-    and the entry calls native::<name> through RC_NATIVE (include/native.h)."""
     parameters = '(%s* app, x86::CPU& cpu)' % app_type
     header.write('%svoid %s%s;\n' % (declare, name, parameters))
     if fn.entry_address in program.native_overrides:
@@ -96,8 +88,6 @@ def write_entry(out, header, module, program, fn, name, qualifier, declare, app_
                   % (qualifier, name, parameters, fn.entry_address, name, name))
         name += '_guest'
     if program.restrict_cpu:
-        # Guest memory and the host objects reached through app never hold the CPU: memory stores leave the cpu
-        # fields this function has read or written in registers.
         parameters = '(%s* app, x86::CPU& __restrict cpu)' % app_type
     write_function(out, module, fn, 'void %s%s%s' % (qualifier, name, parameters), function_names)
 

@@ -345,8 +345,6 @@ int GetTimeFormatA(WinApplication* app, x86::CPU& cpu,
                    DWORD Locale, DWORD dwFlags, const SYSTEMTIME* lpTime, LPCSTR lpFormat, LPSTR lpTimeStr,
                    int cchTime);
 
-// ---- Imports of Speed.exe added for this game ----
-
 BOOL IsBadCodePtr(WinApplication* app, x86::CPU& cpu, x86::reg32 lpfn);
 BOOL IsValidCodePage(WinApplication* app, x86::CPU& cpu, UINT CodePage);
 BOOL IsValidLocale(WinApplication* app, x86::CPU& cpu, DWORD Locale, DWORD dwFlags);
@@ -383,16 +381,12 @@ BOOL SetCommConfig(WinApplication* app, x86::CPU& cpu, HANDLE hCommDev, x86::reg
 BOOL GetCommConfig(WinApplication* app, x86::CPU& cpu, HANDLE hCommDev, x86::reg32 lpCC, LPDWORD lpdwSize);
 BOOL SetupComm(WinApplication* app, x86::CPU& cpu, HANDLE hFile, DWORD dwInQueue, DWORD dwOutQueue);
 
-// Resolved at run time through GetProcAddress (the CRT's locks).
 BOOL InitializeCriticalSectionAndSpinCount(WinApplication* app, x86::CPU& cpu,
                                            LPCRITICAL_SECTION lpCriticalSection, DWORD dwSpinCount);
 
-// Registers the libraries LoadLibraryA / GetModuleHandleA / GetProcAddress resolve (kernel32, user32, d3d9).
 void registerModules(WinApplication* app);
 
-// Resource section of the executable (FindResourceA): its guest address and the image base its RVAs refer to.
 void setResourceSection(x86::reg32 imageBase, x86::reg32 address);
-// Guest path of the executable (GetModuleFileNameA).
 void setModulePath(const char* path);
 
 }}

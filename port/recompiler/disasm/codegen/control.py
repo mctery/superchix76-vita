@@ -1,19 +1,14 @@
-"""Jumps, calls and returns."""
-
 from capstone import x86 as X
 
 from . import fpu
 
 
 def _target(ctx, edge):
-    """Statements transferring control to the target of the current jump."""
     kind = ctx.fn.branch[ctx.index]
     if kind[0] == 'label':
         jump = ['goto L_0x%08x;' % kind[1]]
         program = ctx.fn.program
         if kind[1] <= ctx.ins.address and program.preempt_loops:
-            # A loop: preemption point, so a spin on state that a timer callback or a higher-priority thread
-            # changes lets that thread take the execution lock.
             yield_ = 'allowPreemptionInLoop' if program.preempt_stub else 'allowPreemption'
             jump.insert(0, 'app->%s(cpu);' % yield_)
         return jump
@@ -26,7 +21,6 @@ def _target(ctx, edge):
     ctx.boundary('dyncall')
     buffer = ctx.fn.program.longjmp_jumps.get(ctx.ins.address)
     if buffer:
-        # longjmp: resumes after the setjmp call that filled the guest jmp_buf.
         return ctx.exit_sync(edge) + ['rc::longJump(app, cpu, %s);' % ctx.reg(buffer)]
     return ctx.exit_sync(edge) + ['return app->dynamic_call(%s, cpu);' % target]
 
@@ -48,7 +42,6 @@ def cg_jecxz(ctx, *operands):
 
 
 def _loop(ctx, condition):
-    """loop/loope/loopne: ecx is decremented without changing flags."""
     jump = ['if (%s != 0%s)' % (ctx.reg('ecx'), condition), '{'] + ['    ' + l for l in _target(ctx, 'taken')] + ['}']
     return ctx.set_reg('ecx', '%s - 1' % ctx.reg('ecx')) + jump
 
@@ -66,7 +59,6 @@ def cg_loopne(ctx, *operands):
 
 
 def cg_call(ctx, destination):
-    # The return address slot is not written: callees take their arguments relative to esp.
     if destination.type == X.X86_OP_IMM:
         if ctx.fn.is_ftol(ctx.index):
             top = 'float(%s)' % ctx.st(0) if fpu.fast(ctx) else 'double(%s)' % ctx.st(0)
@@ -76,8 +68,6 @@ def cg_call(ctx, destination):
         ctx.boundary('call')
         call = ['%s(app, cpu);' % ctx.function_name(destination.imm), 'if (cpu.terminate) return;']
         if destination.imm == ctx.fn.program.setjmp:
-            # setjmp(buffer): the guest jmp_buf is the argument above the return address. A longjmp to it comes back
-            # here with the registers in cpu.
             call = ['if (setjmp(rc::jumpBuffer(app, cpu, rc::ld32(%s + 4))) == 0)' % ctx.reg('esp'),
                     '    %s(app, cpu);' % ctx.function_name(destination.imm), 'if (cpu.terminate) return;']
         return ctx.set_reg('esp', '%s - 4' % ctx.reg('esp')) + ctx.exit_sync('call') + call + ctx.after_call()

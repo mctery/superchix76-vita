@@ -14,7 +14,6 @@ namespace win32
 
 static const uint32_t s_hostStackSize = 1024 * 1024;
 
-// A parked thread re-checks its terminate flag this often.
 static const uint32_t s_parkCheckMs = 100;
 
 static std::atomic<uint32_t> s_threadCount{1};
@@ -37,21 +36,20 @@ struct ThreadControl
     }
 
     x86::reg32          guestId;
-    std::atomic<int>    level;          // scheduler::Level
-    std::atomic<int>    priority;       // Windows thread priority
+    std::atomic<int>    level;
+    std::atomic<int>    priority;
     static const int NoHolderSlot = -2;
 
-    pf::perf::Holder    holder;         // kind of thread, for timing_log
-    const char*         name;           // log name of a guest thread
-    int                 holderSlot;     // timing_log lock holder slot, NoHolderSlot until the first release
-    std::atomic<int>    suspendCount;   // changed under s_tableMutex
-    bool                startPending;   // created suspended and not started yet
-    pf::Semaphore*      start;          // start semaphore of a guest thread
-    pf::Thread*         host;           // host thread of a guest thread, null for other host threads
-    pf::Semaphore       resumed;        // posted when the suspend count drops to 0
+    pf::perf::Holder    holder;
+    const char*         name;
+    int                 holderSlot;
+    std::atomic<int>    suspendCount;
+    bool                startPending;
+    pf::Semaphore*      start;
+    pf::Thread*         host;
+    pf::Semaphore       resumed;
 };
 
-// Host thread id -> guest thread id and control. Unregistered threads report the main thread (1).
 struct ThreadIdEntry
 {
     int             hostId;
@@ -61,12 +59,10 @@ struct ThreadIdEntry
 static const int    s_maxThreadIds = 64;
 static ThreadIdEntry s_threadIds[s_maxThreadIds];
 static int          s_threadIdCount = 0;
-// Guards the thread id table, the controls and the suspend counts.
 static pf::LwMutex  s_tableMutex("thread_table");
-// Controls of guest threads (CreateThread), by guest thread id; host threads' controls live as long as the process.
 static std::vector<std::unique_ptr<ThreadControl>> s_guestControls;
 static std::vector<std::unique_ptr<ThreadControl>> s_hostControls;
-static std::atomic<int> s_suspended{0};    // controls with a suspend count above 0
+static std::atomic<int> s_suspended{0};
 
 struct RoleEntry
 {
@@ -77,14 +73,12 @@ struct RoleEntry
 struct StartThunk
 {
     x86::reg32      thunk;
-    x86::reg32      entryOffset;        // of the real entry point in the parameter block
-    x86::reg32      parameterOffset;    // of the real entry point's parameter
+    x86::reg32      entryOffset;
+    x86::reg32      parameterOffset;
 };
-// Written before guest code runs, read-only afterwards.
 static std::vector<RoleEntry> s_roles;
 static std::vector<StartThunk> s_startThunks;
 
-// Under s_tableMutex.
 static ThreadControl* findGuestControl(x86::reg32 guestId)
 {
     for (const std::unique_ptr<ThreadControl>& control : s_guestControls)
@@ -95,7 +89,6 @@ static ThreadControl* findGuestControl(x86::reg32 guestId)
     return nullptr;
 }
 
-// Under s_tableMutex.
 static ThreadIdEntry* findEntry(int hostId)
 {
     for (int i = 0; i < s_threadIdCount; ++i)
@@ -106,7 +99,6 @@ static ThreadIdEntry* findEntry(int hostId)
     return nullptr;
 }
 
-// Under s_tableMutex.
 static void registerEntry(x86::reg32 guestId, ThreadControl* control)
 {
     if (s_threadIdCount < s_maxThreadIds)
@@ -148,7 +140,6 @@ Thread::Shared::~Shared()
     delete m_semaphore;
 }
 
-// Handle of the calling thread (DuplicateHandle of GetCurrentThread): no host thread of its own.
 Thread::Thread()
     :   m_shared(new Shared(nullptr, 0, 0, 0))
 {
@@ -165,7 +156,7 @@ Thread::Thread(WinApplication *app, x86::reg32 method, x86::reg32 parameter, x86
     :   m_shared(new Shared(app, method, parameter, flags))
 {
     reapFinished();
-    const bool suspended = (flags & 0x4) != 0;  // CREATE_SUSPENDED
+    const bool suspended = (flags & 0x4) != 0;
     const x86::reg32 entry = scheduler::resolveEntry(app, method, parameter);
     const pf::cores::Role role = scheduler::threadRole(entry);
     const char* const name = scheduler::threadName(entry);
@@ -225,15 +216,12 @@ void Thread::release(Shared* shared)
     delete shared;
 }
 
-// Joins a host thread taken off the live list, stopping it first if it may still run, and drops the list's
-// reference.
 void Thread::join(Shared* shared)
 {
     if (!shared->m_finished.load())
     {
         shared->m_stop.store(true);
         shared->m_cpu.terminate = true;
-        // A thread that was never resumed starts and returns at once.
         shared->m_semaphore->post();
         Event::broadcastTerminate();
         pf::logDebug("Waiting for thread 0x%x", shared->m_threadId);
@@ -251,7 +239,6 @@ void Thread::join(Shared* shared)
     release(shared);
 }
 
-// Joins the threads that have returned, so their host threads do not wait for shutdown.
 void Thread::reapFinished()
 {
     std::vector<Shared*> finished;
@@ -296,7 +283,6 @@ void Thread::resume()
         m_shared->m_semaphore->post();
 }
 
-// Takes effect at once: the host priority, and the preemption level the execution lock checks.
 void Thread::setPriority(int priority)
 {
     m_shared->m_priority.store(priority, std::memory_order_relaxed);
@@ -326,7 +312,6 @@ x86::reg32 Thread::currentThreadId()
     return entry ? entry->guestId : 1;
 }
 
-// Whoever takes the state off the live list joins it; a thread joined elsewhere is left alone.
 void Thread::terminate()
 {
     bool owned = false;
@@ -387,8 +372,6 @@ Level levelOf(int windowsPriority)
     return LevelNormal;
 }
 
-// THREAD_PRIORITY_* to host priorities around pf::Thread::PriorityNormal (lower is more urgent). The audio output
-// and GXM render threads (PriorityHigh) stay above every guest thread.
 int hostPriorityOf(int windowsPriority)
 {
     if (windowsPriority >= 15)
@@ -429,7 +412,6 @@ void setStartThunk(x86::reg32 thunk, x86::reg32 entryOffset, x86::reg32 paramete
     s_startThunks.push_back(StartThunk{ thunk, entryOffset, parameterOffset });
 }
 
-// Follows thunks that start other thunks (a few levels at most).
 x86::reg32 resolveEntry(WinApplication* app, x86::reg32 startAddress, x86::reg32 parameter)
 {
     for (int level = 0; level < 4; ++level)
@@ -471,7 +453,6 @@ pf::perf::Holder holder(const ThreadControl* control)
 {
     if (!control)
         return pf::perf::HolderMain;
-    // Host threads at the time-critical level run timer callbacks.
     if (!control->host && control->level.load(std::memory_order_relaxed) == LevelTimeCritical)
         return pf::perf::HolderTimer;
     return control->holder;
@@ -578,7 +559,6 @@ bool mustPark(const ThreadControl* control)
     return control && control->suspendCount.load() > 0;
 }
 
-// Guest thread id -> exit code, under s_tableMutex. Ids are never reused.
 static std::map<x86::reg32, x86::reg32> s_exitCodes;
 
 void setExitCode(x86::reg32 threadId, x86::reg32 code)
@@ -600,7 +580,6 @@ bool exitCode(x86::reg32 threadId, x86::reg32* code)
 void park(ThreadControl* control, const x86::CPU& cpu)
 {
     pf::logDebug("thread 0x%x suspended", control->guestId);
-    // A wake-up left from an earlier resume is harmless: the count is checked again.
     while (!cpu.terminate && control->suspendCount.load() > 0)
         control->resumed.waitFor(s_parkCheckMs);
     pf::logDebug("thread 0x%x resumed", control->guestId);

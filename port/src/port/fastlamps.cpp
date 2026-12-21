@@ -1,5 +1,3 @@
-// The lights that reach a mesh and what they add to its colours (see mesh.h). A track can have over a hundred lamps, and every mesh of a
-// picture asks for the ones that reach it.
 #include "mesh.h"
 #include "neon.h"
 
@@ -24,15 +22,12 @@ inline uint32_t half(uint32_t colour)   { return colour >> 1 & 0x7f7f7f7f; }
 inline uint16x8_t shiftSigned(uint16x8_t v)     { return vreinterpretq_u16_s16(vshrq_n_s16(vreinterpretq_s16_u16(v), 7)); }
 inline uint8x8_t pack(uint16x8_t v)             { return vqmovun_s16(vreinterpretq_s16_u16(v)); }
 
-inline uint32_t product(uint32_t a, uint32_t b)         // 0x4717d0
+inline uint32_t product(uint32_t a, uint32_t b)
 {
     const uint16x4_t v = vshr_n_u16(vmul_u16(vadd_u16(wide(a), vdup_n_u16(1)), wide(b)), 8);
     return vget_lane_u32(vreinterpret_u32_u8(pack(vcombine_u16(v, v))), 0);
 }
 
-// ---- Which lamps reach a mesh ---------------------------------------------------------------------------------------
-
-// The lamps are in a list; what belongs to the kind of a lamp (radius, colour) is in a structure of its own.
 const reg32 LampList = 0x4f1118, MainLight = 0x4f1110, AmbientLight = 0x4f0ed0;
 
 inline reg32 settings(reg32 lamp)       { return word(lamp + 0xb4); }
@@ -48,20 +43,18 @@ Lamp readLamp(reg32 lamp)
     memcpy(l.axis, at<float>(lamp + 0x30), sizeof(l.axis));
     memcpy(&l.strength, s + 4, 4);
     l.colour = s[5];
-    memcpy(&l.radius, s + 6, 3 * 4);                            // and the angles
+    memcpy(&l.radius, s + 6, 3 * 4);
     l.zones = word(lamp + 0xbc);
     l.zoneCount = word(lamp + 0xb8);
     return l;
 }
 
-// A lamp can have a function of its own, and zones of another kind.
 bool known(reg32 lamp)
 {
     const reg32 kind = kindOf(lamp);
     return (kind == Lamp::Round || kind == Lamp::Side || kind == Lamp::Cone) && !word(lamp + 0xc4) && knowsZones(word(lamp + 0xbc), word(lamp + 0xb8));
 }
 
-// 0x45fbd0, 0x45fb40: do the spheres of the lamp and of the mesh touch?
 bool touches(reg32 kind, const float* place, float radius, const float* sphere)
 {
     if (kind == Lamp::Side)
@@ -71,7 +64,6 @@ bool touches(reg32 kind, const float* place, float radius, const float* sphere)
     return !(r * r - square < 0.0f) && (kind == Lamp::Round || square >= 0.0001f);
 }
 
-// The lamps that stand still are read once for each picture, the ones of the cars whenever they are needed.
 struct Lamps
 {
     enum { MostStill = 512, MostMoving = MostLamps - 1 };
@@ -86,7 +78,7 @@ struct Lamps
         const uint32_t now = did3d::sceneNumber();
         if (scene == now)
             return usable;
-        did3d::settle();                                        // the helper reads them, too
+        did3d::settle();
         scene = now;
         still = moving = 0;
         usable = false;
@@ -109,11 +101,10 @@ struct Lamps
                 movingOnes[moving++] = lamp;
             }
         }
-        for (int i = still; i < still + 16; ++i)                // the rest of the last vectors: far away
+        for (int i = still; i < still + 16; ++i)
             x[i] = y[i] = z[i] = 1e15f, r[i] = 0;
         return usable = true;
     }
-    // Calls use(lamp) for the ones that stand still and reach a mesh.
     template<class Use> void findStill(const float* sphere, const Use& use) const
     {
         const float32x4_t sx = vdupq_n_f32(sphere[1]), sy = vdupq_n_f32(sphere[2]), sz = vdupq_n_f32(sphere[3]), sr = vdupq_n_f32(sphere[4]);
@@ -131,18 +122,14 @@ struct Lamps
     }
 } s_lamps;
 
-// ---- What a light adds ----------------------------------------------------------------------------------------------
-
-// A lamp as the mesh sees it, in the mesh's own space.
 struct Light
 {
-    float           place[3], direction[3], reach, inner, outer, slope;     // reach: the square of the radius; the cosines of the angles
+    float           place[3], direction[3], reach, inner, outer, slope;
     uint32_t        colour;
     uint16_t        strength[4];
-    const uint32_t* shade;                      // by the zones of the track, or none
+    const uint32_t* shade;
 };
 
-// 0x46ce30: the way back from a matrix.
 void invert(const float* m, float* out)
 {
     out[0] = m[8] * m[4] - m[7] * m[5];
@@ -164,7 +151,7 @@ void invert(const float* m, float* out)
         out[9 + i] = -(out[i] * m[9] + out[6 + i] * m[11] + out[3 + i] * m[10]);
 }
 
-inline void turn(float* v, const float* m)                      // 0x46bd20
+inline void turn(float* v, const float* m)
 {
     const float x = v[0], y = v[1], z = v[2];
     v[0] = z * m[6] + (y * m[3] + x * m[0]);
@@ -172,7 +159,6 @@ inline void turn(float* v, const float* m)                      // 0x46bd20
     v[2] = z * m[8] + (y * m[5] + x * m[2]);
 }
 
-// 0x460a90: places a lamp in the space of a mesh (back: the way there).
 void place(Light& l, const Mesh& mesh, const Lamp& lamp, const float* back, Bench& bench)
 {
     for (int i = 0; i < 3; ++i)
@@ -187,7 +173,7 @@ void place(Light& l, const Mesh& mesh, const Lamp& lamp, const float* back, Benc
     if (lamp.kind != Lamp::Side)
     {
         memcpy(l.place, lamp.place, sizeof(l.place));
-        turn(l.place, back);                                    // 0x46bba0
+        turn(l.place, back);
         for (int i = 0; i < 3; ++i)
             l.place[i] += back[9 + i];
     }
@@ -200,10 +186,9 @@ void place(Light& l, const Mesh& mesh, const Lamp& lamp, const float* back, Benc
     l.shade = zoneLight(mesh, lamp, bench);
 }
 
-// The angle between the light and the normal (both in bytes) of two vertices, from 0 to 0x3f01, in each of the four colours.
 inline uint16x8_t angles(uint8x8_t direction, uint8x8_t normal, uint8x8_t spread0, uint8x8_t spread1)
 {
-    const int32x4_t sums = vpaddlq_s16(vmull_s8(vreinterpret_s8_u8(direction), vreinterpret_s8_u8(normal)));    // x + y and z of each
+    const int32x4_t sums = vpaddlq_s16(vmull_s8(vreinterpret_s8_u8(direction), vreinterpret_s8_u8(normal)));
     const int16x4_t second = vreinterpret_s16_s32(vuzp_s32(vget_low_s32(sums), vget_high_s32(sums)).val[1]);
     const uint8x8_t a = vreinterpret_u8_s16(vmax_s16(vqadd_s16(vqmovn_s32(sums), second), vdup_n_s16(0)));
     return vreinterpretq_u16_u8(vcombine_u8(vtbl1_u8(a, spread0), vtbl1_u8(a, spread1)));
@@ -220,7 +205,6 @@ inline uint32x4_t fourNormals(const uint8_t* p)
     return vld1q_lane_u32(reinterpret_cast<const uint32_t*>(p + 3 * NormalStep), v, 3);
 }
 
-// 0x469960: the light's colour times its strength, then times the mesh's colour.
 inline uint16x8_t colourOn(const Light& l, uint32_t meshColour)
 {
     uint16x4_t c = vmul_u16(wide(l.colour), vld1_u16(l.strength));
@@ -228,13 +212,12 @@ inline uint16x8_t colourOn(const Light& l, uint32_t meshColour)
     return vcombine_u16(c, c);
 }
 
-inline uint32_t directionBytes(const float* d)                  // 0x45faf0
+inline uint32_t directionBytes(const float* d)
 {
     const auto byte = [](float f) { return uint32_t(uint8_t(std::max(-127, std::min(127, int((f - 0.00781f) * 128.0f))))); };
     return byte(d[0]) | byte(d[1]) << 8 | byte(d[2]) << 16;
 }
 
-// Adds the light of a lamp to four vertices: 0x46a010 round, 0x469cb0 a cone with a soft edge.
 template<bool Cone> struct Shine
 {
     float32x4_t x, y, z, reach, dx, dy, dz, outer, inner, slope;
@@ -243,7 +226,7 @@ template<bool Cone> struct Shine
         : x(vdupq_n_f32(l.place[0])), y(vdupq_n_f32(l.place[1])), z(vdupq_n_f32(l.place[2])), reach(vdupq_n_f32(l.reach)), dx(vdupq_n_f32(l.direction[0])),
           dy(vdupq_n_f32(l.direction[1])), dz(vdupq_n_f32(l.direction[2])), outer(vdupq_n_f32(Cone ? l.outer : 0.0f)),
           inner(vdupq_n_f32(Cone ? l.inner : 0.0f)), slope(vdupq_n_f32(Cone ? l.slope : 0.0f)), colour(colourOn(l, meshColour)) {}
-    static int32x4_t byte(float32x4_t v)        // 0x45faf0
+    static int32x4_t byte(float32x4_t v)
     {
         const int32x4_t i = vcvtq_s32_f32(vmulq_n_f32(vsubq_f32(v, vdupq_n_f32(0.00781f)), 128.0f));
         return vmaxq_s32(vminq_s32(i, vdupq_n_s32(127)), vdupq_n_s32(-127));
@@ -251,7 +234,7 @@ template<bool Cone> struct Shine
     void operator()(const float* position, const uint8_t* normal, const uint32_t* shade, uint32_t* target) const
     {
         const float32x4x3_t p = vld3q_f32(position);
-        const float32x4_t a = vsubq_f32(x, p.val[0]), b = vsubq_f32(y, p.val[1]), c = vsubq_f32(z, p.val[2]);       // to the lamp
+        const float32x4_t a = vsubq_f32(x, p.val[0]), b = vsubq_f32(y, p.val[1]), c = vsubq_f32(z, p.val[2]);
         const float32x4_t square = vmlaq_f32(vmlaq_f32(vmulq_f32(c, c), b, b), a, a);
         uint32x4_t lit = notMore(square, reach);
         if (!any(lit))
@@ -312,7 +295,7 @@ template<bool Cone> void shine(const Mesh& m, const Light& l, uint32_t* target)
         float positions[12];
         uint8_t normals[4 * NormalStep];
         uint32_t shades[4], colours[4];
-        for (uint32_t k = 0; k < 4; ++k)                        // the last one again in the places that are left
+        for (uint32_t k = 0; k < 4; ++k)
         {
             const uint32_t j = std::min(k, rest - 1);
             memcpy(positions + 3 * k, position + 3 * j, 12);
@@ -326,7 +309,6 @@ template<bool Cone> void shine(const Mesh& m, const Light& l, uint32_t* target)
     }
 }
 
-// 0x469720: adds light that comes from one side.
 void shineFromSide(const Mesh& m, const Light& l, uint32_t* target)
 {
     const uint8x8_t d = vreinterpret_u8_u32(vdup_n_u32(directionBytes(l.direction)));
@@ -350,7 +332,6 @@ void shineFromSide(const Mesh& m, const Light& l, uint32_t* target)
                                       l.shade ? l.shade + i : nullptr, false), 0);
 }
 
-// 0x46a310: the light of the surroundings plus the main light, darker or brighter by the zones of the track.
 void daylight(const Mesh& m, const Light& l, uint32_t* out)
 {
     const uint16x4_t a = wide(half(m.ambient));
@@ -378,7 +359,6 @@ void daylight(const Mesh& m, const Light& l, uint32_t* out)
         vst1_lane_u32(out + i, two(vld1_dup_u32(reinterpret_cast<const uint32_t*>(normal)), l.shade ? l.shade + i : nullptr, false), 0);
 }
 
-// a = a + b, at most full
 void add(uint32_t* a, const uint32_t* b, uint32_t count)
 {
     uint32_t i = 0;
@@ -390,7 +370,6 @@ void add(uint32_t* a, const uint32_t* b, uint32_t count)
 
 }
 
-// The game's thread: what the colours of a mesh depend on (material: its colours). Its sphere and its vertices are in already.
 bool gatherLamps(Mesh& mesh, Lamp* lamps, reg32 material)
 {
     if (!s_lamps.read())
@@ -421,7 +400,6 @@ bool gatherLamps(Mesh& mesh, Lamp* lamps, reg32 material)
     return true;
 }
 
-// 0x460470: the colours of a mesh.
 void light(const Mesh& mesh, uint8_t* out, uint32_t stride, Bench& bench)
 {
     float back[12] = { 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
@@ -457,7 +435,7 @@ void light(const Mesh& mesh, uint8_t* out, uint32_t stride, Bench& bench)
     }
     const uint32_t* result = mesh.own;
     const uint32_t first = mesh.mainLamp ? 1 : 0;
-    if (mesh.lampCount > first)                         // the lamps of the cars, only for this picture
+    if (mesh.lampCount > first)
     {
         uint32_t* const sum = bench.sum.of(count);
         std::fill_n(sum, count, 0u);
@@ -467,13 +445,11 @@ void light(const Mesh& mesh, uint8_t* out, uint32_t stride, Bench& bench)
         result = sum;
     }
     splitColours(count, result, out, stride, mesh.alphas ? nullptr : &mesh.alpha);
-    if (mesh.alphas)                                    // 0x471890, 0x46a5b0
+    if (mesh.alphas)
         for (uint32_t i = 0; i < count; ++i, out += stride)
             out[3] = uint8_t(mesh.alphas[i] * (mesh.alpha + 1) >> 8);
 }
 
-// The colours of something that is not drawn as a mesh (colours of the material, request): the place of a car, to see how bright it is
-// there (0x415600).
 void sub_460470(App* app, CPU& cpu)
 {
     static Bench s_bench;

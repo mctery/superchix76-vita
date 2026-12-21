@@ -1,12 +1,5 @@
-"""Emission context: operand access, flags and boundaries for one instruction.
-
-The same code generators run twice. In record mode the context collects what an instruction reads and writes
-(registers, flags) for the dataflow analyses; in emit mode it produces C++ using their results.
-"""
-
 from capstone import x86 as X
 
-# Tracked flags. fc is the x87 condition code set (C0, C2, C3), kept in cpu.fpu.status.
 FLAGS = ('cf', 'pf', 'af', 'zf', 'sf', 'of', 'fc')
 FLAG_BIT = {f: 1 << i for i, f in enumerate(FLAGS)}
 ALL_FLAGS = (1 << len(FLAGS)) - 1
@@ -17,7 +10,6 @@ REGS = ('eax', 'ecx', 'edx', 'ebx', 'esp', 'ebp', 'esi', 'edi')
 REG_BIT = {r: 1 << i for i, r in enumerate(REGS)}
 ALL_REGS = (1 << len(REGS)) - 1
 
-# name: (full register, bits, shift)
 SUBREGS = {}
 for _r in ('a', 'c', 'd', 'b'):
     SUBREGS['e%sx' % _r] = ('e%sx' % _r, 32, 0)
@@ -29,7 +21,6 @@ for _r in ('sp', 'bp', 'si', 'di'):
     SUBREGS[_r] = ('e' + _r, 16, 0)
 SEGMENTS = ('cs', 'ds', 'es', 'fs', 'gs', 'ss')
 
-# Condition codes: flags read and the expression over flag values.
 CONDITIONS = {
     'o': ('of',), 'no': ('of',), 'b': ('cf',), 'ae': ('cf',), 'e': ('zf',), 'ne': ('zf',),
     'be': ('cf', 'zf'), 'a': ('cf', 'zf'), 's': ('sf',), 'ns': ('sf',), 'p': ('pf',), 'np': ('pf',),
@@ -44,7 +35,6 @@ CC_ALIASES = {
 
 
 def generic_condition(cc, f):
-    """Condition from flag expressions f[name]."""
     return {
         'o': f.get('of'), 'no': '!%s' % f.get('of'),
         'b': f.get('cf'), 'ae': '!%s' % f.get('cf'),
@@ -79,8 +69,6 @@ def lit(value, bits):
     return '%s(0x%x)' % (T(bits), value)
 
 
-# Lazy producers keep their operands; readers rebuild the flags they need from them.
-# kind: (operand names, flags it defines, flags readers may rebuild lazily)
 LAZY_KINDS = {
     'sub': (('a', 'b'), ('cf', 'zf', 'sf', 'of'), ('cf', 'zf', 'sf', 'of')),
     'add': (('a', 'b'), ('cf', 'zf', 'sf', 'of'), ('cf', 'zf', 'sf', 'of')),
@@ -91,7 +79,6 @@ LAZY_KINDS = {
     'fcmp': (('fa', 'fb'), ('cf', 'pf', 'af', 'zf', 'sf'), ('cf', 'pf', 'zf')),
 }
 
-# fcom; fnstsw ax; test ah, MASK with MASK of C0 (0x01), C2 (0x04) and C3 (0x40): kind 'ftestMM'.
 FTEST_BITS = 0x45
 for _mask in range(1, FTEST_BITS + 1):
     if not _mask & ~FTEST_BITS:
@@ -103,8 +90,6 @@ def is_fcompare_kind(kind):
 
 
 def ftest_value(kind, a, b):
-    """ah & MASK after fnstsw, from the compared values: C0 below or unordered, C2 unordered, C3 equal or
-    unordered."""
     m = int(kind[5:], 16)
     terms = []
     if m & 0x01:
@@ -116,30 +101,25 @@ def ftest_value(kind, a, b):
     return 'x86::reg8(%s)' % ' | '.join(terms)
 
 
-# Odd parity of ah & MASK as one comparison: the set bits are C0, C2 and C3 (unordered sets all three).
 FTEST_ODD = {0x01: '!(%(a)s >= %(b)s)', 0x04: '__builtin_isunordered(%(a)s, %(b)s)',
              0x40: '!__builtin_islessgreater(%(a)s, %(b)s)', 0x05: '(%(a)s < %(b)s)', 0x41: '(%(a)s <= %(b)s)',
              0x44: '(%(a)s == %(b)s)', 0x45: '!(%(a)s > %(b)s)'}
 
 
-# None of the tested condition codes set, as one comparison of the operands.
 FTEST_CLEAR = {0x01: '(%(a)s >= %(b)s)', 0x05: '(%(a)s >= %(b)s)', 0x41: '(%(a)s > %(b)s)', 0x45: '(%(a)s > %(b)s)',
                0x40: '__builtin_islessgreater(%(a)s, %(b)s)', 0x44: '__builtin_islessgreater(%(a)s, %(b)s)',
                0x04: '!__builtin_isunordered(%(a)s, %(b)s)'}
 
 
 def ftest_clear(kind, a, b):
-    """ftest_value is zero (ZF set)."""
     return FTEST_CLEAR[int(kind[5:], 16)] % {'a': a, 'b': b}
 
 
 def ftest_odd(kind, a, b):
-    """Odd parity of ftest_value (PF clear)."""
     return FTEST_ODD[int(kind[5:], 16)] % {'a': a, 'b': b}
 
 
 def lazy_flags(kind, bits, v):
-    """Flag expressions of a lazy producer; v maps its operand names to C++ expressions."""
     t, s = T(bits), S(bits)
 
     def sign(e):
@@ -156,7 +136,6 @@ def lazy_flags(kind, bits, v):
                 'of': sign('~(%s ^ %s) & (%s ^ %s)' % (a, b, a, r))}
     if kind == 'logic':
         r = '%s(%s)' % (t, v['r'])
-        # pf: even parity of the low byte.
         return {'cf': 'false', 'of': 'false', 'zf': '(%s == 0)' % r, 'sf': sign(r),
                 'pf': '!x86::parity8(x86::reg8(%s))' % r}
     if kind in ('inc', 'dec'):
@@ -178,7 +157,6 @@ def lazy_flags(kind, bits, v):
 
 
 def lazy_condition(kind, bits, v, cc):
-    """Direct comparison for cc when every flag it reads comes from one lazy producer, or None."""
     t, s = T(bits), S(bits)
     if kind == 'sub':
         a, b = '%s(%s)' % (t, v['a']), '%s(%s)' % (t, v['b'])
@@ -213,7 +191,6 @@ def lazy_condition(kind, bits, v, cc):
 
 
 def fpu_slot(j):
-    """x87 register j above the entry stack (j <= 0: the caller's registers, in cpu.fpu)."""
     if j >= 1:
         return 'fp%d' % j
     return 'cpu.fpu.regs[(fpu_count - %d) & 7]' % -j if j else 'cpu.fpu.regs[fpu_count & 7]'
@@ -228,44 +205,37 @@ def lazy_local_type(name):
 
 
 class Effects:
-    """What one instruction reads and writes, gathered in record mode."""
     __slots__ = ('reg_use', 'reg_def', 'reg_partial', 'flag_use', 'flag_sync', 'flag_def', 'flag_maydef', 'lazy',
                  'boundary')
 
     def __init__(self):
-        self.reg_use = 0        # registers read
-        self.reg_def = 0        # registers written as a whole
-        self.reg_partial = 0    # registers partly written (the rest is kept)
-        self.flag_use = 0       # read as values
-        self.flag_sync = 0      # stored to cpu.flags for code reading it there (pushfd)
-        self.flag_def = 0       # always written
-        self.flag_maydef = 0    # written on some paths only
-        self.lazy = None        # (kind, bits) of a lazy producer
-        self.boundary = None    # 'call', 'dyncall', 'runtime', 'flags'
+        self.reg_use = 0
+        self.reg_def = 0
+        self.reg_partial = 0
+        self.flag_use = 0
+        self.flag_sync = 0
+        self.flag_def = 0
+        self.flag_maydef = 0
+        self.lazy = None
+        self.boundary = None
 
 
 class Ctx:
-    """Per-function emission state; set ins before generating each instruction."""
-
     def __init__(self, fn, function_names, record):
-        self.fn = fn                    # analysis.Function
+        self.fn = fn
         self.function_names = function_names
         self.record = record
         self.ins = None
         self.index = None
         self.effects = None
 
-    # ---- set-up -------------------------------------------------------------------------------------------
     def begin(self, index):
         self.index = index
         self.ins = self.fn.instructions[index]
         self.effects = Effects() if self.record else None
-        # x87 depth above the entry stack while generating this instruction; None: the stack stays in cpu.fpu.
         self.fdepth = None if self.record else self.fn.fpu_depth(index)
 
-    # ---- registers ----------------------------------------------------------------------------------------
     def reg(self, name):
-        """Rvalue of a general, sub- or segment register."""
         if name in SEGMENTS:
             return 'cpu.%s' % name
         full, bits, shift = SUBREGS[name]
@@ -301,9 +271,7 @@ class Ctx:
     def edx_eax(self):
         return '((x86::reg64(%s) << 32) | %s)' % (self.reg('edx'), self.reg('eax'))
 
-    # ---- operands -----------------------------------------------------------------------------------------
     def address(self, op):
-        """Effective address of a memory operand (or lea source)."""
         m = op.mem
         parts = []
         if m.segment:
@@ -328,7 +296,6 @@ class Ctx:
         return ['rc::st%d(%s, %s);' % (bits, address, value)]
 
     def val(self, op, bits=None):
-        """Rvalue of an operand, of type reg<bits> (default: the operand size)."""
         bits = bits or op.size * 8
         if op.type == X.X86_OP_IMM:
             return lit(op.imm, bits)
@@ -346,7 +313,6 @@ class Ctx:
         raise AssertionError(op.type)
 
     def sval(self, op, bits):
-        """Operand sign-extended to bits."""
         if op.type == X.X86_OP_IMM:
             return lit(op.imm, bits)
         if op.size * 8 == bits:
@@ -354,7 +320,6 @@ class Ctx:
         return '%s(%s(%s))' % (T(bits), S(op.size * 8), self.val(op))
 
     def put(self, op, value):
-        """Statements storing value into a register or memory operand."""
         if op.type == X.X86_OP_REG:
             return self.set_reg(self.ins.reg_name(op.reg), value)
         if op.type == X.X86_OP_MEM:
@@ -362,7 +327,6 @@ class Ctx:
         raise AssertionError(op.type)
 
     def bind(self, op, name='dst'):
-        """For read-modify-write: (setup lines, rvalue, writer) that compute a memory address once."""
         if op.type == X.X86_OP_MEM:
             a = 'a_' + name
             setup = ['const x86::reg32 %s = %s;' % (a, self.address(op))]
@@ -370,9 +334,7 @@ class Ctx:
             return setup, self.load(bits, a), lambda v: self.store(bits, a, v)
         return [], self.val(op), lambda v: self.put(op, v)
 
-    # ---- x87 stack ----------------------------------------------------------------------------------------
     def st(self, i):
-        """Lvalue of st(i)."""
         if self.fdepth is None:
             return 'cpu.fpu.st(%d)' % i
         return fpu_slot(self.fdepth - i)
@@ -382,7 +344,6 @@ class Ctx:
             return ['cpu.fpu.push(%s);' % value]
         self.fdepth += 1
         lines = ['%s = %s;' % (fpu_slot(self.fdepth), value)]
-        # Stack overflow check (generate.ps1 -FpuCheck): a call per push costs the x87 code its registers.
         if self.fn.program is not None and self.fn.program.fpu_check:
             lines.append('RC_ASSERT(fpu_count + %d <= 8);' % self.fdepth)
         return lines
@@ -398,9 +359,7 @@ class Ctx:
             return 'cpu.fpu.rndint()'
         return 'x86::Float(x86::roundIntegral(double(%s), cpu.fpu.control.rc))' % self.st(0)
 
-    # ---- flags --------------------------------------------------------------------------------------------
     def flag(self, f):
-        """Rvalue of a flag at the current instruction."""
         if self.record:
             self.effects.flag_use |= FLAG_BIT[f]
             return 'f_' + f
@@ -416,8 +375,6 @@ class Ctx:
         return self.fn.condition(self.index, cc)
 
     def set_flags(self, values, kind=None, bits=32, operands=None, may=False):
-        """Defines flags. values: flag -> C++ expression (computed from the instruction's temporaries).
-        kind/operands make this a lazy producer: operands maps its operand names to temporaries."""
         if kind:
             values = dict(lazy_flags(kind, bits, operands), **values)
             defined = LAZY_KINDS[kind][1]
@@ -443,7 +400,6 @@ class Ctx:
         return lines
 
     def set_fc(self, lines):
-        """Defines the x87 condition codes with the given statements (emitted when they are read later)."""
         if self.record:
             self.effects.flag_def |= FLAG_BIT['fc']
             return []
@@ -455,7 +411,6 @@ class Ctx:
         return lines if written else []
 
     def audit_fc(self):
-        """Flag audit: checks that cpu.fpu.status holds the x87 condition codes read here."""
         if self.record or self.fn.program is None or not self.fn.program.flag_audit:
             return []
         return ['RC_FLAG_AUDIT(cpu, 0x%xu, 0x%xu);' % (FLAG_BIT['fc'], self.ins.address)]
@@ -465,7 +420,6 @@ class Ctx:
             self.effects.flag_use |= FLAG_BIT['fc']
 
     def sync_flags_to_cpu(self):
-        """Stores changed flags into cpu.flags, for code that reads cpu.flags itself."""
         if self.record:
             self.effects.flag_sync |= CPU_FLAG_MASK
             self.effects.boundary = 'flags'
@@ -473,19 +427,16 @@ class Ctx:
         return self.fn.store_lines(self.index, 'flags')
 
     def load_flags_from_cpu(self):
-        """Reloads the flags after code that wrote cpu.flags itself."""
         if self.record:
             self.effects.flag_def |= CPU_FLAG_MASK
             return []
         return self.fn.reload_lines(self.index)
 
-    # ---- boundaries ---------------------------------------------------------------------------------------
     def boundary(self, kind):
         if self.record:
             self.effects.boundary = kind
 
     def exit_sync(self, edge):
-        """Statements before leaving the function or calling out on the given edge ('call', 'taken', 'exit')."""
         if self.record:
             return []
         return self.fn.store_lines(self.index, edge, self.fdepth)

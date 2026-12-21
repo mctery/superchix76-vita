@@ -1,4 +1,3 @@
-# pedata.py <exe> <address>[:f|:q|:x] ...: single values of a PE file's data, as float, 64-bit or hex
 import struct, sys
 d = open(sys.argv[1], 'rb').read(); pe = struct.unpack_from('<I', d, 0x3c)[0]; n, = struct.unpack_from('<H', d, pe + 6); o, = struct.unpack_from('<H', d, pe + 20); base, = struct.unpack_from('<I', d, pe + 24 + 28)
 sec = [struct.unpack_from('<IIII', d, pe + 24 + o + 40 * i + 8) for i in range(n)]

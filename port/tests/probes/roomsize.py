@@ -1,4 +1,3 @@
-# How much the pictures of each folder take when they are decoded (three bytes a pixel).
 import os, sys, collections
 from PIL import Image
 D = 'emu2/portable/fs/ux0/data/SuperChix76/data'; s = collections.Counter(); n = collections.Counter()

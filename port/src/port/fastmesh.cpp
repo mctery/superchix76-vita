@@ -1,6 +1,3 @@
-// The draws of the game (see mesh.h). The parts of a mesh that stays in memory (0x4585e0, 0x458820) go to the helper as a Mesh. Lists of
-// triangles the game makes for each picture (0x4589d0, 0x458b40: smoke, tracks of the tyres, reflections) are drawn at once, as the
-// game writes the next ones into the same memory.
 #include "mesh.h"
 
 #include <platform/config.h>
@@ -27,9 +24,6 @@ namespace native
 namespace
 {
 
-// ---- The way to the helper ------------------------------------------------------------------------------------------
-
-// Meshes lie in a ring: s_noted have been written, s_drawn of them are done. Their lamps lie behind one another, until none is needed.
 enum { Meshes = 128, LampRoom = 2048 };
 Mesh                    s_meshes[Meshes];
 Lamp                    s_lampRoom[LampRoom];
@@ -48,23 +42,20 @@ Mesh& nextMesh()
     return s_meshes[s_noted % Meshes];
 }
 
-Bench s_helper, s_game;                         // for the helper's work (done by one thread at a time) and for the lists
-
-// ---- Descriptions ---------------------------------------------------------------------------------------------------
+Bench s_helper, s_game;
 
 const reg32 State = 0x4e53d4, Callback = 0x4e40c8;
 
 inline const View& view()               { return *at<View>(ViewAddress); }
 inline bool farEnd()                    { const reg32 s = word(State); return word(s + 0x154) != 2 || word(s + 0x16c) != 1; }
 
-// For DrawPrimitiveBegin: 0x4594f0, the textures of a material and which sides of its triangles are drawn.
 struct Description
 {
     reg32 d[11] = {};
     Description(App* app, CPU& cpu, reg32 material, reg32 alpha, reg32 layer, reg32 layerFunction)
     {
         const reg32* m = at<reg32>(material);
-        d[1] = 0x10001;                             // a list with indices
+        d[1] = 0x10001;
         d[2] = layerFunction ? callAddress(app, cpu, layerFunction, { Callback }) : layer;
         d[3] = alpha;
         did3d::setSides(m[6] == 1 ? (word(0x4e415c) != 0) + 2 : 1);
@@ -74,7 +65,7 @@ struct Description
         {
             const reg32 texture = m[9 + i];
             d[7 + i] = word(texture + 0x38);
-            const reg32* ready = at<reg32>(texture + 0x1f8);            // the first place where 0x465870 looks
+            const reg32* ready = at<reg32>(texture + 0x1f8);
             d[5 + i] = ready[0] == state && !ready[2] ? ready[1] : call(app, cpu, sub_465870, { state, texture });
             const reg32 address = word(0x4e5390 + 4 * m[17 + i]);
             if (word(0x4e534c + 4 * i) != address)
@@ -86,9 +77,6 @@ struct Description
     }
 };
 
-// ---- Parts of a mesh ------------------------------------------------------------------------------------------------
-
-// What a material does with the vertices (0x45d860): a list of functions with their data. Two of them do something.
 struct Effects
 {
     reg32 lamps = 0, scroll = 0;
@@ -112,7 +100,6 @@ struct Effects
     }
 };
 
-// late=1 (tests): the helper waits as long as it can, and it is an error when what a mesh points at has changed meanwhile.
 const bool& late()                      { static const bool s_late = pf::Config::getBool("late", false); return s_late; }
 
 uint32_t check(const Mesh& m)
@@ -133,7 +120,6 @@ uint32_t check(const Mesh& m)
     return h;
 }
 
-// The processor of the Vita wants numbers at multiples of four. The emulator does not mind others.
 void checkPlaces(std::initializer_list<const void*> places)
 {
     for (const void* place : places)
@@ -144,7 +130,7 @@ void checkPlaces(std::initializer_list<const void*> places)
 void test(Mesh& m, reg32 name)
 {
     checkPlaces({ m.positions, m.normals, m.own, m.alphas, m.uv[0], m.uv[1], m.planes });
-    static std::vector<Mesh> s_scene;                       // the meshes of the last one: which of them the game changes
+    static std::vector<Mesh> s_scene;
     static std::vector<std::string> s_changing;
     static uint32_t s_number = 0;
     m.check = check(m);
@@ -161,7 +147,6 @@ void test(Mesh& m, reg32 name)
     s_scene.push_back(m);
 }
 
-// Notes a part of a mesh (part, matrix to the view). False: only the game itself can draw it.
 bool notePart(App* app, CPU& cpu, bool clipped)
 {
     const reg32 part = arg(cpu, 1);
@@ -190,7 +175,7 @@ bool notePart(App* app, CPU& cpu, bool clipped)
     const Description description(app, cpu, material, (p[9] + word(material + 0x14)) >> 1, p[6], p[7]);
     if (!did3d::beginMesh(description.d))
         return true;
-    ++*at<reg32>(part + 0x10);                      // how often it has been lit
+    ++*at<reg32>(part + 0x10);
     s_lampsUsed += m.lampCount;
     m.triangleCount = p[19];
     m.corners = at<uint16_t>(p[20]);
@@ -205,7 +190,7 @@ bool notePart(App* app, CPU& cpu, bool clipped)
     m.culling = word(material + 0x18) == 2 ? None : (p[1] & 4) && !arg(cpu, 3) ? Plane : Screen;
     m.mist = mist(view());
     m.scrolls = false;
-    if (effects.scroll)                             // 0x497440
+    if (effects.scroll)
         for (int i = 0; i < 2; ++i)
         {
             const reg32* s = at<reg32>(effects.scroll + 20 * i);
@@ -215,7 +200,7 @@ bool notePart(App* app, CPU& cpu, bool clipped)
                 memcpy(m.scroll[i], s + 3, 8);
         }
     if (clipped)
-        cpu.fpu.control.word |= 0xc00;              // the game's clipping leaves the x87 rounding towards zero
+        cpu.fpu.control.word |= 0xc00;
     if (late())
         test(m, word(material + 0xc));
     ++s_noted;
@@ -228,19 +213,16 @@ void drawPart(App* app, CPU& cpu, bool clipped, void (*game)(App*, CPU&))
     if (notePart(app, cpu, clipped))
         return ret(cpu);
     LOG_ONCE("mesh: the game draws a part itself (material %08x)", unsigned(word(arg(cpu, 1) + 0x28)));
-    did3d::settle();                                // both use the same colours
+    did3d::settle();
     giveMist();
     game(app, cpu);
 }
 
 }
 
-// All of the part is visible.
 void sub_4585e0(App* app, CPU& cpu)     { drawPart(app, cpu, false, sub_4585e0_guest); }
-// It may have to be clipped (... and whether it has a matrix of its own).
 void sub_458820(App* app, CPU& cpu)     { drawPart(app, cpu, true, sub_458820_guest); }
 
-// The helper: from a Mesh to what the game would have written for it.
 Drawn draw(const Mesh& m)
 {
     static Room<Vertex> s_vertices;
@@ -280,8 +262,6 @@ Drawn draw(const Mesh& m)
 
 void drawn()                            { s_drawn.fetch_add(1, std::memory_order_release); }
 
-// The windows of the cars (parts, car): the surroundings move along them, so the places in the texture change for each picture. The helper
-// has to be done with them.
 void sub_437030(App* app, CPU& cpu)
 {
     static uint32_t s_last;
@@ -300,19 +280,16 @@ void sub_437030(App* app, CPU& cpu)
     sub_437030_guest(app, cpu);
 }
 
-// A new camera: the helper uses it, too.
 void sub_457c20(App* app, CPU& cpu)
 {
     did3d::settle();
     sub_457c20_guest(app, cpu);
 }
 
-// ---- Lists of triangles ---------------------------------------------------------------------------------------------
-
 namespace
 {
 
-struct List                             // the game's description of one
+struct List
 {
     reg32       unknown, flags, material;
     reg32       volume[11];
@@ -325,7 +302,6 @@ static_assert(offsetof(List, layer) == 0x38 && offsetof(List, vertexCount) == 0x
 
 }
 
-// All of it is visible (list, matrix to the view). Its colours come with the fog.
 void sub_4589d0(App* app, CPU& cpu)
 {
     const List& l = *at<List>(arg(cpu, 1));
@@ -350,7 +326,6 @@ void sub_4589d0(App* app, CPU& cpu)
     ret(cpu);
 }
 
-// It may have to be clipped. The fog goes into the game's own specular colours first.
 void sub_458b40(App* app, CPU& cpu)
 {
     const List& l = *at<List>(arg(cpu, 1));
@@ -377,7 +352,7 @@ void sub_458b40(App* app, CPU& cpu)
     const Made made = makeTriangles(Triangles{ c, count, l.triangleCount, at<uint16_t>(l.corners), word(l.material + 0x18) == 2 ? None : Screen, nullptr, nullptr,
                                                fog, m }, s_game.places, v, indices);
     if (made.cut)
-        cpu.fpu.control.word |= 0xc00;              // see notePart
+        cpu.fpu.control.word |= 0xc00;
     did3d::endList(made.vertices, made.indices);
     ret(cpu);
 }

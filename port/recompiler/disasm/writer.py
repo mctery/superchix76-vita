@@ -1,16 +1,3 @@
-"""Writes the generated C++ module of the game executable.
-
-<name>.h            class Application: constructor and execute()
-<name>.cpp          constructor: method registration, import shims; execute()
-<name>.<start>.cpp  the functions whose entries lie in one guest address bucket [start, start + BUCKET)
-<name>_layout.h     guest layout and identity of the executable (sections, hash) for the runtime
-
-Each guest function is a free function nfsu::sub_<address>(app, cpu). A bucket file declares only the functions it
-references, so adding or removing a function changes its own bucket, the files that call it and <name>.cpp.
-
-The executable's bytes are not part of the output: the runtime loads the user's file and checks its hash.
-"""
-
 import hashlib
 import io
 import os
@@ -18,11 +5,8 @@ import re
 
 from . import emit
 
-# Bucket size in guest bytes: about 60 functions per file on average for Speed.exe.
 BUCKET = 0x3000
 
-# Entry addresses of small functions that are called in innermost loops: written to <name>_inline.h and compiled into
-# their callers (set by the caller of the recompiler).
 INLINE = set()
 
 PARAMETERS = '(win32::WinApplication* app, x86::CPU& cpu)'
@@ -31,12 +15,10 @@ DEFINITION = re.compile(r'^void (sub_[0-9a-f]+(?:_guest)?)\(', re.M)
 
 
 def cpp_name(import_name):
-    """C++ name of an imported function: '_IFCreateEffects@12' -> 'IFCreateEffects'."""
     return re.sub(r'^_|@\d+$', '', import_name)
 
 
 def bucket_of(address):
-    """Start address of the bucket holding a function entry."""
     return address - address % BUCKET
 
 
@@ -136,7 +118,6 @@ class Writer:
                 src.write('    getMemory<x86::reg32>(0x%08x) = 0x%08x;\n' % (i.iat_address, i.fake_address))
                 src.write('    registerMethod(0x%08x, {"<%s>%s", &win32::Wrapper<decltype(&%s), &%s>::stdcall});\n'
                           % (i.fake_address, i.dll, i.name, function, function))
-            # Indirect call targets first: they take the home slots of the method table.
             taken = self.program.address_taken
             for fn in [f for f in functions if f.entry_address in taken] + \
                     [f for f in functions if f.entry_address not in taken]:

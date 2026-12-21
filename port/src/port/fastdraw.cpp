@@ -1,5 +1,3 @@
-// The vertices of a draw (see mesh.h), worked on four at a time (NEON): the game does one vertex and one x87 instruction at a time,
-// which took half of the time of a picture.
 #include "mesh.h"
 #include "neon.h"
 
@@ -25,14 +23,11 @@ const uint32_t Stride = sizeof(Vertex);
 
 inline uint32_t negative(float f)       { return bits(f) >> 31; }
 
-// ---- Transforming ---------------------------------------------------------------------------------------------------
-
-// The numbers of a transformation, in the registers the code below expects them in.
 struct Transform
 {
-    float32x4_t a, b, c;                // matrix: rows of three, axes and origin
-    float32x4_t scales, offsets;        // x, y, depth, fog; left, top, depth, near
-    float32x4_t ends;                   // 1, end of the fog, far
+    float32x4_t a, b, c;
+    float32x4_t scales, offsets;
+    float32x4_t ends;
     Transform(const float* m, const View& v)
         : a(vld1q_f32(m)), b(vld1q_f32(m + 4)), c(vld1q_f32(m + 8)), scales{ v.scaleX, v.scaleY, v.depthScale, v.fogScale },
           offsets{ v.left, v.top, v.depth, v.near }, ends{ 1.0f, v.fogEnd, v.far, 0.0f } {}
@@ -49,7 +44,6 @@ struct Transform
     register float32x4_t q11 asm("q11");                    \
     register float32x4_t q12 asm("q12")
 
-// Four positions (q8 to q10) to X (q11), Y (q12), Z (q5) in front of the camera: ((x * m0 + y * m3) + z * m6) + m9 and so on.
 #define TRANSFORM                                           \
     "vld3.32   {d16, d18, d20}, [%[in]]!\n\t"               \
     "vld3.32   {d17, d19, d21}, [%[in]]!\n\t"               \
@@ -69,7 +63,6 @@ struct Transform
     "vadd.f32  q12, q12, q15\n\t"                           \
     "vadd.f32  q5, q13, q10\n\t"
 
-// To the screen: 1 / Z (q6) with the exact divider, x (q8), y (q9), depth (q10).
 #define PROJECT                                             \
     "vdiv.f32  s24, s28, s20\n\t"                           \
     "vdup.32   q8, d8[0]\n\t"                               \
@@ -84,7 +77,6 @@ struct Transform
     "vmla.f32  q8, q13, q6\n\t"                             \
     "vmla.f32  q9, q14, q6\n\t"
 
-// Places in the fog table (q9): (Z - near) * scale, the last one from the end of the fog on.
 #define FOG                                                 \
     "vdup.32   q8, d9[1]\n\t"                               \
     "vdup.32   q9, d14[1]\n\t"                              \
@@ -99,7 +91,6 @@ struct Transform
 
 inline void setFog(uint32_t* specular, const reg32* table, uint32_t place) { *specular = (*specular & 0xffffff) | table[int32_t(place)]; }
 
-// Four visible vertices.
 inline __attribute__((always_inline)) float32x4_t drawFour(const Transform& t, const float* in, Vertex* out, const reg32* fogTable)
 {
     TRANSFORM_REGISTERS(t);
@@ -142,8 +133,6 @@ void copyTexture(const float* in, uint32_t count, uint8_t* out, uint32_t stride)
 namespace
 {
 
-// 0x4081f0: each vertex (clip code, place on the screen, depth and specular colour, each an address and a stride) gets the fog of the
-// part of its line of sight that lies in the mist.
 void addMist(const Mist& mist, int count, const uint8_t* code, uint32_t codeStep, const uint8_t* place, uint32_t placeStep, const uint8_t* depth,
              uint32_t depthStep, uint8_t* colour, uint32_t colourStep)
 {
@@ -168,7 +157,7 @@ void addMist(const Mist& mist, int count, const uint8_t* code, uint32_t codeStep
         const float32x4x2_t ends = vuzpq_f32(vcombine_f32(pair(mist.cells + offset[0]), pair(mist.cells + offset[1])),
                                              vcombine_f32(pair(mist.cells + offset[2]), pair(mist.cells + offset[3])));
         const float32x4_t near = ends.val[0], far = ends.val[1], z = vreinterpretq_f32_u32(four(depth, depthStep));
-        const int32x4_t before = vorrq_s32(vreinterpretq_s32_f32(far), vreinterpretq_s32_f32(vsubq_f32(z, near)));     // a sign: no mist, or behind it
+        const int32x4_t before = vorrq_s32(vreinterpretq_s32_f32(far), vreinterpretq_s32_f32(vsubq_f32(z, near)));
         const uint32x4_t in = vbicq_u32(vcgeq_s32(before, vdupq_n_s32(0)), clipped);
         if (!any(in))
             continue;
@@ -189,7 +178,6 @@ void addMist(const Mist& mist, int count, const uint8_t* code, uint32_t codeStep
 
 }
 
-// 0x458c90: vertices that are all visible. The fog goes into the alpha of their specular colours.
 void transform(const float* toView, bool fog, const Mist& mist, const float* in, uint32_t count, Vertex* out, Bench& bench)
 {
     const View& view = *at<View>(ViewAddress);
@@ -207,7 +195,7 @@ void transform(const float* toView, bool fog, const Mist& mist, const float* in,
     {
         float positions[12];
         Vertex v[4];
-        for (uint32_t k = 0; k < 4; ++k)                // the last ones again in the places that are left
+        for (uint32_t k = 0; k < 4; ++k)
         {
             memcpy(positions + 3 * k, in + 3 * (i + std::min(k, rest - 1)), 12);
             v[k].specular = out[i + std::min(k, rest - 1)].specular;
@@ -229,7 +217,6 @@ void transform(const float* toView, bool fog, const Mist& mist, const float* in,
 namespace
 {
 
-// Four vertices that may have to be clipped: the place in space and which planes cut them off, and for visible ones the rest.
 inline __attribute__((always_inline)) void clipFour(const Transform& t, const float* in, Clip* out, uint8_t* specular, uint32_t stride, const reg32* fogTable, uint32_t mask)
 {
     TRANSFORM_REGISTERS(t);
@@ -238,15 +225,15 @@ inline __attribute__((always_inline)) void clipFour(const Transform& t, const fl
     asm volatile(
         "pld       [%[in], #128]\n\t"
         TRANSFORM
-        "vsub.f32  q8, q5, q11\n\t"                     // Z - X
-        "vsub.f32  q9, q5, q12\n\t"                     // Z - Y
+        "vsub.f32  q8, q5, q11\n\t"
+        "vsub.f32  q9, q5, q12\n\t"
         "vmov      q10, q12\n\t"
-        "vdup.32   q15, d9[1]\n\t"                      // near
+        "vdup.32   q15, d9[1]\n\t"
         "vmov      q13, q5\n\t"
-        "vdup.32   q14, d15[0]\n\t"                     // far
+        "vdup.32   q14, d15[0]\n\t"
         "vsub.f32  q15, q5, q15\n\t"
         "vsub.f32  q14, q14, q5\n\t"
-        "vsri.32   q8, q11, #1\n\t"                     // the signs of X, Z - X, Y, Z - Y, Z - near, far - Z
+        "vsri.32   q8, q11, #1\n\t"
         "vsri.32   q10, q8, #1\n\t"
         "vdup.32   q8, %[mask]\n\t"
         "vsri.32   q9, q10, #1\n\t"
@@ -299,7 +286,6 @@ inline __attribute__((always_inline)) void clipFour(const Transform& t, const fl
 
 }
 
-// 0x4590d0: vertices that may have to be clipped. Their specular colours, for the fog, may lie elsewhere.
 void transform(const float* toView, bool fog, bool farEnd, const Mist& mist, const float* in, uint32_t count, Clip* out, uint8_t* specular, uint32_t stride)
 {
     const View& view = *at<View>(ViewAddress);
@@ -314,7 +300,7 @@ void transform(const float* toView, bool fog, bool farEnd, const Mist& mist, con
         float positions[12];
         Clip v[4];
         uint32_t colours[4];
-        for (uint32_t k = 0; k < 4; ++k)                // the last ones again in the places that are left
+        for (uint32_t k = 0; k < 4; ++k)
         {
             memcpy(positions + 3 * k, in + 3 * (i + std::min(k, rest - 1)), 12);
             memcpy(&colours[k], specular + (i + std::min(k, rest - 1)) * stride, 4);
@@ -333,13 +319,9 @@ void transform(const float* toView, bool fog, bool farEnd, const Mist& mist, con
                 reinterpret_cast<uint8_t*>(&out->Z), sizeof(Clip), specular, stride);
 }
 
-// ---- Clipping -------------------------------------------------------------------------------------------------------
-
 namespace
 {
 
-// The vertex a share t of the way from a to b: texture coordinates and colours. A diffuse colour of 255 goes on in the specular
-// one, so both are one value from 0 to 511 here (halved, as the original does it).
 void between(Clip& out, float t, const Clip& a, const Clip& b)
 {
     const float32x4_t ua = vld1q_f32(a.uv[0]), ub = vld1q_f32(b.uv[0]);
@@ -347,7 +329,7 @@ void between(Clip& out, float t, const Clip& a, const Clip& b)
     const int32_t share = int32_t(t * 256.0f);
     const uint16x8_t full = vdupq_n_u16(0xff), more = vdupq_n_u16(0x100);
     const uint32x2_t da = vld1_u32(&a.diffuse), db = vld1_u32(&b.diffuse);
-    const uint16x8_t wa = vmovl_u8(vreinterpret_u8_u32(da)), wb = vmovl_u8(vreinterpret_u8_u32(db));        // diffuse, specular
+    const uint16x8_t wa = vmovl_u8(vreinterpret_u8_u32(da)), wb = vmovl_u8(vreinterpret_u8_u32(db));
     const uint16x4_t a0 = vget_low_u16(wa), b0 = vget_low_u16(wb), f = vget_low_u16(full), m = vget_low_u16(more);
     const uint16x4_t va = vshr_n_u16(vbsl_u16(vceq_u16(a0, f), vadd_u16(vget_high_u16(wa), m), a0), 1);
     const uint16x4_t vb = vshr_n_u16(vbsl_u16(vceq_u16(b0, f), vadd_u16(vget_high_u16(wb), m), b0), 1);
@@ -371,7 +353,6 @@ struct Polygon
     Clip            fresh[16];
     uint32_t        freshCount;
 
-    // Walks around the polygon and keeps the corners inside of a plane; cut makes the new corner on an edge that crosses it.
     template<class Cut> bool clip(uint32_t plane, Cut cut)
     {
         const Clip** out = list == corners[0] ? corners[1] : corners[0];
@@ -416,7 +397,6 @@ template<int Plane> inline float cutDepth(Clip& c, const Clip& a, const Clip& b,
     return t;
 }
 
-// Clips a triangle (codes: or of its corners). False when nothing is left.
 bool clipTriangle(Polygon& p, const Clip& a, const Clip& b, const Clip& c, uint32_t codes, const View& view)
 {
     p.list = p.corners[0];
@@ -475,7 +455,6 @@ bool clipTriangle(Polygon& p, const Clip& a, const Clip& b, const Clip& c, uint3
     return true;
 }
 
-// The place on the screen and the fog of a corner made by clipping.
 void finish(Clip& v, const View& view, const Triangles& t)
 {
     const uint32_t code = v.code & 0x3f;
@@ -501,7 +480,6 @@ inline void put(Vertex& out, const Clip& v)
     vst1q_f32(out.uv[0], vld1q_f32(v.uv[0]));
 }
 
-// 0x466d30, 0x4668b0, 0x466460: the visible parts of triangles. The original writes three vertices for each; here they are shared.
 template<Culling Cull> Made makeTriangles(const Triangles& t, uint16_t (&places)[0x10000], Vertex* vertices, uint16_t* indices)
 {
     const View& view = *at<View>(ViewAddress);
@@ -510,7 +488,7 @@ template<Culling Cull> Made makeTriangles(const Triangles& t, uint16_t (&places)
     const Clip* const clip = t.vertices;
     const float* normal = t.planes;
     const uint16_t* corner = t.corners;
-    memset(places, 0, std::min<uint32_t>(t.vertexCount, 0x10000) * sizeof(uint16_t));       // of the vertices in this draw, plus 1
+    memset(places, 0, std::min<uint32_t>(t.vertexCount, 0x10000) * sizeof(uint16_t));
     uint32_t vertexCount = 0, indexCount = 0;
     bool cut = false;
     const auto place = [&](uint32_t c) {
@@ -582,18 +560,14 @@ Made makeTriangles(const Triangles& t, uint16_t (&places)[0x10000], Vertex* vert
                                                                                 : makeTriangles<Plane>(t, places, vertices, indices);
 }
 
-// ---- Mist -----------------------------------------------------------------------------------------------------------
-
 namespace
 {
 
-// The cells of a ball of mist stay as they are until the helper has done the meshes drawn with them: there are several sets, used in
-// turn.
 enum { CellBytes = 65 * 64 * 8, Sets = 8 };
 float       s_cells[Sets][CellBytes / 4];
-int         s_set = -1;                         // the last one written
-uint32_t    s_setScene, s_setsUsed;             // in this scene
-bool        s_given;                            // the game's own cells are the same
+int         s_set = -1;
+uint32_t    s_setScene, s_setsUsed;
+bool        s_given;
 
 float* nextCells()
 {
@@ -609,7 +583,6 @@ float* nextCells()
 
 }
 
-// What the game's callback for fog (0x4081f0) would find for a draw.
 Mist mist(const View& view)
 {
     if (!view.fog || view.fogCallback != 0x4081f0 || !word(0x4b8f94))
@@ -627,7 +600,6 @@ void giveMist()
     s_given = true;
 }
 
-// 0x4083d0: from which depth to which a ball of mist (ball, camera, ..., time) reaches along the ray through each of the 64 x 64 cells.
 void sub_4083d0(App* app, CPU& cpu)
 {
     const reg32 ball = arg(cpu, 1), camera = arg(cpu, 2);
@@ -638,7 +610,7 @@ void sub_4083d0(App* app, CPU& cpu)
     const float *centre = at<float>(ball + 0x28), *eye = at<float>(camera + 0x48), *axes = at<float>(camera + 0x24);
     const float radius = *at<float>(ball + 0x34), d[3] = { centre[0] - eye[0], centre[1] - eye[1], centre[2] - eye[2] };
     *at<reg32>(0x4da1b4) = word(ball + 0x48);
-    float m[3];                                                     // the middle of the ball as the camera sees it
+    float m[3];
     for (int i = 0; i < 3; ++i)
         m[i] = axes[3 * i + 2] * d[2] + axes[3 * i + 1] * d[1] + axes[3 * i] * d[0];
     const float c = m[2] * m[2] + m[1] * m[1] + m[0] * m[0] - radius * radius;
@@ -672,7 +644,7 @@ void sub_4083d0(App* app, CPU& cpu)
     }
     if (any(seen))
         *at<reg32>(0x4b8f90) = 0;
-    memcpy(cell + 128, cell, 128 * 4);                              // (one row too far down, in the game as well)
+    memcpy(cell + 128, cell, 128 * 4);
     ret(cpu, 1);
 }
 

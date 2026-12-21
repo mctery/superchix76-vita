@@ -1,4 +1,3 @@
-// Toolchain + emulator check: draws a moving box and logs frame timing and file access.
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/sysmem.h>
 #include <psp2/kernel/threadmgr.h>

@@ -1,5 +1,3 @@
-# noticefont.py <out.h>: the letters of the port's on-screen messages (src/port/notice.cpp), drawn with the font that comes
-# with Pillow (Aileron Regular, public domain, CC0). Two pixels of 4-bit coverage per byte.
 import sys
 from PIL import Image, ImageDraw, ImageFont
 font = ImageFont.load_default(26); H = 34; widths = []; offsets = []; data = bytearray()

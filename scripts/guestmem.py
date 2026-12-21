@@ -1,4 +1,3 @@
-# guestmem.py <snap.bin> <HotChix2.exe> <guest address>[:words[:f]] ...: the game's memory in a snapshot of the port (src/port/snapshot.cpp)
 import re, struct, sys
 def open_snapshot(path, exe):
     f = open(path, 'rb'); H = struct.unpack('<30I', f.read(120)); chunks = []
@@ -6,9 +5,9 @@ def open_snapshot(path, exe):
         b = f.read(8)
         if len(b) < 8: break
         a, n = struct.unpack('<II', b); chunks.append((a, f.read(n)))
-    key = open(exe, 'rb').read()[0xb0000:0xb0000 + 256]      # constants of the program, at 0x4b0000
+    key = open(exe, 'rb').read()[0xb0000:0xb0000 + 256]
     found = [a + m.start() for a, d in chunks for m in re.finditer(re.escape(key), d)]
-    base = next(a for a in found if a % 0x1000 == 0) - 0x4b0000     # the program file's own copy lies anywhere
+    base = next(a for a in found if a % 0x1000 == 0) - 0x4b0000
     def mem(a, n):
         for b, d in chunks:
             if b <= a + base and a + base + n <= b + len(d): return d[a + base - b:a + base - b + n]

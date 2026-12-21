@@ -1,5 +1,4 @@
 #!/bin/zsh
-# Build sctest.vpk with the project-local VitaSDK.
 set -e
 HERE="${0:A:h}"; cd "$HERE"; export VITASDK="${HERE:h}/tools/vitasdk"; export PATH="$VITASDK/bin:$PATH"
 mkdir -p build

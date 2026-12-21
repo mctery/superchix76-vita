@@ -1,5 +1,3 @@
-# cmpmem.py <a> <b> [n]: two dumps of the game's memory (loadtime.py --out), and where they differ: in which of the blocks that the game has allocated (its
-# own list at 0x4f1a20: source file, line, what, offset), or outside of them, which is the program's data below 0x500000, stacks and memory that is free.
 import sys, bisect, struct, collections
 import numpy as np
 a, b = (np.fromfile(f, '<u4') for f in sys.argv[1:3]); n = min(len(a), len(b)); show = int(sys.argv[3]) if len(sys.argv) > 3 else 25

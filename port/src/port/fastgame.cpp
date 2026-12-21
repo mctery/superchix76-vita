@@ -1,7 +1,3 @@
-// Functions of the game's own work in a race, written natively for 60 pictures a second: the shapes the cars collide with, matrices,
-// the list of objects the game goes through for every picture, the marks of the tyres and the lights near the cars. Each gives the
-// same results as the translated code, compared picture by picture with tests/ab.sh. The order of the operations is that of the x87
-// code, so that the roundings are the same.
 #include "guestcode.h"
 #include "neon.h"
 
@@ -20,8 +16,6 @@ namespace native
 namespace
 {
 
-// 0x46bc00: a point moved by a matrix, as the x87 code does it: x = ((p0 m0 + p1 m3) + p2 m6) + m9, y and z the same with the
-// next column. NEON multiplies and adds in two steps, like the x87 unit.
 struct Mover
 {
     float32x4_t c0, c1, c2, t;
@@ -42,7 +36,7 @@ struct Mover
         vst1_f32(out, vget_low_f32(r));
         vst1q_lane_f32(out + 2, r, 2);
     }
-    void move(const float* p, float* out, const float* q, float* out2) const     // two at once, which hides the delays of NEON
+    void move(const float* p, float* out, const float* q, float* out2) const
     {
         const float32x2_t a = vld1_f32(p), b = vld1_f32(q);
         float32x4_t r = vmulq_lane_f32(c0, a, 0), s = vmulq_lane_f32(c0, b, 0);
@@ -63,13 +57,11 @@ inline uint32_t bitsOf(float f)         { uint32_t u; memcpy(&u, &f, 4); return 
 inline float floatOf(uint32_t u)        { float f; memcpy(&f, &u, 4); return f; }
 const uint32_t Sign = 0x80000000;
 
-// 0x45ca80: every colour of an object (+0x40 of them at +0x48) gets the alpha: 0xff for 1, else alpha * 255 cut to an integer, and
-// bit 0 of +4 then tells that it lets the background through. Returns the alpha in the top byte.
 reg32 setAlpha(CPU& cpu, reg32 object, float alpha)
 {
     reg32* o = at<reg32>(object);
     reg32 flags = o[1] & ~1u, top = 0xff000000;
-    cpu.fpu.compare(alpha, 1.0f);                   // equal, or not to be compared
+    cpu.fpu.compare(alpha, 1.0f);
     if (!(cpu.fpu.status.word & 0x4000))
     {
         top = reg32(x86::truncInteger64(alpha * 255.0f)) << 24;
@@ -82,8 +74,6 @@ reg32 setAlpha(CPU& cpu, reg32 object, float alpha)
     return top;
 }
 
-// 0x45d8c0: the handlers an object has, bits of +0x64, +0x68 of them: handler k of the table at 0x4f0c9c (16 bytes each) gets 3,
-// the next word of the list at +0x6c, the object and the value.
 reg32 handle(App* app, CPU& cpu, reg32 object, reg32 value)
 {
     reg32 count = word(object + 0x68);
@@ -103,9 +93,6 @@ reg32 handle(App* app, CPU& cpu, reg32 object, reg32 value)
 
 }
 
-// The points of a shape that collides, moved to where its object is (object, matrix). Shape 1 is a list of 0x24 bytes with a point at
-// +4 and its place at +0x10. Shape 2 has two lists of points; its matrix is turned half round first when [4] is below zero
-// (0x46c290). Then the point of the object itself, +0xc to +0x18. Other shapes are left alone.
 void sub_4829a0(App* app, CPU& cpu)
 {
     const reg32 object = arg(cpu, 1), matrix = arg(cpu, 2);
@@ -128,12 +115,12 @@ void sub_4829a0(App* app, CPU& cpu)
         const reg32 dst = word(object + 0x3c);
         reg32 src = word(object + 0x2c);
         const reg32 esp = cpu.esp;
-        cpu.esp -= 0x38;                                // the copy of the matrix lies where the game has it, on its stack
+        cpu.esp -= 0x38;
         const reg32 copy = cpu.esp;
         memcpy(at<void>(copy), at<void>(matrix), 0x34);
         *at<uint8_t>(copy + 0x31) = 1;
         if (!(*at<float>(copy + 0x10) >= 0.0f))
-            call(app, cpu, sub_46c290, { copy, 0x40490fdb, 1 });      // pi
+            call(app, cpu, sub_46c290, { copy, 0x40490fdb, 1 });
         const Mover mover(at<float>(copy));
         cpu.esp = esp;
         const int32_t n = int32_t(word(object + 4));
@@ -149,8 +136,6 @@ void sub_4829a0(App* app, CPU& cpu)
     ret(cpu, matrix);
 }
 
-// The product of two matrices of three rows and a translation (a, b, result): the rows and the translation of a moved by b. Loads and
-// stores in the order of the x87 code, so that the result is the same when it is a or b.
 void sub_46bfb0(App*, CPU& cpu)
 {
     const reg32 a = arg(cpu, 1), b = arg(cpu, 2), c = arg(cpu, 3);
@@ -172,8 +157,6 @@ void sub_46bfb0(App*, CPU& cpu)
     ret(cpu, a + 36);
 }
 
-// Whether two boxes (high corner, low corner) overlap. A box with a NaN in it counts as overlapping on that axis where the x87 code
-// lets it through: one of the two tests of an axis passes NaN, the other does not.
 void sub_470b60(App*, CPU& cpu)
 {
     const float* a = at<float>(arg(cpu, 1));
@@ -184,8 +167,6 @@ void sub_470b60(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// The sector of the track nearest to a point, by x and z (point): -1 without a track (0x40dc30 gives 0x4da328). Ties go to the later
-// sector.
 void sub_43b330(App*, CPU& cpu)
 {
     const reg32 point = arg(cpu, 1);
@@ -206,11 +187,6 @@ void sub_43b330(App*, CPU& cpu)
     ret(cpu, nearest);
 }
 
-// The ground under a point (part of the track, counter). For each triangle of the part that is not out of view at all three corners
-// (bytes at +0xc), faces up against the direction at 0x4dfb80, has the point (0x4dfb40) over it in x and z and not all corners
-// above the point or below the floor at 0x4dfb6c: the height of its plane under the point. Each counts in *counter; the one
-// nearest to the point is kept at 0x4dfb54 (its square distance) and at *0x4dfb3c. The globals are read again where the x87 code
-// reads them, because the result may be written over them.
 void sub_441710(App*, CPU& cpu)
 {
     const reg32 part = arg(cpu, 1), counter = arg(cpu, 2);
@@ -275,9 +251,6 @@ void sub_441710(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// The box of an object in the world grows by the eight corners of its own box (node, box). The corners (low corner at +0x24 of the
-// node's shape, high corner at +0x30) are moved by the node's matrix at +0x24 as 0x46bba0 moves them, in the game's order, and each
-// widens the box (high corner, low corner) where it lies outside. A NaN replaces the low corner, as the x87 tests let it.
 void sub_45c220(App*, CPU& cpu)
 {
     const reg32 node = arg(cpu, 1), box = arg(cpu, 2);
@@ -302,7 +275,6 @@ void sub_45c220(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x45ca80, see setAlpha. The x86 code keeps the number of colours and the alpha in the places of its arguments.
 void sub_45ca80(App*, CPU& cpu)
 {
     const reg32 object = arg(cpu, 1);
@@ -312,8 +284,6 @@ void sub_45ca80(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x413210: the box around the four corners at node + 0x44, the lowest values at +0x2c and the highest at +0x20, compared as the
-// x86 code does it: by the sign of the difference. Then +0x10 = b + 0x14 plus c, and +0x1c the larger of b + 8 and b + 0xc.
 void sub_413210(App*, CPU& cpu)
 {
     const reg32 node = arg(cpu, 1), b = arg(cpu, 2), c = arg(cpu, 3);
@@ -336,14 +306,11 @@ void sub_413210(App*, CPU& cpu)
     out[1] = f[6] + add[1];
     out[2] = f[7] + add[2];
     cpu.fpu.compare(f[2], f[3]);
-    const bool below = cpu.fpu.status.word & 0x100;  // or not to be compared
+    const bool below = cpu.fpu.status.word & 0x100;
     n[7] = word(b + (below ? 0xc : 8));
     ret(cpu, below ? n[7] : c);
 }
 
-// 0x413450: for items start to end (0x2c bytes each from +0x4c: angle, alpha, half width, half length, -, centre), a rectangle
-// turned by the angle around the centre, which the matrix at [car + 0xac] + 0xbc moves. Its corners, moved by car + 0x24, become
-// the vertices of the object of the item (+0x10), and the alpha goes into its colours (0x45ca80).
 void sub_413450(App*, CPU& cpu)
 {
     const reg32 base = arg(cpu, 1), start = arg(cpu, 2), end = arg(cpu, 3), car = arg(cpu, 4);
@@ -368,8 +335,6 @@ void sub_413450(App*, CPU& cpu)
     ret(cpu, 0);
 }
 
-// 0x485af0: the points of each object of a list (arg 2 of them at arg 3) moved into the view of matrix m (arg 1), when it is another
-// than the one the object saw last (+0xc: 12 values compared, 13 kept). Only points whose record (24 bytes at +4) has 0x40 at +0x14.
 void sub_485af0(App*, CPU& cpu)
 {
     const reg32 m = arg(cpu, 1);
@@ -400,9 +365,6 @@ void sub_485af0(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x485bd0: for the same points (0x485af0), on which sides of each box they lie (arg 1: +4 boxes of 24 bytes at +0x2c, the highest
-// corner first): 6 bits per box from +0xc of the record, at +0x12 those of all boxes, at +0x13 the last box the point is in (0xff:
-// none). By the sign of the differences, as the x86 code does it.
 void sub_485bd0(App*, CPU& cpu)
 {
     const reg32 boxes = arg(cpu, 1);
@@ -438,9 +400,6 @@ void sub_485bd0(App*, CPU& cpu)
     ret(cpu, 1);
 }
 
-// 0x444350: the marks a car leaves, a ring of 10 items of 0x34 bytes from +0xb0 (as in 0x413450, and +0x18 chooses the object, +0x1c
-// the place), +4 of them from +8: rectangles turned by the angle, with other sides than 0x413450. First those from +8 to the end of
-// the ring, then those from its beginning; then they are drawn in the same order (0x4447b0, 0x458140).
 void sub_444350(App* app, CPU& cpu)
 {
     if (!word(0x4dfc24))
@@ -480,15 +439,12 @@ void sub_444350(App* app, CPU& cpu)
         draw(i);
     for (reg32 i = 0; int32_t(i) < int32_t(wrap); ++i)
         draw(i);
-    // The x86 code keeps its counters in the places of its arguments.
     *at<reg32>(cpu.esp + 4) = int32_t(wrap) > 0 ? wrap : 0;
     if (int32_t(again) < int32_t(end))
         *at<reg32>(cpu.esp + 8) = marks + 0xcc + 0x34 * end;
     ret(cpu, wrap);
 }
 
-// 0x4366f0: of the two points of all sections of the track (0x4dd210 of them, 0xb0 bytes each from [0x4dd214], at +0x18 and +0x24)
-// the nearest to p in x and z, and how far p lies to the side of the line from it to the same point of the next section (arg 2).
 void sub_4366f0(App*, CPU& cpu)
 {
     const float* p = at<float>(arg(cpu, 1));
@@ -510,7 +466,7 @@ void sub_4366f0(App*, CPU& cpu)
             best = d, nearest = i, first = false;
     }
     if (n > 0)
-        *at<float>(cpu.esp + 4) = d;                // the x86 code keeps it in the place of its first argument
+        *at<float>(cpu.esp + 4) = d;
     const int32_t next = nearest + 1 < n ? nearest + 1 : 0;
     const reg32 side = first ? 0x18 : 0x24;
     const float *a = at<float>(base + 0xb0 * nearest + side), *b = at<float>(base + 0xb0 * next + side);
@@ -519,7 +475,6 @@ void sub_4366f0(App*, CPU& cpu)
     *at<float>(arg(cpu, 2)) = v[2] * (p[2] - a[2]) + v[0] * (p[0] - a[0]);
     ret(cpu, 1);
 }
-// 0x46d5c0: the vector with the length 1, the length from the square root of the x87 unit.
 void sub_46d5c0(App*, CPU& cpu)
 {
     const float* v = at<float>(arg(cpu, 1));
@@ -531,8 +486,6 @@ void sub_46d5c0(App*, CPU& cpu)
     ret(cpu, arg(cpu, 1));
 }
 
-// 0x486c80: the record (64 bytes, [0x4f25b4] of them at [0x4f25a8]) of a mesh, made when there is none: room for +0x2c vertices of
-// 24 bytes from [0x4f25ac] and +0x4c bytes from [0x4f25b0], both cleared, and a matrix at +0xc that leaves all as it is (0x46bf30).
 void sub_486c80(App*, CPU& cpu)
 {
     const reg32 mesh = arg(cpu, 1), records = word(0x4f25a8), count = word(0x4f25b4);
@@ -557,7 +510,6 @@ void sub_486c80(App*, CPU& cpu)
     ret(cpu, record);
 }
 
-// 0x4570c0: the function of an object (+0x98) gets the object and three values.
 static reg32 visit(App* app, CPU& cpu, reg32 object, reg32 a, reg32 b, reg32 c)
 {
     cpu.eax = object, cpu.ecx = b, cpu.edx = a;
@@ -569,12 +521,10 @@ void sub_4570c0(App* app, CPU& cpu)
     ret(cpu, visit(app, cpu, arg(cpu, 1), arg(cpu, 2), arg(cpu, 3), arg(cpu, 4)));
 }
 
-// 0x456b70: 0x4570c0 for the objects of a tree (+4: the first; +0x9c the first child, +0xa0 the next, +0xa4 the parent), the children
-// before their parent, until one gives back 0. The way through it is that of the x86 code.
 void sub_456b70(App* app, CPU& cpu)
 {
     const reg32 root = word(arg(cpu, 1) + 4), a = arg(cpu, 2), b = arg(cpu, 3), c = arg(cpu, 4);
-    *at<reg32>(cpu.esp + 4) = root;                 // kept in the place of the first argument
+    *at<reg32>(cpu.esp + 4) = root;
     reg32 n = root;
     while (n)
     {
@@ -595,15 +545,11 @@ void sub_456b70(App* app, CPU& cpu)
     ret(cpu, 1);
 }
 
-// The handlers of an object (object, value), see handle().
 void sub_45d8c0(App* app, CPU& cpu)
 {
     ret(cpu, handle(app, cpu, arg(cpu, 1), arg(cpu, 2)));
 }
 
-// Calls a function for every object of the list at 0x4f0e9c (0x4f0c8c of them, gaps are 0) with the object and two values, as long
-// as it gives 2. For every picture the game calls it with 0x45d940, which only calls the handlers of the object and gives 2: that is
-// done here without the detour through the guest.
 void sub_45d2b0(App* app, CPU& cpu)
 {
     const reg32 function = arg(cpu, 1), value1 = arg(cpu, 2), value2 = arg(cpu, 3);

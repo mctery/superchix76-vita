@@ -1,5 +1,3 @@
-# codemap.py <exe> <out.json>: map functions to original source files, using the __FILE__ strings left in the binary.
-# Runs the installed rizin for function discovery; reads the target only.
 import json, subprocess, sys, re, collections, bisect, struct
 exe, out = sys.argv[1:3]
 def rz(cmd):

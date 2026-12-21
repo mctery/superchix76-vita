@@ -14,11 +14,8 @@ namespace dsound
 DEFINE_GUID(IID_IDirectSound3DBuffer, 0x279AFA86,0x4981,0x11CE,0xA5,0x21,0x00,0x20,0xAF,0x0B,0xE5,0x60);
 DEFINE_GUID(IID_IDirectSoundNotify, 0xB0210783,0x89CD,0x11D0,0xAF,0x08,0x00,0xA0,0xC9,0x25,0xCD,0x16);
 
-// One COM object less uses the buffer; the last one frees it.
 void releaseBuffer(WinApplication* app, AudioBuffer* buffer);
 
-// The place of a sound (lib/audio.h). Settings apply from the next mixed block on, deferred or not. Sound cones are
-// accepted and not heard.
 class IDirectSound3DBuffer : public com::IUnknown
 {
 public:

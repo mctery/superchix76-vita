@@ -60,4 +60,4 @@ private:
 
 }}
 
-#endif /*!DDRAW_IDIRECTDRAW2_H_*/
+#endif

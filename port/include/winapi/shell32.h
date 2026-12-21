@@ -9,7 +9,6 @@ namespace win32 { class WinApplication; }
 namespace win32 { namespace shell32
 {
 
-// There is no browser or shell: the call fails (SE_ERR_NOASSOC), so the game does not quit after opening a URL.
 HINSTANCE ShellExecuteA(WinApplication* app, x86::CPU& cpu, HWND hwnd, LPCSTR lpOperation, LPCSTR lpFile,
                         LPCSTR lpParameters, LPCSTR lpDirectory, int nShowCmd);
 

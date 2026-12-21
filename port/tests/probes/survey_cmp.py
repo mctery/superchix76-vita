@@ -1,4 +1,3 @@
-# survey_cmp.py <with.bin> <without.bin>: the same race with and without the flight along the track; picture by picture from the end of the flight
 import sys
 import numpy as np
 T = np.dtype([('state', '<u4'), ('clock', '<u4'), ('draws', '<u4'), ('vertices', '<u4'), ('indices', '<u4'), ('cars', '<f4', (8, 6)), ('ahead', '<f4', 3), ('steer', '<f4'), ('calls', '<u4'), ('sums', '<f8', 8)])

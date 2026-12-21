@@ -6,8 +6,6 @@
 
 namespace win32 { class WinApplication; }
 
-// NetBIOS. The port is offline: an adapter enumeration finds no adapters, any other command reports an invalid
-// adapter number.
 namespace win32 { namespace netapi32
 {
 

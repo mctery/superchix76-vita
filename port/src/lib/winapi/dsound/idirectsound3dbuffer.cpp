@@ -13,8 +13,6 @@ void releaseBuffer(WinApplication* app, AudioBuffer* buffer)
         app->freeResource(buffer->getResourceIndex());
 }
 
-// ---- IDirectSound3DBuffer ------------------------------------------------------------------------------------------
-
 x86::reg32 IDirectSound3DBuffer::s_vtable = 0;
 
 IDirectSound3DBuffer::IDirectSound3DBuffer(AudioBuffer* buffer)
@@ -78,8 +76,6 @@ HRESULT IDirectSound3DBuffer::GetVelocity(WinApplication* app, x86::CPU& cpu, fl
     return DS_OK;
 }
 
-// DS3DBUFFER: size, position, velocity, inside and outside cone angle, cone direction, outside volume, minimum and
-// maximum distance, mode.
 HRESULT IDirectSound3DBuffer::GetAllParameters(WinApplication* app, x86::CPU& cpu, DWORD* p)
 {
     SPATIAL;
@@ -178,8 +174,8 @@ x86::reg32 IDirectSound3DBuffer::init(WinApplication* app, x86::reg32 memblockIn
 {
     x86::reg32* vtable = reinterpret_cast<x86::reg32*>(memBlock);
     s_vtable = memblockIndex;
-    vtable[0] = 0x400000;       // IUnknown_QueryInterface
-    vtable[1] = 0x400001;       // IUnknown_AddRef
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
 #define METHOD(slot, name)                                                                                              \
     app->registerMethod(0x400150 + slot, {"IDirectSound3DBuffer::" #name,                                               \
                         &Wrapper<decltype(&IDirectSound3DBuffer::name), &IDirectSound3DBuffer::name>::stdcall});        \
@@ -187,17 +183,17 @@ x86::reg32 IDirectSound3DBuffer::init(WinApplication* app, x86::reg32 memblockIn
     METHOD(2, Release);
     METHOD(3, GetAllParameters);
     METHOD(4, GetConeAngles);
-    METHOD(5, GetVelocity);     // GetConeOrientation: a vector
-    METHOD(6, GetFloat);        // GetConeOutsideVolume
+    METHOD(5, GetVelocity);
+    METHOD(6, GetFloat);
     METHOD(7, GetMaxDistance);
     METHOD(8, GetMinDistance);
     METHOD(9, GetMode);
     METHOD(10, GetPosition);
     METHOD(11, GetVelocity);
     METHOD(12, SetAllParameters);
-    METHOD(13, SetCone2);       // SetConeAngles
-    METHOD(14, SetCone3);       // SetConeOrientation
-    METHOD(15, SetCone1);       // SetConeOutsideVolume
+    METHOD(13, SetCone2);
+    METHOD(14, SetCone3);
+    METHOD(15, SetCone1);
     METHOD(16, SetMaxDistance);
     METHOD(17, SetMinDistance);
     METHOD(18, SetMode);
@@ -206,8 +202,6 @@ x86::reg32 IDirectSound3DBuffer::init(WinApplication* app, x86::reg32 memblockIn
 #undef METHOD
     return 21 * sizeof(x86::reg32);
 }
-
-// ---- IDirectSoundNotify --------------------------------------------------------------------------------------------
 
 x86::reg32 IDirectSoundNotify::s_vtable = 0;
 

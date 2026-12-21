@@ -1,21 +1,13 @@
-"""x87 instructions. The register stack lives in cpu.fpu, or in locals where its depth is known (ctx.st)."""
-
 from capstone import x86 as X
 
 from .ctx import T, S
 
 
-# Address ranges [start, end) whose arithmetic is rounded to single precision (set by the caller of the recompiler).
 SINGLE_PRECISION = []
 
 
-# Entry addresses of functions that work on 32-bit floats: results are rounded to a float, which lets the compiler do the arithmetic
-# in single precision. The caller of the recompiler answers for the range of the values.
 FAST = set()
-# Entry addresses of functions whose floats all lie at multiples of four: each is read and written by one VFP instruction. The caller
-# of the recompiler answers for that (an unaligned vldr faults on the Vita).
 ALIGNED = set()
-# Address of the C library's _ftol, done in place of the call: st0 as a 64-bit integer in edx:eax.
 FTOL = []
 
 
@@ -41,7 +33,6 @@ def _index(ctx, op):
 
 
 def constant_operand(ctx, op):
-    """The bits of a float or double operand at a fixed address in a read-only data section, or None."""
     m = op.mem
     program = ctx.fn.program
     if program is None or not program.fold_constants or m.segment or m.base or m.index or op.size not in (4, 8):
@@ -59,13 +50,11 @@ def constant_operand(ctx, op):
 
 
 def fval(ctx, op):
-    """Operand as an x86::Float rvalue."""
     if op.type == X.X86_OP_REG:
         return ctx.st(_index(ctx, op))
     if op.type == X.X86_OP_MEM:
         bits = constant_operand(ctx, op)
         if bits is not None:
-            # Read-only data: the value the load would give.
             if op.size == 4:
                 return 'x86::Float(rc::f32(0x%08xu))' % bits
             return 'x86::Float(rc::f64(0x%016xull))' % bits
@@ -165,7 +154,6 @@ def _arith_pop(op, reverse=False):
 
 
 def _arith_int(op, reverse=False):
-    """fiadd, fisub, ...: st0 op a 16- or 32-bit integer in memory."""
     def integer(ctx, src):
         value = 'x86::Float(%s(%s))' % (S(src.size * 8), ctx.val(src))
         if reverse:
@@ -219,8 +207,6 @@ cg_fcos = _unary('cpu.fpu.cos({st0})')
 cg_f2xm1 = _unary('cpu.fpu.f2xm1({st0})')
 cg_fscale = _unary('cpu.fpu.scale({st0}, {st1})')
 def _remainder(function):
-    """fprem/fprem1: st0 = remainder of st0 / st1; the runtime sets C2 = 0 (complete) and C0, C3, C1 to the low
-    quotient bits."""
     return lambda ctx: ['%s = cpu.fpu.%s(%s, %s);' % (ctx.st(0), function, ctx.st(0), ctx.st(1))] + ctx.set_fc([])
 
 
@@ -229,7 +215,6 @@ cg_fprem1 = _remainder('rem1')
 
 
 def cg_fxam(ctx):
-    """Classifies st0 into C3, C2, C0 and sets C1 to its sign (the stack is never reported empty)."""
     return ctx.set_fc(['cpu.fpu.examine(%s);' % ctx.st(0)])
 
 
@@ -260,13 +245,11 @@ def cg_frstor(ctx, op):
 
 
 def cg_fsincos(ctx):
-    """st0 = sin(st0), then push cos of the original value; C2 = 0 (in range)."""
     lines = ['const x86::Float t = %s;' % ctx.st(0), '%s = cpu.fpu.sin(t);' % ctx.st(0)]
     return ['{'] + ['    ' + l for l in lines + ctx.fpush('cpu.fpu.cos(t)')] + ['}'] + ctx.set_fc([])
 
 
 def cg_ffree(ctx, op):
-    """Marks a register empty: the stack model keeps no tags, so nothing changes."""
     return [';']
 
 

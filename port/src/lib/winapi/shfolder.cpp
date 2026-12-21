@@ -36,7 +36,6 @@ HRESULT SHGetFolderPathA(WinApplication* app, x86::CPU& cpu, HWND hwndOwner, int
                      callerAddress(app, cpu));
         return E_FAIL;
     }
-    // The folder always exists: it is made on first use, with or without CSIDL_FLAG_CREATE.
     const std::string host = File::hostPath(SaveRoot);
     struct stat status;
     if (stat(host.c_str(), &status) != 0 && mkdir(host.c_str(), 0777) != 0)

@@ -1,7 +1,3 @@
-// call_trace=<base>[,<base>...] in sc76.cfg logs the Windows functions a module calls (bases: 400000 the game, 500000
-// d5use, 570000 d5usex, 5c0000 disw8r) with their arguments and results, the first 40 calls of each function.
-// call_times=<base>[,<base>...] measures them instead: at each change of the game's state (0x4db274) the log shows how long
-// the last one took and in which functions, with their numbers of calls.
 #include <lib/winapp.h>
 #include <platform/config.h>
 #include <platform/log.h>
@@ -53,7 +49,7 @@ void traced(WinApplication* app, x86::CPU& cpu)
     for (int i = 1; i <= 5; ++i)
         arguments += (i > 1 ? ", " : "") + argument(app->getMemory<x86::reg32>(esp + 4 * i));
     s_original[I](app, cpu);
-    const int count = int(cpu.esp - esp) / 4 - 1;   // stdcall: the callee removed its arguments
+    const int count = int(cpu.esp - esp) / 4 - 1;
     size_t end = 0;
     for (int i = 0; i < count && end != std::string::npos; ++i)
         end = arguments.find(", ", end ? end + 1 : 0);
@@ -61,7 +57,7 @@ void traced(WinApplication* app, x86::CPU& cpu)
                 unsigned(cpu.eax), unsigned(from));
 }
 
-uint32_t s_spent[Slots], s_last = 0;        // microseconds; since when the state has lasted
+uint32_t s_spent[Slots], s_last = 0;
 x86::reg32 s_state = 0;
 
 void report(x86::reg32 state)
@@ -115,7 +111,7 @@ void traceCalls(WinApplication& app)
     for (const char* at = bases.c_str(); *at; at += strcspn(at, ","), at += *at == ',')
     {
         const x86::reg32 base = x86::reg32(strtoul(at, nullptr, 16));
-        for (x86::reg32 a = base == 0x400000 ? base : base + 0xa00; a < base + 0x1000 && slot < Slots; ++a)     // with COM
+        for (x86::reg32 a = base == 0x400000 ? base : base + 0xa00; a < base + 0x1000 && slot < Slots; ++a)
         {
             const char* name = app.getMethodName(a);
             bool skip = !name;

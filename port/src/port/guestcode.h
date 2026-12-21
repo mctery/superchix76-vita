@@ -1,5 +1,4 @@
 #pragma once
-// Helpers of the functions of the game that are written natively (fastdraw.cpp, fastlight.cpp): guest memory, arguments, calls.
 #include "neon.h"
 
 #include <lib/winapp.h>
@@ -25,7 +24,6 @@ inline reg32 arg(const CPU& cpu, int n)             { return *at<reg32>(cpu.esp 
 inline void ret(CPU& cpu)                           { cpu.esp += 4; }
 inline void ret(CPU& cpu, reg32 value)              { cpu.eax = value; cpu.esp += 4; }
 
-// Calls a translated function (cdecl) with these arguments; the registers of the caller stay as they are.
 template<class F> inline reg32 call(App* app, CPU& cpu, F function, std::initializer_list<reg32> arguments)
 {
     const reg32 ebx = cpu.ebx, esi = cpu.esi, edi = cpu.edi, ebp = cpu.ebp, esp = cpu.esp;
@@ -34,7 +32,7 @@ template<class F> inline reg32 call(App* app, CPU& cpu, F function, std::initial
     reg32* stack = at<reg32>(cpu.esp);
     for (reg32 a : arguments)
         *stack++ = a;
-    cpu.esp -= 4;                       // the return address
+    cpu.esp -= 4;
     function(app, cpu);
     cpu.ebx = ebx, cpu.esi = esi, cpu.edi = edi, cpu.ebp = ebp, cpu.esp = esp;
     return cpu.eax;
@@ -45,7 +43,6 @@ inline reg32 callAddress(App* app, CPU& cpu, reg32 function, std::initializer_li
     return call(app, cpu, [function](App* a, CPU& c) { a->dynamic_call(function, c); }, arguments);
 }
 
-// 0x46d350: square roots from two tables, for odd and even exponents.
 inline float32x4_t root(float32x4_t v)
 {
     const uint32x4_t u = vaddq_u32(vreinterpretq_u32_f32(v), vdupq_n_u32(0x800));
@@ -61,7 +58,7 @@ inline float32x4_t root(float32x4_t v)
     return vreinterpretq_f32_u32(vbicq_u32(r, vceqq_u32(vreinterpretq_u32_f32(v), vdupq_n_u32(0))));
 }
 
-inline float root(float v)                              // the same for one number
+inline float root(float v)
 {
     uint32_t u;
     memcpy(&u, &v, 4);
@@ -75,7 +72,6 @@ inline float root(float v)                              // the same for one numb
     return v;
 }
 
-// 0x46d4d0: the vector with the length 1; up for one without a length.
 inline void normalise(const float* v, float* out)
 {
     const float x = v[0], y = v[1], z = v[2], length = root(x * x + y * y + z * z);

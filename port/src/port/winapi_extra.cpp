@@ -1,5 +1,3 @@
-// Windows functions SuperChix '76 needs beyond the UG1VITA runtime. There is no shell, network, mixer or second
-// process on the Vita: those calls report that, as Windows does when the service is missing.
 #include "preload.h"
 #include <winapi/extra.h>
 #include <winapi/kernel32.h>
@@ -40,14 +38,12 @@ HRESULT CoCreateInstance(SC_ARGS, const GUID* clsid, GuestPtr, DWORD, const GUID
     pf::logInfo("CoCreateInstance: class %08x is not registered (from 0x%08x)", unsigned(clsid->Data1), callerAddress(app, cpu));
     if (result)
         *result = 0;
-    return 0x80040154;  // REGDB_E_CLASSNOTREG
+    return 0x80040154;
 }
 }
 
 namespace imm32 { HANDLE ImmAssociateContext(SC_ARGS, HWND, HANDLE) { SC_UNUSED; return 0; } }
 
-// Versions of the system libraries the runtime stands in for: the DirectX 7.0 ones (4.07.00.0700). The game reads them
-// from its system folder (main.cpp puts empty files of these names there).
 namespace version
 {
 static const DWORD InfoSize = 52;
@@ -74,7 +70,6 @@ DWORD GetFileVersionInfoSizeA(SC_ARGS, LPCSTR file, LPDWORD handle)
     return 0;
 }
 
-// The block is the VS_FIXEDFILEINFO itself.
 BOOL GetFileVersionInfoA(SC_ARGS, LPCSTR file, DWORD, DWORD size, BYTE* data)
 {
     SC_UNUSED;
@@ -112,15 +107,14 @@ DWORD mixerGetControlDetailsA(SC_ARGS, HANDLE, GuestPtr, DWORD) { SC_UNUSED; ret
 namespace kernel32
 {
 
-// Rewrites an .ini file with one value changed; key null removes the section, value null the key.
 BOOL WritePrivateProfileStringA(SC_ARGS, LPCSTR section, LPCSTR key, LPCSTR value, LPCSTR file)
 {
     SC_UNUSED;
     if (!section || !file)
-        return 1;       // flush of the profile cache: nothing is cached
+        return 1;
     const std::string path = File::hostPath(file);
     std::vector<std::string> lines;
-    if (FILE* in = fopen(File::readHost(path).c_str(), "rb"))         // or the installer's, the first time
+    if (FILE* in = fopen(File::readHost(path).c_str(), "rb"))
     {
         char line[1024];
         while (fgets(line, sizeof(line), in))
@@ -227,7 +221,7 @@ GuestPtr GlobalReAlloc(SC_ARGS, GuestPtr memory, SIZE_T bytes, UINT flags)
     const x86::reg32 old = heap::size(memory);
     if (old == 0xffffffff)
         return 0;
-    if (flags & 0x80)   // GMEM_MODIFY changes attributes only
+    if (flags & 0x80)
         return memory;
     const GuestPtr to = heap::allocate(bytes, (flags & 0x40) != 0);
     if (!to)
@@ -297,7 +291,6 @@ namespace gdi32
 DWORD SetTextColor(SC_ARGS, HDC, DWORD) { SC_UNUSED; return 0; }
 UINT SetTextAlign(SC_ARGS, HDC, UINT) { SC_UNUSED; return 0; }
 int SetBkMode(SC_ARGS, HDC, int) { SC_UNUSED; return 1; }
-// Only the software renderer's own window output uses it; its pictures here are read from memory.
 int StretchDIBits(SC_ARGS, HDC, int, int, int, int, int, int, int, int, GuestPtr, GuestPtr, UINT, DWORD)
 {
     SC_UNUSED;
@@ -337,9 +330,9 @@ LSTATUS RegEnumKeyExA(SC_ARGS, x86::reg32 handle, DWORD index, LPSTR name, LPDWO
     if (!key)
         return 6;
     if (!registry::childName(key, index, &child))
-        return 259;     // ERROR_NO_MORE_ITEMS
+        return 259;
     if (!copyText(name, *size, child.c_str()))
-        return 234;     // ERROR_MORE_DATA
+        return 234;
     *size = DWORD(child.size());
     if (time)
         *time = FILETIME();

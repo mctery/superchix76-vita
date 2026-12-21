@@ -13,19 +13,14 @@
 namespace win32
 {
 
-// Guest heap, thread stacks and shim buffers: the free user memory at startup less s_reserveMemory (graphics
-// heaps and pools, host thread stacks, system libraries allocated later), between s_minMemory and s_maxMemory.
 static const x86::reg32 s_minMemory = 96*1024*1024;
 static const x86::reg32 s_maxMemory = 192*1024*1024;
 static const x86::reg32 s_reserveMemory = 64*1024*1024;
-// End of the highest image section (the generated layout), page-aligned.
 static const x86::reg32 s_sectionLimit = (nfsu::layout::imageEnd + 4095) & ~4095u;
-// One byte per 4 KB block of the simulated memory, page-aligned.
 static x86::reg32 blockMapSize(x86::reg32 memory)
 {
     return (memory / 4096 + 4095) & ~4095u;
 }
-// Set by allocArena. Layout: sections, block map, simulated memory.
 static x86::reg32 s_simulatedMemory = 0;
 static x86::reg32 s_blockMapSize = 0;
 static x86::reg32 s_arenaSize = 0;
@@ -44,8 +39,6 @@ std::vector<MemMap*> MemMap::s_memMaps;
 
 static SceUID s_arenaBlock = -1;
 
-// The guest address space is one zeroed memblock; pages are always accessible.
-// Runs before main, so failure is reported by MemMap::init once logging is up.
 static SceUID allocBlock(x86::reg32 memory)
 {
     s_simulatedMemory = memory;
@@ -88,7 +81,6 @@ static void freeArena()
 
 x86::reg8* const g_guestBase = allocArena();
 
-// One bit per block of the simulated memory, set while the block is free; kept with s_blocks under s_lock.
 static const x86::reg32 s_freeWordCount = s_maxMemory / 4096 / 32;
 static uint32_t s_freeBits[s_freeWordCount];
 
@@ -109,7 +101,6 @@ static void markBlocks(x86::reg32 begin, x86::reg32 count, bool free)
     }
 }
 
-// First block from b on whose free bit equals free, or limit.
 static x86::reg32 nextBlock(x86::reg32 b, x86::reg32 limit, bool free)
 {
     if (b >= limit)
@@ -125,7 +116,6 @@ static x86::reg32 nextBlock(x86::reg32 b, x86::reg32 limit, bool free)
     return std::min<x86::reg32>((word << 5) + x86::reg32(__builtin_ctz(bits)), limit);
 }
 
-// Last block below e whose free bit equals free, plus 1; 0 when there is none.
 static x86::reg32 previousBlockEnd(x86::reg32 e, bool free)
 {
     if (e == 0)
@@ -143,7 +133,6 @@ static x86::reg32 previousBlockEnd(x86::reg32 e, bool free)
     return (word << 5) + 32 - x86::reg32(__builtin_clz(bits));
 }
 
-// Lowest b with [b, b + count) free: the same block plain first fit from block 0 finds.
 x86::reg32 MemMap::findLow(x86::reg32 count)
 {
     x86::reg32 b = s_lowFree;
@@ -169,7 +158,6 @@ x86::reg32 MemMap::findLow(x86::reg32 count)
     return x86::reg32(-1);
 }
 
-// Highest b with [b, b + count) free.
 x86::reg32 MemMap::findHigh(x86::reg32 count)
 {
     x86::reg32 e = s_highFree;
@@ -369,7 +357,6 @@ void MemMap::report(x86::reg32 requested)
     }
 }
 
-// Null for an address outside every block.
 MemMap* MemMap::findBlock(x86::reg32 memIndex)
 {
     if (memIndex < s_addressOffset || memIndex >= s_addressOffset + s_simulatedMemory)

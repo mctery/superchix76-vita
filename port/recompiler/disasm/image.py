@@ -1,19 +1,10 @@
-"""The game executable as the generator sees it: sections at their preferred addresses, base relocations, imports.
-
-The image is never rebased; the runtime loads the same file at the same addresses. Every import gets a fake address
-in the header page below the code; the runtime writes these into the import address table and registers its shims
-there, so an indirect call through the table reaches the shim.
-"""
-
 import hashlib
 
 from . import pefile
 
-# Fake import addresses: one per import, in the PE header page (the code starts at FAKE_IMPORT_END).
 FAKE_IMPORT_BASE = 0x400a00
 FAKE_IMPORT_END = 0x401000
 
-# Names of imports by ordinal (pefile's table does not know these DLLs).
 ORDINALS = {
     ('dsound', 1): 'DirectSoundCreate',
     ('dsound', 2): 'DirectSoundEnumerateA',
@@ -28,12 +19,12 @@ IMAGE_SCN_MEM_WRITE = 0x80000000
 
 class Section:
     def __init__(self, name, address, virtual_size, file_offset, raw_size, data, code, writable, discardable):
-        self.name = name                    # e.g. '.text'
-        self.address = address              # guest address
+        self.name = name
+        self.address = address
         self.virtual_size = virtual_size
-        self.file_offset = file_offset      # raw data position in the file (0: none)
-        self.raw_size = raw_size            # bytes of raw data (the rest of the virtual size is zero)
-        self.data = data                    # raw data (bytes)
+        self.file_offset = file_offset
+        self.raw_size = raw_size
+        self.data = data
         self.code = code
         self.writable = writable
         self.discardable = discardable
@@ -48,9 +39,9 @@ class Section:
 
 class Import:
     def __init__(self, dll, name, iat_address, fake_address):
-        self.dll = dll                      # lower case without .dll, e.g. 'kernel32'
+        self.dll = dll
         self.name = name
-        self.iat_address = iat_address      # guest address of the import address table slot
+        self.iat_address = iat_address
         self.fake_address = fake_address
 
 
@@ -108,7 +99,6 @@ class Image:
         return any(s.contains(address) for s in self.code_sections)
 
     def read(self, address, size):
-        """Bytes at address; bytes past the raw data read as zero, outside every section as nothing."""
         s = self.section_of(address)
         if s is None:
             return b''

@@ -12,12 +12,10 @@ namespace pf { namespace cores
 namespace
 {
 
-// The probe thread gets this long to report where it ran.
 const SceUInt ProbeTimeoutUs = 200000;
 
 const char* const s_names[RoleCount] = { "game", "render", "main", "audio", "helper", "io" };
 
-// Core of each role without and with core 3.
 const int s_layout[2][RoleCount] =
 {
     { 0, 1, 0, 2, 2, 2 },
@@ -25,8 +23,6 @@ const int s_layout[2][RoleCount] =
 };
 
 bool s_core3 = false;
-// core3_tasks=helpers (default): helper and io threads, a job phase worker and a GXM command list worker on core 3;
-// core3_tasks=jobs: a job worker for posted tasks only.
 bool s_core3Full = false;
 
 int probeEntry(SceSize, void*)
@@ -34,7 +30,6 @@ int probeEntry(SceSize, void*)
     return sceKernelGetCpuId();
 }
 
-// Core 3 is usable when a thread created with its mask is accepted and actually runs there.
 bool probeCore3()
 {
     const SceUID id = sceKernelCreateThread("core3_probe",&probeEntry, Thread::PriorityHigh, 4096, 0,
@@ -55,7 +50,6 @@ bool probeCore3()
     }
     if (!ran)
     {
-        // A thread that never got the core cannot be deleted; it is left to finish whenever it runs.
         logInfo("cores: the core 3 probe did not run (0x%08x)", result);
         return false;
     }

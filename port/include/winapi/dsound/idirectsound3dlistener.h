@@ -47,4 +47,4 @@ private:
 
 }}
 
-#endif /*!DSOUND_IDIRECTSOUNDBUFFER_H_*/
+#endif

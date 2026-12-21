@@ -1,7 +1,3 @@
-// The game from the user's CD image: the CD holds an InstallShield 6 setup (apps/data1.hdr, data1.cab, data2.cab), and this does
-// what that setup does on a PC for the files the port needs (install_files.h, made by scripts/install_list.py). The format is the
-// one scripts/iscab6.py reads: a file can be compressed in chunks of raw deflate, obfuscated, continued in the next cabinet, or
-// stored once for several names.
 #include "install.h"
 #include "inflate.h"
 #include "install_files.h"
@@ -20,7 +16,7 @@
 namespace port
 {
 
-void status(const std::string& title, const std::string& text);     // notice.cpp
+void status(const std::string& title, const std::string& text);
 
 namespace
 {
@@ -47,7 +43,7 @@ public:
         if (index >= m_files)
             return false;
         uint32_t stored = index;
-        for (int hops = 0; entry(stored)[84] & 1; ++hops)         // a copy of another file: follow the link
+        for (int hops = 0; entry(stored)[84] & 1; ++hops)
         {
             stored = le32(entry(stored) + 76);
             if (hops > 16 || stored >= m_files)
@@ -140,7 +136,6 @@ bool keep(const std::string& host, const InstallFile& file)
     struct stat status;
     if (stat(host.c_str(), &status) != 0)
         return false;
-    // The saves and options of the player, whatever their size.
     return uint32_t(status.st_size) == file.size || strcmp(file.path, "gameprgs.bin") == 0 || strcmp(file.path, "hcgs.ini") == 0;
 }
 

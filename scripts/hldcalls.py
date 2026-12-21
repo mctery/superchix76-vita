@@ -1,4 +1,3 @@
-# hldcalls.py <file.c>: which game functions call which did3d table entries, (*(int *)(x + 0x14) + off).
 import re,sys
 names="magic GetDriverName EnumerateDevices StartDriver StartDevice StopDevice StopDriver SetBackdrop BeginScene EndScene GetTextureFormats LoadTexture QueryTexture ConvertTexture UnloadTexture LockTexture UnlockTexture ReloadTexture DrawPrimitiveBegin DrawPrimitiveContinue DrawPrimitiveEnd GetState SetState GetDriverCaps GetRenderState SetRenderState SendCommand ImageLoad ImageUnload PictureAdd PictureRemove PictureSetRect PictureMoveTo".split()
 s=open(sys.argv[1]).read(); out={}

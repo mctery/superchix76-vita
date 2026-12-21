@@ -23,23 +23,20 @@ namespace port { namespace pictures
 namespace
 {
 
-// ---- Reading one file ----------------------------------------------------------------------------------------------
-
 struct Errors
 {
-    jpeg_error_mgr manager;         // first: the library knows only this part
+    jpeg_error_mgr manager;
     jmp_buf back;
 };
 
 void leave(j_common_ptr c)          { longjmp(reinterpret_cast<Errors*>(c->err)->back, 1); }
 void quiet(j_common_ptr)            {}
 
-// A row of grey pixels, at the end of the place for a row of three bytes a pixel, to that row.
 void spread(uint8_t* row, uint32_t width)
 {
     const uint8_t* grey = row + 2 * width;
     uint32_t x = 0;
-    for (; x + 8 <= width; x += 8)              // what is written ends before the next pixel to read
+    for (; x + 8 <= width; x += 8)
     {
         const uint8x8_t v = vld1_u8(grey + x);
         vst3_u8(row + 3 * x, (uint8x8x3_t{ { v, v, v } }));
@@ -51,8 +48,6 @@ void spread(uint8_t* row, uint32_t width)
     }
 }
 
-// Reads a JPEG file. place(bytes) says where the pixels go; null ends it. False for damaged files as well (the library only
-// warns of them), so that d5use.dll decides what they look like.
 template<class Place> bool read(const uint8_t* file, uint32_t bytes, Place place, Picture* picture)
 {
     jpeg_decompress_struct c;
@@ -95,8 +90,6 @@ template<class Place> bool read(const uint8_t* file, uint32_t bytes, Place place
     return good;
 }
 
-// ---- Reading ahead -------------------------------------------------------------------------------------------------
-
 struct Item
 {
     enum State : uint8_t { Waiting, Reading, Ready, Failed };
@@ -106,25 +99,23 @@ struct Item
     Picture picture;
 };
 
-// The pictures of a set go into one piece of memory, one behind the other. Kept: menu 17.5 MB, overlays 1.9, levels/common 3.7,
-// cars 1.7. A track: 9.9 MB at most (Desert).
 const uint32_t MB = 1024 * 1024, RoomSize[SetCount] = { 26 * MB, 11 * MB };
-const uint32_t LeftForOthers = 16 * MB;             // of the memory for programs
+const uint32_t LeftForOthers = 16 * MB;
 const int MostHelpers = 3;
 
 struct Room
 {
     std::vector<Item> items;
-    size_t next = 0;                                // the first item that may be waiting
+    size_t next = 0;
     uint8_t* bytes = nullptr;
     uint32_t used = 0;
-    int reading = 0;                                // helpers that write into it
+    int reading = 0;
 };
 
 struct Store
 {
     pf::Mutex lock{"pictures", false};
-    pf::CondVar done{"pictures_done", lock};        // an item is ready or failed
+    pf::CondVar done{"pictures_done", lock};
     pf::Semaphore work{"pictures_work", 0};
     Room rooms[SetCount];
     pf::Thread* helpers[MostHelpers] = {};
@@ -147,7 +138,6 @@ int helper(void*)
         while (s.paused)
             pf::sleepMs(100);
         pf::LockGuard guard(s.lock);
-        // Those of the track first: a race is about to be loaded.
         Room* room = nullptr;
         for (Room* r : { &s.rooms[Track], &s.rooms[Kept] })
         {
@@ -174,7 +164,6 @@ int helper(void*)
             return place;
         }, &picture);
         s.lock.lock();
-        // clear() waits for the helpers, so the item is still the same.
         room->items[at].picture = picture;
         room->items[at].state = good ? Item::Ready : Item::Failed;
         --room->reading;
@@ -183,7 +172,7 @@ int helper(void*)
     return 0;
 }
 
-std::vector<uint8_t> s_own;         // the picture that get() read itself
+std::vector<uint8_t> s_own;
 
 }
 
@@ -213,7 +202,6 @@ void start()
         pf::LockGuard guard(s.lock);
         s.rooms[i].bytes = static_cast<uint8_t*>(base);
     }
-    // Below every other thread of their core: they only use the time that the picture and the sound leave.
     const int masks[MostHelpers] = { pf::Thread::Cpu1, pf::Thread::Cpu2, pf::Thread::Cpu3 };
     for (int i = 0; i < wanted; ++i)
     {
@@ -244,7 +232,7 @@ void clear(Set set)
     Store& s = store();
     pf::LockGuard guard(s.lock);
     Room& room = s.rooms[set];
-    room.next = room.items.size();                  // nothing new is begun
+    room.next = room.items.size();
     while (room.reading)
         s.done.wait();
     room.items.clear();
@@ -265,7 +253,7 @@ bool get(const uint8_t* file, uint32_t bytes, Picture* picture)
                     continue;
                 if (room.items[i].state == Item::Waiting)
                 {
-                    room.items[i].state = Item::Failed;     // this thread does it
+                    room.items[i].state = Item::Failed;
                     break;
                 }
                 const bool wait = room.items[i].state == Item::Reading;

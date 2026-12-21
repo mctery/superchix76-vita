@@ -1,4 +1,3 @@
-# drvtable.py <exe>: recover the renderer function-table layout from the loader at 0x468900 (name pushed, result stored one step later).
 import sys, struct, capstone as C
 b = open(sys.argv[1], 'rb').read(); base = 0x400000
 md = C.Cs(C.CS_ARCH_X86, C.CS_MODE_32); prev = cur = None; rows = []

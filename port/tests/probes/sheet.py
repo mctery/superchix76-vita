@@ -1,4 +1,3 @@
-# sheet.py <out.jpg> <columns> <pictures...>: a contact sheet
 import sys
 from PIL import Image, ImageDraw
 fs = sys.argv[3:]; n = int(sys.argv[2]); w, h = 480, 290

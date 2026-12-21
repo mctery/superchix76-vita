@@ -12,10 +12,9 @@ HRESULT CoCreateGuid(WinApplication* app, x86::CPU& cpu, GUID *pguid)
     RC_USE(cpu);
     RC_USE(pguid);
     pf::logError("CoCreateGuid is not implemented");
-    return 0x80004005;  // E_FAIL
+    return 0x80004005;
 }
 
-// "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}" in UTF-16; returns the length with the terminator, 0 if it does not fit.
 int StringFromGUID2(WinApplication* app, x86::CPU& cpu, const GUID* rguid, LPWSTR lpsz, int cchMax)
 {
     RC_USE(app);

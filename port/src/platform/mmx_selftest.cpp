@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Checks the NEON MMX intrinsics against scalar SSE2 semantics and logs each mismatch.
 namespace x86
 {
 
@@ -66,7 +65,6 @@ void mmxSelfTest()
     }
     __m128i va = toNeon(a), vb = toNeon(b);
 
-    // Scalar moves.
     memset(e.b, 0, 16); e.set32(0, 0x89abcdef);
     check("cvtsi32_si128", _mm_cvtsi32_si128(int32_t(0x89abcdef)), e);
     memset(e.b, 0, 16); e.set64(0, 0x0123456789abcdefull);
@@ -79,7 +77,6 @@ void mmxSelfTest()
     memset(e.b, 0, 16); e.set32(0, b.u32(1));
     check("loadu_si32", _mm_loadu_si32(b.b + 4), e);
 
-    // Logic and adds.
     for (int i = 0; i < 16; ++i) e.b[i] = a.b[i] & b.b[i];
     check("and", _mm_and_si128(va, vb), e);
     for (int i = 0; i < 16; ++i) e.b[i] = a.b[i] | b.b[i];
@@ -104,7 +101,6 @@ void mmxSelfTest()
     for (int i = 0; i < 8; ++i) e.set16(i, uint16_t(sat16(int16_t(a.u16(i)) - int16_t(b.u16(i)))));
     check("subs_epi16", _mm_subs_epi16(va, vb), e);
 
-    // Multiplies.
     for (int i = 0; i < 8; ++i) e.set16(i, uint16_t(int32_t(int16_t(a.u16(i))) * int16_t(b.u16(i))));
     check("mullo_epi16", _mm_mullo_epi16(va, vb), e);
     for (int i = 0; i < 8; ++i) e.set16(i, uint16_t((int32_t(int16_t(a.u16(i))) * int16_t(b.u16(i))) >> 16));
@@ -114,7 +110,6 @@ void mmxSelfTest()
                  + uint32_t(int32_t(int16_t(a.u16(2 * i + 1))) * int16_t(b.u16(2 * i + 1))));
     check("madd_epi16", _mm_madd_epi16(va, vb), e);
 
-    // Immediate shifts, in range and past the lane width.
     for (int i = 0; i < 8; ++i) e.set16(i, uint16_t(a.u16(i) << 5));
     check("slli_epi16", _mm_slli_epi16(va, 5), e);
     memset(e.b, 0, 16);
@@ -138,7 +133,6 @@ void mmxSelfTest()
     for (int i = 0; i < 4; ++i) e.set32(i, uint32_t(int32_t(a.u32(i)) >> 23));
     check("srai_epi32", _mm_srai_epi32(va, 23), e);
 
-    // Register-count shifts: the count is the whole low 64 bits.
     Lanes count; memset(count.b, 0, 16); count.set64(0, 3);
     for (int i = 0; i < 8; ++i) e.set16(i, uint16_t(a.u16(i) << 3));
     check("sll_epi16", _mm_sll_epi16(va, toNeon(count)), e);
@@ -152,7 +146,6 @@ void mmxSelfTest()
     memset(e.b, 0, 16);
     check("sll_epi16 wide", _mm_sll_epi16(va, toNeon(count)), e);
 
-    // Byte shift, unpacks and packs.
     memset(e.b, 0, 16); memcpy(e.b, a.b + 8, 8);
     check("srli_si128", _mm_srli_si128(va, 8), e);
     memset(e.b, 0, 16); memcpy(e.b, a.b + 3, 13);

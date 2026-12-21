@@ -1,4 +1,3 @@
-/* Writes the raw profile with its value profiles to a file. */
 #include <stdio.h>
 #include "profile/InstrProfiling.h"
 #include "profile/InstrProfilingInternal.h"

@@ -1,8 +1,3 @@
-# loadtime.py <snap.bin> <elf> [--data dir] [--tree function] [--top n] [--cache]: where the loading of a track spends its time on the Vita.
-# Runs the main thread of the port from a snapshot taken as a race is about to be loaded (snapshot_state=6, src/port/snapshot.cpp)
-# in Unicorn until the race would start, with the system's functions answered here and the game's files read from --data (never
-# written). Every block of instructions costs what a9.py says; loadtime.c adds that up per function, alone and with its callees.
-# --cache adds a simple model of the processor's caches. Waiting for the memory card is not part of it.
 import argparse, pickle, bisect, collections, ctypes as C, os, re, struct, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from unicorn import *
@@ -41,7 +36,6 @@ def report(R):
             if want in (n, n.split(' ')[0], n.split(':')[-1].split(' ')[0]): print('--- %s: %.0f ms (own %.0f), %d calls; called by %s' % (n, ms(whole[i]), ms(own[i]), count[i], ', '.join('%s (%d, %.0f ms)' % (names[a], k, ms(c)) for c, k, a in sorted(callers[i], reverse=True)[:6]))); tree(i, A.depth, [i])
 if A.elf == 'report': report(pickle.load(open(A.snap, 'rb'))); sys.exit()
 
-# ---- The program and its memory ------------------------------------------------------------------------------------------------
 f = open(A.snap, 'rb'); H = struct.unpack('<30I', f.read(120)); regs, thread, marker = H[:28], H[28], H[29]
 chunks = []
 while True:
@@ -58,7 +52,6 @@ mapped = set()
 def need(a, n):
     for p in range(a >> 16, (a + n - 1 >> 16) + 1):
         if p not in mapped: uc.mem_map(p << 16, 0x10000); mapped.add(p)
-# The program, its heap, the stack and the guest's memory, and room for what the port allocates: two pieces, as many small ones are slow.
 for first, last in ((0x81000000, 0x92000000), (0x60000000, 0x70000000)):
     uc.mem_map(first, last - first); mapped.update(range(first >> 16, last >> 16))
 for a, d in chunks: need(a, len(d)); uc.mem_write(a, d)
@@ -68,7 +61,7 @@ uc.reg_write(UC_ARM_REG_SP, regs[8]); uc.reg_write(UC_ARM_REG_LR, regs[9]); uc.r
 for i in range(8): uc.reg_write(UC_ARM_REG_D8 + i, regs[10 + 2 * i] | regs[11 + 2 * i] << 32)
 uc.reg_write(UC_ARM_REG_FPSCR, regs[26] & 0x03ffffff); uc.reg_write(UC_ARM_REG_C13_C0_3, regs[27])
 word = lambda a: struct.unpack('<I', uc.mem_read(a, 4))[0]
-GUEST = min(a for a, d in chunks if a >= 0x84000000) - 0x400000     # the game's program is the first thing in its memory
+GUEST = min(a for a, d in chunks if a >= 0x84000000) - 0x400000
 assert A.frame or 5 <= word(GUEST + 0x4db274) <= 6, 'the state of the game'
 put = lambda a, v: uc.mem_write(a, struct.pack('<I', v & 0xffffffff))
 def text(a):
@@ -76,7 +69,6 @@ def text(a):
     while b'\0' not in out: out += bytes(uc.mem_read(a + len(out), 64))
     return out.split(b'\0')[0].decode('latin-1')
 
-# ---- The system -----------------------------------------------------------------------------------------------------------------
 stubs = {a & ~1: n for a, n, t in sym if n.startswith('sce')}
 calls = collections.Counter(); files = {}; order = []; read_bytes = [0, 0]; nextId = [0x40100000]; blocks = {}; nextBlock = [0x60000000]; faults = collections.Counter()
 NotFound, uncached = 0x80010002, []
@@ -98,12 +90,12 @@ def system(n):
         uc.reg_write(UC_ARM_REG_R1, 0); ticks[0] += A.clock; return int(5000000 + (ticks[0] if A.clock else lib.cyclesNow() / 16 / 444)) & 0xffffffff
     if n == 'sceIoOpen':
         p = text(r(0)); h = host(p)
-        if r(1) & 0x2: return new()             # for writing: nothing is written
+        if r(1) & 0x2: return new()
         if not h or not os.path.isfile(h): return NotFound
         i = new(); files[i] = [open(h, 'rb'), p]; order.append(p.split('SuperChix76/')[-1]); return i
     if n == 'sceIoRead':
         e = files.get(r(0))
-        if isinstance(e, tuple): return 0x80010015   # a folder
+        if isinstance(e, tuple): return 0x80010015
         d = e[0].read(r(2)) if e else b''
         if d: uc.mem_write(r(1), d)
         read_bytes[0] += len(d); read_bytes[1] += 1; return len(d)
@@ -153,7 +145,6 @@ def missing(uc, access, a, size, value, data):
 strange = []
 uc.hook_add(UC_HOOK_MEM_UNMAPPED, missing)
 
-# ---- Counting -------------------------------------------------------------------------------------------------------------------
 so = ROOT + '/port/tmp/loadtime.dylib'; source = HERE + '/loadtime.c'
 if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(source): subprocess.run(['clang', '-O2', '-shared', '-o', so, source], check=True)
 lib = C.CDLL(so); lib.cyclesNow.restype = C.c_uint64
@@ -164,9 +155,9 @@ for i, a in enumerate(starts):
     if last > first: functionOf[first:last] = [i + 1] * (last - first)
 STRICT = ('vldm', 'vstm', 'ldm', 'stm', 'vldr', 'vstr', 'ldrd', 'strd', 'ldrex', 'strex'); strict = (C.c_uint8 * halves)(); strictBits = (C.c_uint8 * halves)()
 def mark(a, size):
-    if not uc.reg_read(UC_ARM_REG_CPSR) & 0x20: return      # ARM code: parts of the C library, which know what they do
+    if not uc.reg_read(UC_ARM_REG_CPSR) & 0x20: return
     for ins in a9.md.disasm(bytes(uc.mem_read(a, size)), a):
-        fixed = re.search(r'\[\w+:(0x[0-9a-f]+|\d+)\]', ins.op_str)          # vld1.64 {d16, d17}, [r3:0x40]
+        fixed = re.search(r'\[\w+:(0x[0-9a-f]+|\d+)\]', ins.op_str)
         if not fixed and not ins.mnemonic.startswith(STRICT): continue
         memory = [o for o in ins.operands if o.type == 3]; n = ins.reg_name(memory[0].mem.base if memory else ins.operands[0].reg).upper()
         if n == 'PC' or n == 'SP' and not fixed: continue
@@ -181,12 +172,11 @@ pointer = lambda x: C.cast(x, C.c_void_p)
 lib.init(pointer(uclib.uc_reg_read), newBlock, C.c_uint32(base), C.c_uint32(halves), C.c_uint32(len(starts) + 1), functionOf, isStart)
 def hook(kind, function):
     h = C.c_size_t(); e = uclib.uc_hook_add(uc._uch, C.byref(h), C.c_int(kind), pointer(function), None, C.c_uint64(1), C.c_uint64(0)); assert not e, e
-if A.cache or A.frame:          # for a frame only the instructions: the hooks for memory change what the race does
+if A.cache or A.frame:
     lib.useCaches(25, 110, 120, 6)
     if not A.frame: hook(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, lib.memory)
 if A.alignment: lib.useStrict(strict, strictBits); hook(UC_HOOK_CODE, lib.instruction)
 hook(UC_HOOK_BLOCK, lib.block)
-# The end: the main loop comes by again (or the survey of the track begins) in the state asked for.
 seen = []
 def loop(uc, a, size, data):
     state = word(GUEST + 0x4db274); seen.append((state, lib.cyclesNow() / 16 / 444e3, read_bytes[0], read_bytes[1]))
@@ -200,23 +190,20 @@ def short(i):
     if m: return ('' if m[1] == 'sc76' else m[1] + ':') + m[2] + (' native' if '6native' in w else '')
     return plain[i].replace('(anonymous namespace)::', '').split('(')[0][:90] or w[:90]
 def name(i): return short(i - 1) if i else '(start)'
-# For probes: on('462bc0', f) calls f(a) at each call of the game's function, where a(n) is its argument n; gword(x) reads guest memory.
 gword = lambda a: word(GUEST + a); gbytes = lambda a, n: bytes(uc.mem_read(GUEST + a, n)); after = []
 def on(function, callback):
-    # Of a function with a native version, the entry that chooses one is often inlined: look at both versions instead.
     both = [a for i, (a, n) in enumerate(code) if short(i) in (function + ' native', 'sc76::sub_%s_guest' % function)]
     entries = both or [a for i, (a, n) in enumerate(code) if short(i).split(' ')[0] == function]; assert entries, function
     esp = lambda: word(uc.reg_read(UC_ARM_REG_R1) + ESP)
     for a in entries: uc.hook_add(UC_HOOK_CODE, lambda uc, x, size, data: callback(lambda n: gword(esp() + 4 * n)), begin=a + slide, end=a + slide)
-ESP = 16                                        # of esp in x86::CPU
+ESP = 16
 if A.probe: exec(open(A.probe).read(), dict(globals()))
-if A.translated:                # the flag's place is what the first lines of a native function's entry load
+if A.translated:
     entry = next(a for a, n in code if n.startswith('_ZN4sc7610sub_460470E')); low = {}; flag = address['_ZN2rc12g_translatedE']
     for ins in a9.md.disasm(bytes(uc.mem_read(entry + slide, 48)), entry + slide):
         w = ins.op_str.replace('#', '').split(', ')
         if ins.mnemonic == 'movw': low[w[0]] = int(w[1], 0)
         if ins.mnemonic == 'movt' and (low.get(w[0], 1) - flag) % 0x1000 == 0: uc.mem_write(int(w[1], 0) << 16 | low[w[0]], b'\1'); print('runs the translated functions'); break
-# No other thread waits for the guest's lock, as nearly always (m_preemptWaiters in WinApplication).
 def quiet(uc, a, size, data): uc.mem_write(uc.reg_read(UC_ARM_REG_R0) + 40, bytes(4)); uc.hook_del(first[0])
 at = next(a for a, n in code if '12yieldContext' in n) + slide; first = [uc.hook_add(UC_HOOK_CODE, quiet, begin=at, end=at)]
 t = time.time(); running = [1]
@@ -231,7 +218,6 @@ running.clear()
 pc = uc.reg_read(UC_ARM_REG_PC); frames = [lib.frameAt(i) for i in range(min(24, lib.depthNow()))]
 lib.finish()
 
-# ---- Report ---------------------------------------------------------------------------------------------------------------------
 N = len(starts) + 1; U64 = C.POINTER(C.c_uint64)
 for q in ('selfCycles', 'inclusiveCycles', 'callCounts'): getattr(lib, q).restype = U64
 class Edge(C.Structure): _fields_ = [('a', C.c_uint32), ('b', C.c_uint32), ('calls', C.c_uint64), ('cycles', C.c_uint64)]

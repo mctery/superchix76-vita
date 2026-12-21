@@ -13,10 +13,9 @@ namespace
 struct JumpTarget
 {
     jmp_buf     buffer;
-    x86::reg32  fpuCount;   // x87 depth at the setjmp call
+    x86::reg32  fpuCount;
 };
 
-// Guest jmp_buf address -> host target. Elements keep their address when the map grows.
 std::unordered_map<x86::reg32, JumpTarget> s_targets;
 pf::LwMutex s_targetsMutex("setjmp");
 

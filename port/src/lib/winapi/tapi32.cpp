@@ -5,13 +5,11 @@
 namespace win32 { namespace tapi32
 {
 
-// tapi.h error codes.
 static const LONG LINEERR_BADDEVICEID       = LONG(0x80000002);
 static const LONG LINEERR_INVALAPPHANDLE    = LONG(0x80000014);
 static const LONG LINEERR_INVALCALLHANDLE   = LONG(0x80000018);
 static const LONG LINEERR_INVALLINEHANDLE   = LONG(0x8000002B);
 
-// The usage handle lineInitialize returns; there are no line or call handles.
 static const DWORD AppHandle = 1;
 
 LONG lineInitialize(WinApplication* app, x86::CPU& cpu, LPDWORD lphLineApp, HINSTANCE hInstance,

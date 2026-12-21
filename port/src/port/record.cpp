@@ -1,10 +1,3 @@
-// Tests only: record=<name> in sc76.cfg makes a run repeatable and writes what the game computed for every picture to
-// <name>.bin in the data folder, so that two builds of the translated code can be compared (../scripts/compare.py).
-//
-// <name>.us has the time each picture took the game's thread on the machine it ran on, to find the heavy ones.
-//
-// Repeatable means that the game's clock does not follow the real one: on the main thread it goes on by a small step each time
-// it is read and by 20 ms with each picture. The test script (input.cpp) runs on the same clock.
 #include "record.h"
 
 #include <lib/guest.h>
@@ -26,10 +19,10 @@ namespace
 struct Record
 {
     uint32_t    state, clock, draws, vertices, indices;
-    float       cars[8][6];             // position, velocity
-    float       ahead[3], steer;        // of the first car
+    float       cars[8][6];
+    float       ahead[3], steer;
     uint32_t    calls;
-    double      sums[8];                // of all vertices: x, y, z, 1/w, two texture coordinates; diffuse, specular
+    double      sums[8];
 };
 
 int                 s_on = -1;
@@ -66,10 +59,9 @@ uint64_t clockUs()
     return s_us;
 }
 
-// All corners of all triangles in their order, so it does not matter how triangles share vertices.
 void recordDraw(const float* vertices, uint32_t count, uint32_t stride, uint32_t type, uint32_t textures, const uint16_t* indices, uint32_t indexCount)
 {
-    static const bool s_timing = pf::Config::getInt("snapshot", 0) != 0;    // the cost of a picture is asked for: without this
+    static const bool s_timing = pf::Config::getInt("snapshot", 0) != 0;
     if (s_timing)
         return;
     const uint32_t corners = indexCount ? indexCount : count, triangles = type == 1 ? corners / 3 : corners - 2;

@@ -7,7 +7,6 @@
 namespace win32 { namespace dinput
 {
 
-// The first words of DIDEVICEINSTANCEA, up to what DirectX 3 had.
 struct DIDEVICEINSTANCE
 {
     DWORD dwSize;
@@ -20,10 +19,9 @@ struct DIDEVICEINSTANCE
     WORD wUsagePage;
     WORD wUsage;
 
-    void fill(Input::Kind kind);        // dwSize stays
+    void fill(Input::Kind kind);
 };
 
-// One device (lib/input.h) with the state layout the game asks for. No force feedback and no buffered data.
 class IDirectInputDevice : public com::IUnknown
 {
 public:

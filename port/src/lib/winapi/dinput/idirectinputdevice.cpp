@@ -18,23 +18,20 @@ static const HRESULT DI_OK = 0, DIERR_UNSUPPORTED = 0x80004001, DIERR_OBJECTNOTF
 
 DEFINE_GUID(IID_IDirectInputDevice2A, 0x5944E682,0xC92E,0x11CF,0xBF,0xC7,0x44,0x45,0x53,0x54,0x00,0x00);
 
-// DIDEVICEOBJECTINSTANCEA.
 struct ObjectInstance
 {
     DWORD   size;
     GUID    type;
     DWORD   offset, kind, flags;
     CHAR    name[MAX_PATH];
-    DWORD   rest[8];            // force feedback and HID: 0x140 bytes in all
+    DWORD   rest[8];
 };
 
-// DIPROPRANGE and DIPROPDWORD.
 struct IDirectInputDevice::Property { DWORD size, headerSize, object, how; LONG value[2]; };
 
 struct ObjectFormat { Packed<GUID> guid; DWORD offset, type, flags; };
 struct IDirectInputDevice::DataFormat { DWORD size, objectSize, flags, dataSize, count; Packed<ObjectFormat> objects; };
 
-// Where each object of a device goes in the state the game reads.
 struct Layout
 {
     struct Entry { const Input::Object* object; DWORD offset; };
@@ -50,7 +47,6 @@ static GUID objectGuid(x86::reg32 data1)
     return GUID{ data1, x86::reg16(data1 == 0x55728220 ? 0xD33C : 0xC9F3), 0x11CF, { 0xBF,0xC7,0x44,0x45,0x53,0x54,0x00,0x00 } };
 }
 
-// Offset of an object in its device's standard format (c_dfDIKeyboard, c_dfDIMouse, c_dfDIJoystick).
 static DWORD standardOffset(Input::Kind kind, x86::reg32 type)
 {
     const DWORD instance = type >> 8 & 0xffff;
@@ -68,7 +64,6 @@ void DIDEVICEINSTANCE::fill(Input::Kind kind)
     memset(this, 0, size < sizeof(*this) ? size_t(size) : sizeof(*this));
     dwSize = size;
     guidInstance = guidProduct = kind == Input::Keyboard ? keyboard : kind == Input::Mouse ? mouse : joystick;
-    // With the subtype: enhanced keyboard, traditional mouse, game pad.
     dwDevType = kind == Input::Keyboard ? 0x403 : kind == Input::Mouse ? 0x202 : 0x404;
     snprintf(tszInstanceName, sizeof(tszInstanceName), "%s", Input(kind).name());
     snprintf(tszProductName, sizeof(tszProductName), "%s", Input(kind).name());
@@ -97,7 +92,7 @@ HRESULT IDirectInputDevice::GetCapabilities(WinApplication* app, x86::CPU& cpu, 
     DIDEVICEINSTANCE info;
     info.dwSize = sizeof(info);
     info.fill(input()->kind());
-    caps[1] = 1;                // attached
+    caps[1] = 1;
     caps[2] = info.dwDevType;
     for (const Input::Object& object : input()->objects())
         ++caps[object.type & 3 ? 3 : 4];
@@ -120,7 +115,7 @@ HRESULT IDirectInputDevice::EnumObjects(WinApplication* app, x86::CPU& cpu, x86:
         info->kind = object.type;
         snprintf(info->name, sizeof(info->name), "%s", object.name);
         cpu.esp -= 12;
-        app->getMemory<x86::reg32>(cpu.esp + 0) = callback;     // stands for the return address
+        app->getMemory<x86::reg32>(cpu.esp + 0) = callback;
         app->getMemory<x86::reg32>(cpu.esp + 4) = instance;
         app->getMemory<x86::reg32>(cpu.esp + 8) = reference;
         app->dynamic_call(callback, cpu);
@@ -130,7 +125,6 @@ HRESULT IDirectInputDevice::EnumObjects(WinApplication* app, x86::CPU& cpu, x86:
     return DI_OK;
 }
 
-// Range (4), dead zone (5) and saturation (6) of the joystick's axes; the game addresses them by offset.
 HRESULT IDirectInputDevice::GetProperty(WinApplication* app, x86::CPU& cpu, x86::reg32 property, Property* p)
 {
     UNUSED;
@@ -199,7 +193,6 @@ HRESULT IDirectInputDevice::GetDeviceData(WinApplication* app, x86::CPU& cpu, DW
     return DI_OK;
 }
 
-// Each entry of a format takes the first object left that has its type, instance (or any) and GUID (or none).
 HRESULT IDirectInputDevice::SetDataFormat(WinApplication* app, x86::CPU& cpu, const DataFormat* format)
 {
     UNUSED;
@@ -225,7 +218,7 @@ HRESULT IDirectInputDevice::SetDataFormat(WinApplication* app, x86::CPU& cpu, co
             used[k] = found = true;
             layout.entries.push_back(Layout::Entry{ &object, w.offset });
         }
-        if (!found && !(w.type & 0x80000000))       // DIDFT_OPTIONAL
+        if (!found && !(w.type & 0x80000000))
         {
             pf::logInfo("dinput: %s has no object of type 0x%x", input()->name(), unsigned(w.type));
             return DIERR_INVALIDPARAM;
@@ -272,9 +265,9 @@ x86::reg32 IDirectInputDevice::init(WinApplication* app, x86::reg32 memblockInde
 {
     x86::reg32* vtable = reinterpret_cast<x86::reg32*>(memBlock);
     s_vtable = memblockIndex;
-    vtable[0] = 0x400000;       // IUnknown_QueryInterface
-    vtable[1] = 0x400001;       // IUnknown_AddRef
-    vtable[2] = 0x400002;       // IUnknown_Release
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
     app->registerMethod(0x40005f, {"IDirectInputDevice2::(unsupported)",
                         &Wrapper<decltype(&IDirectInputDevice::Unsupported), &IDirectInputDevice::Unsupported>::stdcall});
     for (int i = 3; i < 27; ++i)
@@ -296,7 +289,7 @@ x86::reg32 IDirectInputDevice::init(WinApplication* app, x86::reg32 memblockInde
     METHOD(15, GetDeviceInfo);
     METHOD(25, Poll);
 #undef METHOD
-    vtable[8] = vtable[7];      // Unacquire, like Acquire, does nothing
+    vtable[8] = vtable[7];
     return 27 * sizeof(x86::reg32);
 }
 

@@ -213,11 +213,8 @@ HRESULT IDirectDraw2::GetCaps(WinApplication* app, x86::CPU& cpu, LPDDCAPS lpDDC
 {
     RC_USE(app);
     RC_USE(cpu);
-    // Speed.exe asks only for the driver caps (HEL NULL) to read the video memory size.
-    // Either structure may be NULL; each is filled up to its own dwSize (DDCAPS of DirectX 1 to 7).
     static const HRESULT DDERR_INVALIDPARAMS = 0x80070057;
-    static const DWORD VideoMemory = 128 * 1024 * 1024;     // the Vita's CDRAM
-    // DDCAPS sizes: DirectX 1 to 5 (0x13C), DirectX 6 and 7 (0x17C, the game's).
+    static const DWORD VideoMemory = 128 * 1024 * 1024;
     auto validSize = [](const DDCAPS* caps) { return caps->dwSize == 0x13C || caps->dwSize == 0x17C; };
     if ((!lpDDCaps && !lpDDHelCaps) || (lpDDCaps && !validSize(lpDDCaps)) || (lpDDHelCaps && !validSize(lpDDHelCaps)))
         return DDERR_INVALIDPARAMS;
@@ -366,30 +363,30 @@ x86::reg32 IDirectDraw2::init(WinApplication *app, x86::reg32 memblockIndex, x86
     app->registerMethod(0x400017, {"IDirectDraw2::WaitForVerticalBlank", &Wrapper<decltype(&IDirectDraw2::WaitForVerticalBlank), &IDirectDraw2::WaitForVerticalBlank>::stdcall});
     app->registerMethod(0x400018, {"IDirectDraw2::GetAvailableVidMem", &Wrapper<decltype(&IDirectDraw2::GetAvailableVidMem), &IDirectDraw2::GetAvailableVidMem>::stdcall});
     s_iDirectDraw2Vtable = memblockIndex;
-    vtable[0] = 0x400003;    // IDirectDraw2_QueryInterface
-    vtable[1] = 0x400001;    // IUnknown_AddRef
-    vtable[2] = 0x400002;    // IUnknwon_Release
-    vtable[3] = 0x400004;    // IDirectDraw2_Compact
-    vtable[4] = 0x400005;    // IDirectDraw2_CreateClipper
-    vtable[5] = 0x400006;    // IDirectDraw2_CreatePalette
-    vtable[6] = 0x400007;    // IDirectDraw2_CreateSurface
-    vtable[7] = 0x400008;    // IDirectDraw2_DuplicateSurface
-    vtable[8] = 0x400009;    // IDirectDraw2_EnumDisplayModes
-    vtable[9] = 0x40000a;    // IDirectDraw2_EnumSurfaces
-    vtable[10] = 0x40000b;    // IDirectDraw2_FlipToGDISurface
-    vtable[11] = 0x40000c;    // IDirectDraw2_GetCaps
-    vtable[12] = 0x40000d;    // IDirectDraw2_GetDisplayMode
-    vtable[13] = 0x40000e;    // IDirectDraw2_GetFourCCCodes
-    vtable[14] = 0x40000f;    // IDirectDraw2_GetGDISurface
-    vtable[15] = 0x400010;    // IDirectDraw2_GetMonitorFrequency
-    vtable[16] = 0x400011;    // IDirectDraw2_GetScanLine
-    vtable[17] = 0x400012;    // IDirectDraw2_GetVerticalBlankStatus
-    vtable[18] = 0x400013;    // IDirectDraw2_Initialize
-    vtable[19] = 0x400014;    // IDirectDraw2_RestoreDisplayMode
-    vtable[20] = 0x400015;    // IDirectDraw2_SetCooperativeLevel
-    vtable[21] = 0x400016;    // IDirectDraw2_SetDisplayMode
-    vtable[22] = 0x400017;    // IDirectDraw2_WaitForVerticalBlank
-    vtable[23] = 0x400018;    // IDirectDraw2_GetAvailableVidMem
+    vtable[0] = 0x400003;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
+    vtable[3] = 0x400004;
+    vtable[4] = 0x400005;
+    vtable[5] = 0x400006;
+    vtable[6] = 0x400007;
+    vtable[7] = 0x400008;
+    vtable[8] = 0x400009;
+    vtable[9] = 0x40000a;
+    vtable[10] = 0x40000b;
+    vtable[11] = 0x40000c;
+    vtable[12] = 0x40000d;
+    vtable[13] = 0x40000e;
+    vtable[14] = 0x40000f;
+    vtable[15] = 0x400010;
+    vtable[16] = 0x400011;
+    vtable[17] = 0x400012;
+    vtable[18] = 0x400013;
+    vtable[19] = 0x400014;
+    vtable[20] = 0x400015;
+    vtable[21] = 0x400016;
+    vtable[22] = 0x400017;
+    vtable[23] = 0x400018;
 
     DDSURFACEDESC* dm8bpp = (DDSURFACEDESC*)(vtable + 24);
     dm8bpp->dwSize = sizeof(DDSURFACEDESC);

@@ -10,7 +10,6 @@ namespace pf
 namespace
 {
 
-// Longest kernel wait timeout used, in microseconds.
 const uint32_t MaxTimeoutUs = 0x7fffffff;
 
 SceUInt timeoutUs(uint32_t milliseconds)
@@ -19,7 +18,6 @@ SceUInt timeoutUs(uint32_t milliseconds)
     return us == 0 ? 1 : us > MaxTimeoutUs ? MaxTimeoutUs : SceUInt(us);
 }
 
-// True when a wait got the object, false on timeout; fatal on any other error.
 bool waitResult(int result, const char* function)
 {
     if (result == int(SCE_KERNEL_ERROR_WAIT_TIMEOUT))

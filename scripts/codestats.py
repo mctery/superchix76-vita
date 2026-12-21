@@ -1,4 +1,3 @@
-# Recursive-descent survey of a 32-bit PE: function count, instruction mix, indirect jumps, coverage.
 import sys, struct, collections, capstone as C, capstone.x86 as X
 for path in sys.argv[1:]:
     b = open(path, 'rb').read(); pe = struct.unpack_from('<I', b, 60)[0]; oh = pe + 24
@@ -7,7 +6,7 @@ for path in sys.argv[1:]:
     t = next(s for s in S if s[0].startswith(b'.text')); lo = base + t[2]; hi = lo + t[1]; code = b[t[4]:t[4] + t[1]]
     md = C.Cs(C.CS_ARCH_X86, C.CS_MODE_32); md.detail = True
     seen = {}; funcs = {base + ep}; work = [base + ep]; mix = collections.Counter(); ind = collections.Counter()
-    for n, vs, va, rs, ro in S:                       # code pointers in data
+    for n, vs, va, rs, ro in S:
         if n.startswith(b'.text') or n.startswith(b'.rsrc') or n.startswith(b'.reloc'): continue
         for o in range(0, min(vs, rs) - 3, 4):
             v, = struct.unpack_from('<I', b, ro + o)
@@ -35,7 +34,7 @@ for path in sys.argv[1:]:
                 if m in ('jmp', 'ret', 'retf', 'int3', 'hlt'): break
                 a += i.size
     run()
-    p = code.find(b'\x55\x8b\xec')                    # leftover prologues
+    p = code.find(b'\x55\x8b\xec')
     while p >= 0:
         if lo + p not in seen: funcs.add(lo + p); work.append(lo + p); run()
         p = code.find(b'\x55\x8b\xec', p + 1)

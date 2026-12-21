@@ -15,16 +15,11 @@ namespace pf { namespace jobs
 namespace
 {
 
-// 76: below the audio output and render threads (64) and the timer and guest threads at
-// THREAD_PRIORITY_TIME_CRITICAL (72), above the other guest threads (80 to 124).
 const int WorkerPriority = Thread::PriorityHigh + 12;
-// Posted tasks: below the GXM command list workers and THREAD_PRIORITY_HIGHEST guest threads (80).
 const int TaskPriority = Thread::PriorityHigh + 17;
 const uint32_t WorkerStack = 64 * 1024;
 const int MaxWorkers = 2;
-// The caller spins this long for workers still in their last batch before it sleeps.
 const uint32_t JoinSpinUs = 50;
-// Spin iterations between two clock reads of the join.
 const uint32_t JoinClockMask = 15;
 
 struct Phase
@@ -34,26 +29,22 @@ struct Phase
     int count;
     int batchSize;
     uint32_t fpscr;
-    std::atomic<int> next;      // next batch index to claim
-    std::atomic<int> batches;   // batches run
+    std::atomic<int> next;
+    std::atomic<int> batches;
 };
 
 Phase s_phase;
-// The open phase; null between phases and while the caller closes one.
 std::atomic<Phase*> s_current{nullptr};
-// Workers between waking and leaving a phase.
 std::atomic<int> s_busy{0};
-// 1 while the caller sleeps on s_done; the worker that ends the last batch takes it and posts.
 std::atomic<int> s_waiter{0};
 Semaphore* s_wake = nullptr;
 Semaphore* s_done = nullptr;
-// The core 3 worker with core3_tasks=jobs: posted tasks only, woken by s_taskWake.
 Semaphore* s_taskWake = nullptr;
 Thread* s_threads[MaxWorkers] = {};
-int s_workers = 0;      // workers that run phases
+int s_workers = 0;
 bool s_started = false;
 LwMutex* s_taskLock = nullptr;
-std::deque<std::pair<Task, void*>> s_tasks;    // guarded by s_taskLock
+std::deque<std::pair<Task, void*>> s_tasks;
 
 inline uint32_t readFpscr()
 {
@@ -80,7 +71,6 @@ void claim(Phase& phase, int thread)
     }
 }
 
-// Runs posted tasks until the queue is empty, at TaskPriority.
 void runTasks()
 {
     bool lowered = false;
@@ -121,7 +111,6 @@ int workerEntry(void* argument)
     for (;;)
     {
         s_wake->wait();
-        // Counted before the phase is read.
         s_busy.fetch_add(1, std::memory_order_seq_cst);
         if (Phase* phase = s_current.load(std::memory_order_seq_cst))
         {
@@ -173,7 +162,6 @@ void join()
         if ((spin & JoinClockMask) != 0 || sceKernelGetProcessTimeLow() - start < JoinSpinUs)
             continue;
         s_waiter.store(1, std::memory_order_seq_cst);
-        // Waits for the post unless no worker is busy and the flag is taken back here.
         if (s_busy.load(std::memory_order_seq_cst) != 0 || s_waiter.exchange(0) == 0)
             s_done->wait();
         break;

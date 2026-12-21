@@ -134,16 +134,13 @@ struct CPU
 
     void cpuid();
     void rdtsc();
-    // rdtsc for code that reads only eax: the low word of the counter, edx unchanged.
     void rdtscLow();
     FPU fpu;
     MMX mmx;
     bool terminate;
-    // Flag audit builds: flags cpu.flags and cpu.fpu.status do not hold (cf 1, pf 2, af 4, zf 8, sf 16, of 32,
-    // x87 C0/C2/C3 64).
     reg32 flagsUnknown;
 };
 
 }
 
-#endif /* !CPU_H_ */
+#endif

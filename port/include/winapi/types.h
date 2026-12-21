@@ -139,9 +139,6 @@ struct WIN32_FIND_DATAA
     DWORD       dwReserved1;
     CHAR        cFileName[MAX_PATH];
     CHAR        cAlternateFileName[14];
-    /*DWORD       dwFileType;
-    DWORD       dwCreatorType;
-    WORD        wFinderFlags;*/
 };
 typedef WIN32_FIND_DATAA *LPWIN32_FIND_DATAA;
 

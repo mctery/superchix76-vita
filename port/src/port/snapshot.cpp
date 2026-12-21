@@ -1,7 +1,3 @@
-// Tests only: snapshot=<picture> in sc76.cfg (with record=<name>) writes the memory and the registers of the main thread to
-// snap.bin when that many pictures have been made. ../scripts/replay.py runs the code from there on a computer and counts the
-// instructions of one picture, which the emulator cannot tell. snapshot_state=<n> does the same when the game's main loop first
-// comes by in that state (6: a track is about to be loaded; ../scripts/loadtime.py).
 #include "record.h"
 
 #include <lib/guest.h>
@@ -22,7 +18,6 @@ namespace port
 namespace
 {
 
-// Like setjmp: returns 0; the replay starts behind the call with 1.
 __attribute__((naked, noinline)) uint32_t saveRegisters(uint32_t*)
 {
     asm("stmia r0!, {r4-r11}\n"
@@ -37,9 +32,8 @@ __attribute__((naked, noinline)) uint32_t saveRegisters(uint32_t*)
         "bx lr");
 }
 
-struct Header { uint32_t registers[28], thread, marker; } s_header;      // r4-r11, sp, lr, d8-d15, fpscr, tls
+struct Header { uint32_t registers[28], thread, marker; } s_header;
 
-// Without the C library's files: they take memory from the heap that is being written.
 void write(SceUID file, uint32_t address, uint32_t size)
 {
     const uint32_t Chunk = 0x4000;
@@ -76,7 +70,6 @@ void snapshot(uint32_t state)
     s_header.marker = uint32_t(uintptr_t(&snapshot));
     void* heap = malloc(64);
     const SceUID file = sceIoOpen("ux0:data/SuperChix76/snap.bin", SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
-    // Code, data, the C library's heap, the guest's memory, this thread's stack.
     const void* const inside[5] = { __executable_start, &s_header, heap, win32::g_guestBase + 0x400000, __builtin_frame_address(0) };
     SceKernelMemBlockInfo info[5];
     memset(info, 0, sizeof(info));

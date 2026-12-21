@@ -69,7 +69,6 @@ private:
 class File : public GenericResource
 {
 public:
-    // Edits data just read: offset is the data's position in the file. Any thread.
     typedef void (*ReadFilter)(x86::reg32 offset, x86::reg8* data, x86::reg32 length);
 
     File(int file, const char* name);
@@ -79,36 +78,23 @@ public:
 
     x86::reg32 seek(x86::reg32 mode, x86::sreg32 offset);
     x86::reg32 read(void* buffer, x86::reg32 max, x86::reg32* totalRead);
-    // The same for what earlier reads have left in memory; false (and nothing done) if that is not all of it.
     bool readBuffered(void* buffer, x86::reg32 max, x86::reg32* totalRead);
     x86::reg32 write(const void *buffer, x86::reg32 max, x86::reg32* totalWritten);
     x86::reg32 truncate();
     x86::reg32 size() const;
 
     static std::string getCurrentDirectory();
-    // False if the directory does not exist.
     static bool setCurrentDirectory(const char* path);
     static void setDataDirectory(const char* path);
-    // Files that the data folder does not have are read from this folder, under the same names (the game in the installer,
-    // read-only). Whatever is written goes to the data folder. Before guest code runs.
     static void setBaseDirectory(const char* path);
-    // The host path to read a file of the data folder from: the base folder's when only that has the file.
     static std::string readHost(const std::string& host);
     static void setCdDirectory(const char* path);
     static x86::reg32 remove(const char* filename);
-    // What is at a guest path; false if nothing is. The directories of the data folder are read once and kept.
     static bool find(const char* path, WIN32_FIND_DATAA* data);
-    // Files have been created, written or removed: the kept directories are read again, or with the host path of one file
-    // only its own.
     static void changed(const std::string& path = std::string());
-    // What is in a folder of the data folder: its host path in lower case, without a trailing separator.
     static std::vector<WIN32_FIND_DATAA> list(const std::string& folder);
-    // Size and free space of the volume holding the data folder, in bytes. False if unknown.
     static bool diskSpace(x86::reg64* total, x86::reg64* free);
-    // Host path of a guest path, without a trailing separator.
     static std::string hostPath(const char* path);
-    // Applies the filter to reads of files opened later whose host path ends with the suffix (lower case).
-    // Before guest code runs.
     static void setReadFilter(const char* pathSuffix, ReadFilter filter);
 
     operator void*() { return m_memory ? this : reinterpret_cast<void*>(static_cast<intptr_t>(m_file)+1); }
@@ -118,12 +104,10 @@ private:
     int m_file;
     std::string m_filename;
     ReadFilter m_readFilter;
-    bool m_readOnly = false;    // opened for reading only: a failed read opens it again (reopenAt)
-    // Of a read-only file: its position for the game, where the system's is, and a piece of it in memory.
+    bool m_readOnly = false;
     off_t m_position = 0, m_systemPosition = 0, m_bufferStart = 0;
     size_t m_bufferUsed = 0;
     std::vector<x86::reg8> m_buffer;
-    // A file of the data folder that is in memory as a whole (port/preload.h): nothing is open then.
     const x86::reg8* m_memory = nullptr;
     x86::reg32 m_memorySize = 0;
 

@@ -1,4 +1,3 @@
-# d3dcalls.py <did3d.dll>: list COM-style calls with the constants pushed before them, named as IDirect3DDevice3 slots.
 import sys, struct, collections, capstone as C
 b = open(sys.argv[1], 'rb').read(); base = 0x10000000
 pe = struct.unpack_from('<I', b, 60)[0]; n, = struct.unpack_from('<H', b, pe + 6); oh, = struct.unpack_from('<H', b, pe + 20)

@@ -1,5 +1,4 @@
 #!/bin/zsh
-# notice_test.sh <name> <file>...: start the build with these files of the data folder renamed, picture after 9 s, put them back
 cd "${0:A:h}/.."; N=$1; shift; E="${PWD:h}/emu2"; D="$E/portable/fs/ux0/data/SuperChix76"; A="$E/portable/fs/ux0/app/SCHIX0076"
 pkill -f "$E/Vita3K.app/Contents/MacOS/Vita3K"; sleep 0.3
 cp build/eboot.bin "$A/eboot.bin"; : > "$D/sc76.cfg"; rm -f "$D/sc76.log"

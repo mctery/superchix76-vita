@@ -6,8 +6,6 @@
 
 namespace win32 { class WinApplication; }
 
-// Winsock 2. The port is offline: WSAStartup reports the network subsystem as not ready, every socket call fails
-// with WSANOTINITIALISED, name lookups find nothing. Byte order helpers work.
 namespace win32 { namespace ws2_32
 {
 

@@ -1,16 +1,3 @@
-"""Builds the port for the Vita with VitaSDK: build.py [--release] [--objects-only] [--only <substring>] [-j N] [--game-files <folder>]
-
-generated/  translated game code (-O1, with --release -O2), src/  runtime and port code (-O2), shaders/gxp  embedded as C arrays.
-Objects are rebuilt when a source or a header it includes changed, or the command that compiles it (kept beside it, .cmd).
-
-With --release the compiler uses the counts in build/profile/, if they are there: how often each branch was taken in test runs
-(tests/train.sh makes them with --count). Code that runs for every picture then lies together, which saves the processor waits
-for instructions. The results stay the same.
-
-build/sc76.vpk never holds game files. --game-files <folder> makes build/sc76_with_game.vpk as well, with the game files of that
-folder (an installed CD edition with the image of the CD, as ux0:data/SuperChix76/ holds them) in app0:SuperChix76/. Such an
-installer contains the game: only for the owner's own Vita, never for a release.
-"""
 import argparse, concurrent.futures as cf, glob, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 SDK = os.path.join(HERE, '..', 'tools', 'vitasdk'); BIN = os.path.join(SDK, 'bin', '')
@@ -18,20 +5,18 @@ ENV = dict(os.environ, VITASDK=SDK, TMPDIR=os.path.join(HERE, 'tmp'))
 ARCH = '-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard'.split()
 COMMON = ARCH + ('-fno-math-errno -fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables -ffunction-sections '
                  '-fdata-sections -MMD -DVITA -D__vita__ -DWITH_MMX -Iinclude -Isrc').split()
-VERSION = (0, 5)                                  # of the port: the log and the LiveArea show it. The release tag is v0.5
+VERSION = (0, 5)
 CXX = ['-std=gnu++17']
 GEN = ['-O1', '-w', '-fno-tree-slp-vectorize', '-Igenerated/sc76', '-Igenerated/d5use', '-Igenerated/d5usex', '-Igenerated/disw8r']
-# Icon and LiveArea: the ones made of the game's pictures (scripts/livearea.py, for the owner's own use), else neutral drawings.
 ART = ('../livearea/', 'assets/')
-JPEG = 'src/third_party/jpeg/'                    # libjpeg-turbo, unchanged; files that others include are no sources
+JPEG = 'src/third_party/jpeg/'
 INCLUDED = ('jdcolext.c', 'jdcol565.c', 'jdmrgext.c', 'jdmrg565.c', 'jstdhuff.c', 'jdcolext-neon.c', 'jdmrgext-neon.c')
 SKIP = ('src/platform/pgo_writer', 'src/lib/winapi/imports.cpp')
-PROFILE = 'build/profile/'                        # one .gcda for each object of a counting build
-COUNT = []      # --count: a build that counts (src/platform/pgo_gcov.cpp writes ux0:data/SuperChix76/sc76.gcov), in build/count/
+PROFILE = 'build/profile/'
+COUNT = []
 COUNTING = ['-fprofile-generate', '-fno-profile-values', '-fprofile-update=single', '-fprofile-info-section=gcov_info', '-DNFSU_PGO_GENERATE',
             '-DNFSU_PGO_GCOV', '-DNFSU_PGO_BUILD_DIR="%s/build/count"' % HERE]
 COUNTED = ['-fno-profile-values', '-fprofile-partial-training', '-Wno-missing-profile', '-Wno-coverage-mismatch']
-# What the compiler would add for the counts and what makes the code longer: the processor waits for instructions enough as it is.
 SHORT = ['-fno-unroll-loops', '-fno-peel-loops', '-fno-tracer', '-fno-split-loops', '-fno-unswitch-loops']
 LIBS = ('-lstdc++ -lSceGxm_stub -lSceDisplay_stub -lSceCtrl_stub -lSceTouch_stub -lSceCommonDialog_stub -lSceAppUtil_stub '
         '-lSceAudio_stub -lScePower_stub -lSceRtc_stub -lSceLibKernel_stub -lSceKernelThreadMgr_stub -lSceSysmem_stub '
@@ -58,9 +43,9 @@ def shaders():
     return out
 
 
-RELEASE = []    # --release: the translated code at -O2 (slow to compile, objects of its own), as the NFS port builds it
-CHECK = []      # --check-alignment: aligned float accesses of the translated code report addresses that are not (include/recomp.h)
-TRACE = []      # --trace: parts of generated files built to log their calls (src/port/functiontrace.cpp)
+RELEASE = []
+CHECK = []
+TRACE = []
 
 
 def job(src):
@@ -79,7 +64,7 @@ def job(src):
         if release and not check: opt[0] = '-O2'
         if check: opt += ['-DRC_CHECK_ALIGNMENT']
         if traced: opt += ['-finstrument-functions', '-finstrument-functions-exclude-file-list=include/,_inline.h']
-        if src.count('.') == 1: opt[0] = '-O0'            # registration tables: run once, slow to optimise
+        if src.count('.') == 1: opt[0] = '-O0'
         cmd = [BIN + 'arm-vita-eabi-g++'] + CXX + COMMON + opt
     else: cmd = [BIN + 'arm-vita-eabi-g++'] + CXX + COMMON + ['-O2', '-Wall', '-Wextra', '-fno-strict-aliasing', '-fno-tree-loop-distribute-patterns'] + GEN[3:]
     if src == 'src/port/main.cpp': cmd += ['-DNFSU_VERSION="%d.%d"' % VERSION]
@@ -99,7 +84,6 @@ def run(*cmd):
     return r.stdout + r.stderr
 
 
-# The game's files in a folder like ux0:data/SuperChix76/, without what the port or the player wrote there (as ../scripts/to_vita.sh).
 def game_files(folder):
     skip = ('sc76.log', 'sc76.cfg', 'input.txt', 'registry.txt')
     found = sorted(os.path.relpath(f, folder) for f in glob.glob(os.path.join(folder, '**', '*'), recursive=True) if os.path.isfile(f))

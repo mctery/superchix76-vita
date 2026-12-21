@@ -1,5 +1,3 @@
-"""C++ code generators, one per x86 mnemonic: cg_<mnemonic>(ctx, *operands) -> list of statements."""
-
 from capstone import x86 as X
 
 from . import control, fpu, integer, mmx, string
@@ -19,15 +17,14 @@ def _lookup(mnemonic):
     return None
 
 
-unhandled_sites = []    # (address, mnemonic) of instructions the generator cannot translate (record pass)
-simd_sites = []         # (address, mnemonic, class) of SIMD instructions that trap (record pass)
+unhandled_sites = []
+simd_sites = []
 
 _SIMD_GROUPS = ((X.X86_GRP_3DNOW, '3DNow!'), (X.X86_GRP_SSE1, 'SSE'), (X.X86_GRP_SSE2, 'SSE2'),
                 (X.X86_GRP_SSE3, 'SSE3'), (X.X86_GRP_MMX, 'MMX'))
 
 
 def simd_class(ins):
-    """'MMX', 'SSE', 'SSE2', 'SSE3' or '3DNow!' for a SIMD instruction, else None."""
     groups = getattr(ins, 'groups', ())
     for group, name in _SIMD_GROUPS:
         if group in groups:
@@ -50,7 +47,6 @@ def _unhandled(ctx, ins):
 
 
 def _simd_trap(ctx, ins, kind):
-    """SIMD code runs only behind CPU feature tests that the runtime's CPU profile fails: reaching it traps."""
     ctx.boundary('trap')
     if ctx.record:
         simd_sites.append((ins.address, ins.mnemonic, kind))
@@ -72,7 +68,6 @@ def generate(ctx, ins):
     mnemonic = parts[-1]
     operands = list(getattr(ins, 'operands', []))
     if prefix is None and hasattr(ins, 'prefix') and ins.bytes[0] not in tuple(ins.prefix) + (ins.opcode[0],):
-        # Capstone drops some F2/F3 prefixes on string instructions; both repeat them on real CPUs.
         if ctx.record:
             print('Warning: Capstone did not recognize instruction prefix for instruction at 0x%08x: %s %s'
                   % (ins.address, ins.mnemonic, ins.op_str))
@@ -82,7 +77,6 @@ def generate(ctx, ins):
     if prefix in ('repnz',):
         prefix = 'repne'
     if prefix == 'lock':
-        # Guest code runs under one execution lock, so a locked instruction is atomic without the prefix.
         prefix = None
 
     if mnemonic[:4] in _STRING and mnemonic not in ('movsx', 'movzx'):

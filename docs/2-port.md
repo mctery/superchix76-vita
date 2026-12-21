@@ -65,7 +65,7 @@ On the Vita, test build 1 ran at 59.9 fps on Amazon ([results](4-on-the-vita.md#
 
 ## Source files
 
-Paths are relative to `port/`.
+Paths are relative to `port/`. Since 22 Dec 2026 the sources have no comments, at the user's word: this document and [Commands, tools and notes](5-commands.md) explain them. The comments they had until then are in the git history, up to commit `e834052`. Third-party code keeps its own: libjpeg-turbo in `src/third_party/`, `pefile` in `recompiler/disasm/`, and the licence notice of `vita.ld`.
 
 | File | Purpose |
 |---|---|

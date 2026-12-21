@@ -1,7 +1,3 @@
-# install_list.py <cab folder> <game folder> <out.h>: the list the port installs the game from on the Vita (src/port/install.cpp).
-# Reads the InstallShield 6 cabinets of the CD (data1.hdr, dataN.cab), finds for each file of the game folder (laid out as
-# ux0:data/SuperChix76/) the file in the cabinet with the same contents, and writes its index, name, size and SHA-256.
-# The list holds no game data. The disc image (.cue, .bin, .iso) and what the port writes are left out.
 import hashlib, os, struct, sys, zlib
 
 src, folder, out = sys.argv[1:4]
@@ -21,7 +17,7 @@ def entry(i):
     p = D + fto2 + i * 0x57
     return dict(flags=u16(H, p), exp=u32(H, p + 2), cmp=u32(H, p + 10), off=u32(H, p + 18), md5=H[p + 26:p + 42],
                 name=u32(H, p + 58), link=u32(H, p + 76), lf=H[p + 84], vol=u16(H, p + 85))
-def contents(i):           # as scripts/iscab6.py, which unpacked original/game/
+def contents(i):
     s = i
     while entry(s)['lf'] & 1: s = entry(s)['link']
     e = entry(s); need = e['cmp'] if e['flags'] & 4 else e['exp']; buf = b''; c = e['vol']; o = e['off']
@@ -54,10 +50,10 @@ for root, dirs, files in os.walk(folder):
         path = f if rel == '.' else os.path.join(rel, f).replace(os.sep, '/')
         if f.startswith('.') or path in skip or path.lower().endswith(('.cue', '.iso')): continue
         data = open(os.path.join(root, f), 'rb').read(); h = hashlib.sha256(data).hexdigest()
-        if h not in byhash and '/' not in path and path.lower().endswith('.bin') and len(data) > 1 << 24: continue   # the CD image
+        if h not in byhash and '/' not in path and path.lower().endswith('.bin') and len(data) > 1 << 24: continue
         if h not in byhash: sys.exit(f'{path}: not in the cabinets')
         rows.append((path, byhash[h], len(data), h))
-rows.sort(key=lambda r: (r[0] == 'HotChix2.exe', r[0].lower()))       # the program last: an interrupted install starts again
+rows.sort(key=lambda r: (r[0] == 'HotChix2.exe', r[0].lower()))
 with open(out, 'w') as o:
     o.write('// Made by scripts/install_list.py from the cabinets of the CD: the files of the game folder, with their index in data1.hdr,\n'
             '// their size and SHA-256. No game data.\n#pragma once\n\nstruct InstallFile { const char* path; unsigned index, size; const char* sha256; };\n\n'

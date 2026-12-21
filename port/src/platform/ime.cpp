@@ -17,22 +17,20 @@ namespace
 enum State
 {
     StateIdle,
-    StateRequested,     // parameters set by requestOpen(), picked up by the render thread
-    StateRunning,       // dialog shown, updated every rendered frame
-    StateFinished       // s_result and s_text ready for takeResult()
+    StateRequested,
+    StateRunning,
+    StateFinished
 };
 
-const int ShutdownWaitMs = 500;     // longest wait for an aborted dialog at shutdown
+const int ShutdownWaitMs = 500;
 
 std::atomic<int>  s_state{StateIdle};
-std::atomic<bool> s_abort{false};       // requestClose() was called for the current request
+std::atomic<bool> s_abort{false};
 
-// Written by requestOpen() while idle, read by the render thread from StateRequested until the dialog is released.
 SceWChar16  s_title[MaxTitleLength + 1];
 SceWChar16  s_initialText[MaxTextLength + 1];
 uint32_t    s_maxLength = MaxTextLength;
 
-// Render thread, except s_result and s_text which takeResult() reads once the state is StateFinished.
 bool        s_configured = false;
 bool        s_updateFailed = false;
 bool        s_abortSent = false;
@@ -48,7 +46,6 @@ void copyText(SceWChar16* target, const char16_t* source, uint32_t maxLength)
     target[length] = 0;
 }
 
-// AppUtil and the common dialog language / enter button, as the system settings define them.
 void configure()
 {
     SceAppUtilInitParam initParam;
@@ -115,7 +112,6 @@ bool start()
     return true;
 }
 
-// Reads the result, releases the dialog and publishes the result; confirmed text as printable ASCII.
 void finish()
 {
     SceImeDialogResult result;
@@ -253,7 +249,6 @@ void shutdown()
 {
     if (s_state.load() == StateRunning)
     {
-        // The abort completes asynchronously; the dialog can only be released once it has finished.
         sceImeDialogAbort();
         for (int i = 0; i < ShutdownWaitMs && sceImeDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; ++i)
             sleepMs(1);

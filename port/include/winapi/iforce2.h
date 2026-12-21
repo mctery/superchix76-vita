@@ -6,7 +6,6 @@
 
 namespace win32 { class WinApplication; }
 
-// Immersion I-FORCE 2 force-feedback library: there is no force-feedback device, every call fails.
 namespace win32 { namespace iforce2
 {
 

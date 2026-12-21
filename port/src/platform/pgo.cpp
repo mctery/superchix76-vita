@@ -8,7 +8,6 @@ extern "C" {
 #ifndef NFSU_PGO_GCOV
 int __llvm_profile_runtime = 0;
 #endif
-// src/platform/pgo_writer.c (clang), src/platform/pgo_gcov.cpp (gcc)
 int nfsu_profile_write(FILE* file);
 }
 
@@ -54,7 +53,6 @@ void stop()
     s_stop = nullptr;
 }
 
-// Writes path.part, renames path to path.bak and path.part to path.
 void write()
 {
     LwLockGuard guard(s_lock);

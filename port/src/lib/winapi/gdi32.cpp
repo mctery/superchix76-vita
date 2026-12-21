@@ -6,7 +6,6 @@
 namespace win32 { namespace gdi32
 {
 
-// The desktop is the 16-bit Vita display.
 int GetDeviceCaps(WinApplication* app, x86::CPU& cpu, HDC hdc, int index)
 {
     RC_USE(app);
@@ -29,7 +28,6 @@ int GetDeviceCaps(WinApplication* app, x86::CPU& cpu, HDC hdc, int index)
     }
 }
 
-// GDI drawing has no target on the Vita; only the game's debug log window uses it.
 struct TEXTMETRICA
 {
     LONG tmHeight;
@@ -54,7 +52,6 @@ struct TEXTMETRICA
     BYTE tmCharSet;
 };
 
-// The metrics of an 8x16 fixed font.
 BOOL GetTextMetricsA(WinApplication* app, x86::CPU& cpu, HDC hdc, TEXTMETRICA* lptm)
 {
     RC_USE(app);
@@ -96,7 +93,6 @@ BOOL TextOutA(WinApplication* app, x86::CPU& cpu, HDC hdc, int x, int y, LPCSTR 
     return 1;
 }
 
-// Stock objects WHITE_BRUSH (0) .. DC_PEN (19) are pseudo handles; nothing draws with them.
 static const HGDIOBJ StockObjectBase = 0xfffc0000;
 
 HGDIOBJ GetStockObject(WinApplication* app, x86::CPU& cpu, int i)
@@ -106,7 +102,6 @@ HGDIOBJ GetStockObject(WinApplication* app, x86::CPU& cpu, int i)
     return i >= 0 && i <= 19 ? StockObjectBase + HGDIOBJ(i) : 0;
 }
 
-// The port creates no GDI objects; deleting a stock object succeeds and does nothing, as on Windows.
 BOOL DeleteObject(WinApplication* app, x86::CPU& cpu, HGDIOBJ ho)
 {
     RC_USE(app);

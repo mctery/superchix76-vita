@@ -15,17 +15,14 @@ namespace
 
 const x86::reg32 Granularity = 16;
 const x86::reg32 ChunkSize = 1024 * 1024;
-// Blocks up to this size come from size classes; larger ones are guest memory blocks of their own.
 const x86::reg32 LargeSize = 256 * 1024;
 
 struct Block
 {
-    x86::reg32  size;       // requested
-    int         sizeClass;  // -1 for a large block
+    x86::reg32  size;
+    int         sizeClass;
 };
 
-// The live blocks by address, which is a multiple of 16 and not 0. SuperChix '76 has 37,000 of them in a race and allocates and
-// frees 60,000 while a track loads: places one behind the other in memory, a power of two of them and at most half taken.
 class BlockTable
 {
 public:
@@ -58,7 +55,6 @@ public:
                 return;
             hole = next(hole);
         }
-        // Those behind it move up, unless they are before their own first place then.
         for (size_t i = next(hole); m_places[i].address; i = next(i))
         {
             const size_t wanted = first(m_places[i].address), mask = m_places.size() - 1;
@@ -101,20 +97,19 @@ private:
 
 struct State
 {
-    pf::LwMutex                                 mutex{"heap", true};    // recursive for the report
-    std::vector<x86::reg32>                     classSizes;     // ascending
-    std::vector<std::vector<x86::reg32>>        freeLists;      // per class
+    pf::LwMutex                                 mutex{"heap", true};
+    std::vector<x86::reg32>                     classSizes;
+    std::vector<std::vector<x86::reg32>>        freeLists;
     BlockTable                                  blocks;
     std::unordered_map<x86::reg32, MemMap*>     large;
     std::vector<MemMap*>                        chunks;
-    x86::reg32                                  chunkNext = 0;  // next free byte of the last chunk
+    x86::reg32                                  chunkNext = 0;
     x86::reg32                                  chunkEnd = 0;
     x86::reg32                                  used = 0;
     x86::reg32                                  smallChunks = 0;
 
     State()
     {
-        // 16-byte steps to 1 KB, then about 1/8 growth, 16-byte aligned, up to LargeSize.
         for (x86::reg32 size = Granularity; size <= 1024; size += Granularity)
             classSizes.push_back(size);
         for (x86::reg32 size = 1024; size < LargeSize; )
@@ -142,8 +137,6 @@ struct State
         return int(low);
     }
 
-    // Carves a block of a class out of the current chunk; a new chunk when it does not fit, smaller than ChunkSize
-    // when no free range of ChunkSize is left.
     x86::reg32 carve(x86::reg32 size)
     {
         if (chunkEnd - chunkNext < size)
@@ -172,7 +165,6 @@ State& state()
     return s_state;
 }
 
-// Called from the guest memory exhaustion report, possibly by the thread that holds the mutex.
 void State::report()
 {
     State& s = state();

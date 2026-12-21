@@ -1,4 +1,3 @@
-# exports.py <dll>: exported functions of a PE file, "address name".
 import sys, struct
 d=open(sys.argv[1],'rb').read()
 pe=struct.unpack_from('<I',d,0x3c)[0]; n=struct.unpack_from('<H',d,pe+6)[0]; opt=struct.unpack_from('<H',d,pe+20)[0]

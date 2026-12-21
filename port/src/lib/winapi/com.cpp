@@ -16,7 +16,7 @@ namespace win32 { namespace com
 
 
 static win32::MemMap* s_memory = nullptr;
-static x86::reg32 s_firstFreeBlock = 0;     // 0 when every block is taken
+static x86::reg32 s_firstFreeBlock = 0;
 
 x86::reg32 ComAlloc(WinApplication* app)
 {
@@ -64,7 +64,6 @@ bool InitialiseComMemory(WinApplication* app)
     blockOffset += dsound::IDirectSound3DListener::init(app, s_memory->getBlockStart() + blockOffset, blockStart + blockOffset);
     blockOffset += dsound::IDirectSound3DBuffer::init(app, s_memory->getBlockStart() + blockOffset, blockStart + blockOffset);
     blockOffset += dsound::IDirectSoundNotify::init(app, s_memory->getBlockStart() + blockOffset, blockStart + blockOffset);
-    // Free list of whole blocks; the last one links to 0.
     const x86::reg32 blockSize = sizeof(IUnknown);
     const x86::reg32 blockCount = (s_memory->getBlockSize() - blockOffset) / blockSize;
     s_firstFreeBlock = blockCount ? s_memory->getBlockStart() + blockOffset : 0;
@@ -132,9 +131,9 @@ x86::reg32 IUnknown::init(WinApplication* app, x86::reg32 memblockIndex, x86::re
     app->registerMethod(0x400002, {"IUnknown::Release", &Wrapper<decltype(&IUnknown::Release), &IUnknown::Release>::stdcall});
 
     s_iUknownVtable = memblockIndex;
-    vtable[0] = 0x400000;    // IUnknown_QueryInterface
-    vtable[1] = 0x400001;    // IUnknown_AddRef
-    vtable[2] = 0x400002;    // IUnknwon_Release
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
     return 3 * sizeof(x86::reg32);
 }
 

@@ -1,4 +1,3 @@
-# What the game hands to the graphics: a hash of each picture level, in order; and what 0x462bc0 and 0x454be0 make.
 import hashlib
 got = []
 SZ = {8: 1, 16: 2, 24: 3, 32: 4}

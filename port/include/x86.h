@@ -7,9 +7,7 @@
 namespace x86
 {
 
-// Logs the failed expression, then traps (or continues with NFSU_ASSERT_SOFT).
 __attribute__((cold)) void assertFail(const char* expression, const char* file, int line);
-// Guest code reached an instruction the port cannot run (int, int3, undecodable or unsupported): logs and traps.
 [[noreturn]] void guestTrap(uint32_t address, const char* reason);
 
 }
@@ -36,14 +34,11 @@ typedef int64_t sreg64;
 struct CPU;
 struct FPU;
 
-// Odd parity of a byte (PF is its inverse). __builtin_parity is a libgcc call on ARM.
 inline bool parity8(reg8 value)
 {
     return (0x6996u >> ((value ^ (value >> 4)) & 15)) & 1;
 }
 
-// The x87 depth after the indirect call at site is not the one the recompiled code expects (the callee returned a
-// float or not, against the analysis): logs the site once and sets the expected depth.
 __attribute__((cold)) void fpuCallMismatch(CPU& cpu, reg32 expected, uint32_t site);
 
 }
@@ -55,14 +50,12 @@ __attribute__((cold)) void fpuCallMismatch(CPU& cpu, reg32 expected, uint32_t si
 namespace x86
 {
 
-// Logs the site once: it reads flags of cpu.flagsUnknown.
 __attribute__((cold)) void flagAuditFail(CPU& cpu, reg32 flags, uint32_t site);
 
 }
 
-// Flag audit builds (generate.py --flag-audit): checks that cpu holds the flags read at site.
 #define RC_FLAG_AUDIT(cpu, flags, site)                                                                  \
     do { if (__builtin_expect(((cpu).flagsUnknown & (flags)) != 0, 0)) ::x86::flagAuditFail((cpu), (flags), (site)); } \
     while (0)
 
-#endif /* !X86_H_ */
+#endif

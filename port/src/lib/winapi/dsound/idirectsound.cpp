@@ -59,7 +59,6 @@ static AudioDevice* s_device = nullptr;
 
 DEFINE_GUID(IID_IDirectSound,           0x279AFA83,0x4981,0x11CE,0xA5,0x21,0x00,0x20,0xAF,0x0B,0xE5,0x60);
 
-// One output port and mixer shared by every IDirectSound object.
 AudioDevice* sharedDevice(WinApplication* app)
 {
     if (!s_device)
@@ -84,7 +83,6 @@ HRESULT IDirectSound::CreateSoundBuffer(WinApplication* app, x86::CPU& cpu,
         return DSERR_INVALIDPARAM;
     if (pUnkOuter)
         return DSERR_NOAGGREGATION;
-    // Mixing is software only.
     if (lpcDSBufferDesc && lpcDSBufferDesc->validSize()
         && !(lpcDSBufferDesc->dwFlags & DSBCAPS_PRIMARYBUFFER)
         && (lpcDSBufferDesc->dwFlags & DSBCAPS_LOCHARDWARE))
@@ -108,8 +106,6 @@ HRESULT IDirectSound::CreateSoundBuffer(WinApplication* app, x86::CPU& cpu,
             s_primaryBuffer = Packed<IDirectSoundBuffer>(com::ComAlloc(app));
             IDirectSoundBuffer* buffer = &app->getMemory<IDirectSoundBuffer>(s_primaryBuffer);
             new (buffer) IDirectSoundBuffer(app, sharedDevice(app), bufferBytes, format, true);
-            // The cached primary buffer keeps one reference of its own: the caps probe releases its device and
-            // primary buffer before the game creates them again.
             buffer->AddRef(app, cpu);
         }
         else
@@ -140,8 +136,6 @@ HRESULT IDirectSound::GetCaps(WinApplication* app, x86::CPU& cpu,
     lpDSCaps->dwFlags = DSCAPS_PRIMARYMONO | DSCAPS_PRIMARYSTEREO | DSCAPS_PRIMARY8BIT | DSCAPS_PRIMARY16BIT
                       | DSCAPS_SECONDARYMONO | DSCAPS_SECONDARYSTEREO | DSCAPS_SECONDARY8BIT | DSCAPS_SECONDARY16BIT
                       | DSCAPS_CONTINUOUSRATE | DSCAPS_CERTIFIED;
-    // A software-mixing device (not emulated: DSCAPS_EMULDRIVER clear) without hardware buffers. The game clamps
-    // the maximum rate to 44100 for its mixer.
     lpDSCaps->dwMinSecondarySampleRate = 100;
     lpDSCaps->dwMaxSecondarySampleRate = 48000;
     lpDSCaps->dwPrimaryBuffers = 1;
@@ -189,7 +183,6 @@ HRESULT IDirectSound::SetCooperativeLevel(WinApplication* app, x86::CPU& cpu,
     return DS_OK;
 }
 
-// There is no sound card memory to compact.
 HRESULT IDirectSound::Compact(WinApplication* app, x86::CPU& cpu)
 {
     RC_USE(app);
@@ -197,7 +190,6 @@ HRESULT IDirectSound::Compact(WinApplication* app, x86::CPU& cpu)
     return DS_OK;
 }
 
-// The Vita speakers or headphones: DSSPEAKER_STEREO with a wide (20 degree) geometry.
 HRESULT IDirectSound::GetSpeakerConfig(WinApplication* app, x86::CPU& cpu,
                                        LPDWORD lpdwSpeakerConfig)
 {
@@ -209,7 +201,6 @@ HRESULT IDirectSound::GetSpeakerConfig(WinApplication* app, x86::CPU& cpu,
     return DS_OK;
 }
 
-// The output stays stereo whatever the game asks for.
 HRESULT IDirectSound::SetSpeakerConfig(WinApplication* app, x86::CPU& cpu,
                                        DWORD dwSpeakerConfig)
 {
@@ -219,7 +210,6 @@ HRESULT IDirectSound::SetSpeakerConfig(WinApplication* app, x86::CPU& cpu,
     return DS_OK;
 }
 
-// DirectSoundCreate initialised the object already.
 HRESULT IDirectSound::Initialize(WinApplication* app, x86::CPU& cpu,
                                  const GUID* lpcGuid)
 {
@@ -242,17 +232,17 @@ x86::reg32 IDirectSound::init(WinApplication *app, x86::reg32 memblockIndex, x86
     app->registerMethod(0x400067, {"Initialize", &Wrapper<decltype(&IDirectSound::Initialize), &IDirectSound::Initialize>::stdcall});
 
     s_iDirectSoundVtable = memblockIndex;
-    vtable[0] = 0x400000;    // IUnknown_QueryInterface
-    vtable[1] = 0x400001;    // IUnknown_AddRef
-    vtable[2] = 0x400002;    // IUnknwon_Release
-    vtable[3] = 0x400060;    // IDirectSound_CreateSoundBuffer
-    vtable[4] = 0x400061;    // IDirectSound_GetCaps
-    vtable[5] = 0x400062;    // IDirectSound_DuplicateSoundBuffer
-    vtable[6] = 0x400063;    // IDirectSound_SetCooperativeLevel
-    vtable[7] = 0x400064;    // IDirectSound_Compact
-    vtable[8] = 0x400065;    // IDirectSound_GetSpeakerConfig
-    vtable[9] = 0x400066;    // IDirectSound_SetSpeakerConfig
-    vtable[10] = 0x400067;   // IDirectSound_FindDevice
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
+    vtable[3] = 0x400060;
+    vtable[4] = 0x400061;
+    vtable[5] = 0x400062;
+    vtable[6] = 0x400063;
+    vtable[7] = 0x400064;
+    vtable[8] = 0x400065;
+    vtable[9] = 0x400066;
+    vtable[10] = 0x400067;
     return 11 * sizeof(x86::reg32);
 }
 

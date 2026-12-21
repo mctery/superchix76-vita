@@ -7,8 +7,6 @@
 namespace pf
 {
 
-// Unlock passes a contended mutex to a waiter: the first one (FIFO), or with priorityOrder the one with the highest
-// thread priority.
 class Mutex
 {
 public:
@@ -24,11 +22,9 @@ private:
     Mutex(const Mutex&) = delete;
     Mutex& operator=(const Mutex&) = delete;
     SceUID m_id;
-    char   m_name[32]; // kept for error messages
+    char   m_name[32];
 };
 
-// Lightweight mutex: locking and unlocking without contention make no system call. Unlock passes it to the first
-// waiter (FIFO). The kernel keeps the object's address, so it must not move.
 class LwMutex
 {
 public:
@@ -42,8 +38,8 @@ public:
 private:
     LwMutex(const LwMutex&) = delete;
     LwMutex& operator=(const LwMutex&) = delete;
-    alignas(8) int64_t m_work[4];   // SceKernelLwMutexWork
-    char   m_name[32];              // kept for error messages
+    alignas(8) int64_t m_work[4];
+    char   m_name[32];
 };
 
 template< typename M >
@@ -61,8 +57,6 @@ private:
 typedef BasicLockGuard<Mutex>   LockGuard;
 typedef BasicLockGuard<LwMutex> LwLockGuard;
 
-// Bound to one mutex; wait() must be called with that mutex held. Waits may return without a signal.
-// Timeouts are cut to about 35 minutes; wait errors other than a timeout are fatal.
 class CondVar
 {
 public:
@@ -70,7 +64,7 @@ public:
     ~CondVar();
 
     void wait();
-    bool waitFor(uint32_t milliseconds); // false on timeout
+    bool waitFor(uint32_t milliseconds);
     void signal();
     void broadcast();
 
@@ -80,7 +74,6 @@ private:
     SceUID m_id;
 };
 
-// Timeouts are cut to about 35 minutes; wait errors other than a timeout are fatal.
 class Semaphore
 {
 public:
@@ -88,8 +81,8 @@ public:
     ~Semaphore();
 
     void wait();
-    bool waitFor(uint32_t milliseconds); // false on timeout
-    bool waitForUs(uint32_t microseconds); // false on timeout; 0 only polls
+    bool waitFor(uint32_t milliseconds);
+    bool waitForUs(uint32_t microseconds);
     bool tryWait();
     void post(int count = 1);
 
@@ -104,7 +97,6 @@ class Thread
 public:
     typedef int (*Entry)(void* argument);
 
-    // Lower is more urgent; user threads range from 64 to 191.
     enum Priority
     {
         PriorityHigh   = 64,
@@ -114,11 +106,11 @@ public:
 
     enum Cpu
     {
-        CpuDefault = 0,             // inherit the process affinity
+        CpuDefault = 0,
         Cpu0       = 0x00010000,
         Cpu1       = 0x00020000,
         Cpu2       = 0x00040000,
-        Cpu3       = 0x00080000,    // the system core; user threads may use it only with CapUnlocker
+        Cpu3       = 0x00080000,
         CpuAll     = Cpu0 | Cpu1 | Cpu2
     };
 
@@ -127,8 +119,7 @@ public:
     ~Thread();
 
     void start();
-    int join(); // exit status
-    // False (logged) if the kernel refuses the value.
+    int join();
     bool setPriority(int priority);
     bool setCpuMask(int cpuMask);
 

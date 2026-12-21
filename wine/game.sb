@@ -1,5 +1,4 @@
 (version 1)
-; Runs the 2000-era Windows binaries under Wine: no network, writes only inside the project, home folder unreadable.
 (allow default)
 (deny network*)
 (allow network* (local unix-socket) (remote unix-socket))

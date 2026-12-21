@@ -1,5 +1,4 @@
 #!/bin/zsh
-# Double-click to play the PS Vita port of SuperChix '76 in Vita3K
 cd "${0:A:h}/emu" || exit 1
 cat <<'T'
 SuperChix '76 in Vita3K (close the game window to quit)

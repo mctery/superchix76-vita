@@ -1,4 +1,3 @@
-# x86dis.py <exe|dll> <start> <end>: disassemble a virtual address range of a PE file.
 import sys, struct
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 d=open(sys.argv[1],'rb').read(); a=int(sys.argv[2],16); b=int(sys.argv[3],16)

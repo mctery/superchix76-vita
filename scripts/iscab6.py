@@ -1,4 +1,3 @@
-# Extract an InstallShield 6 cabinet set (data1.hdr + dataN.cab). Read-only on the input; names are sanitised.
 import struct, sys, os, zlib, hashlib
 src, out = sys.argv[1:3]
 H = open(os.path.join(src, 'data1.hdr'), 'rb').read()
@@ -6,10 +5,10 @@ u32 = lambda b, o: struct.unpack_from('<I', b, o)[0]
 u16 = lambda b, o: struct.unpack_from('<H', b, o)[0]
 assert H[:4] == b'ISc('
 ver = u32(H, 4); major = (ver >> 12) & 0xf
-cd = u32(H, 12)                       # cab descriptor offset
-D = cd + u32(H, cd + 0x0c)            # file table
+cd = u32(H, 12)
+D = cd + u32(H, cd + 0x0c)
 ndir, nfile = u32(H, cd + 0x1c), u32(H, cd + 0x28)
-fto2 = u32(H, cd + 0x2c)              # file descriptors (v6+)
+fto2 = u32(H, cd + 0x2c)
 cstr = lambda o: H[o:H.index(b'\0', o)].decode('latin-1')
 dirs = [cstr(D + u32(H, D + 4 * i)) for i in range(ndir)]
 print('version', hex(ver), 'major', major, 'dirs', ndir, 'files', nfile)
@@ -17,7 +16,7 @@ cabs = {}
 def cab(v):
     if v not in cabs: cabs[v] = open(os.path.join(src, f'data{v}.cab'), 'rb').read()
     return cabs[v]
-def vol(c):  # volume header (v6): data_offset, first/last file index, then split-file info, 64-bit sizes
+def vol(c):
     f = struct.unpack_from('<16I', cab(c), 20)
     return dict(data=f[0], first=f[2], last=f[3], fo=f[4], fexp=f[6], fcmp=f[8], lo=f[10], lexp=f[12], lcmp=f[14])
 ok = bad = skip = 0; rows = []
@@ -27,7 +26,7 @@ for i in range(nfile):
     md5 = H[p + 26:p + 42]; name_o, di = u32(H, p + 58), u16(H, p + 62); link = u32(H, p + 76); lf = H[p + 84]; v = u16(H, p + 85)
     if flags & 8 or not name_o or not off: skip += 1; continue
     name, d = cstr(D + name_o), dirs[di] if di < ndir else ''
-    s = i                             # A file equal to another one is stored once: follow the links to the stored copy.
+    s = i
     while H[D + fto2 + s * 0x57 + 84] & 1: s = u32(H, D + fto2 + s * 0x57 + 76)
     if s != i:
         p = D + fto2 + s * 0x57

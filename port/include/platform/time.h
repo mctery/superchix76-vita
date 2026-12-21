@@ -6,9 +6,7 @@
 namespace pf
 {
 
-// Process-relative clocks.
 uint64_t ticksUs();
-// The low word of ticksUs, read from the clock's low word only (for differences modulo 2^32).
 uint32_t ticksUsLow();
 uint32_t ticksMs();
 

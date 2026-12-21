@@ -1,4 +1,3 @@
-# sheet.py <out.png> <image>...: the pictures side by side (2 or 3 per row) with their names, for a quick look.
 import os, sys
 from PIL import Image, ImageDraw
 out, files = sys.argv[1], sys.argv[2:]

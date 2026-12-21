@@ -24,7 +24,6 @@ struct WAVEFORMATEX
     WORD  cbSize;
 };
 
-// Guest size of WAVEFORMATEX (byte packed, no tail padding).
 static const DWORD s_waveFormatSize = 18;
 
 struct IDirectSoundBuffer::DSBCAPS
@@ -63,7 +62,6 @@ enum DirectSoundConstants
 DEFINE_GUID(IID_IDirectSoundBuffer,	0x279AFA85,0x4981,0x11CE,0xA5,0x21,0x00,0x20,0xAF,0x0B,0xE5,0x60);
 DEFINE_GUID(IID_IDirectSound3DListener, 0x279AFA84,0x4981,0x11CE,0xA5,0x21,0x00,0x20,0xAF,0x0B,0xE5,0x60);
 
-// Accepts PCM with 1-2 channels of 8 or 16 bits.
 static HRESULT readWaveFormat(LPCWAVEFORMATEX lpwfxFormat, AudioFormat* format)
 {
     const x86::reg32 channels = lpwfxFormat->nChannels;
@@ -99,7 +97,6 @@ HRESULT IDirectSoundBuffer::readDescription(WinApplication* app, LPCDSBUFFERDESC
     const DWORD bytes = lpcDSBufferDesc->dwBufferBytes;
     if (bytes < DSBSIZE_MIN || bytes > DSBSIZE_MAX)
         return DSERR_INVALIDPARAM;
-    // Rounded up to whole frames.
     const DWORD frameBytes = format->frameBytes();
     *bufferBytes = (bytes + frameBytes - 1) / frameBytes * frameBytes;
     return DS_OK;
@@ -187,7 +184,6 @@ HRESULT IDirectSoundBuffer::GetCaps(WinApplication* app, x86::CPU& cpu, LPDSBCAP
     return DS_OK;
 }
 
-// Both cursors are the next byte the mixer reads; everything before it has been mixed.
 HRESULT IDirectSoundBuffer::GetCurrentPosition(WinApplication* app, x86::CPU& cpu, LPDWORD lpdwCurrentPlayCursor, LPDWORD lpdwCurrentWriteCursor)
 {
     RC_USE(app);
@@ -275,7 +271,6 @@ HRESULT IDirectSoundBuffer::GetStatus(WinApplication* app, x86::CPU& cpu, LPDWOR
     return DS_OK;
 }
 
-// Buffers are initialised by IDirectSound::CreateSoundBuffer.
 HRESULT IDirectSoundBuffer::Initialize(WinApplication* app, x86::CPU& cpu, LPDIRECTSOUND lpDirectSound, LPCDSBUFFERDESC lpcDSBufferDesc)
 {
     RC_USE(app);
@@ -399,7 +394,6 @@ HRESULT IDirectSoundBuffer::Unlock(WinApplication* app, x86::CPU& cpu, Packed<vo
     return DS_OK;
 }
 
-// Buffer memory is never lost.
 HRESULT IDirectSoundBuffer::Restore(WinApplication* app, x86::CPU& cpu)
 {
     RC_USE(app);
@@ -433,27 +427,27 @@ x86::reg32 IDirectSoundBuffer::init(WinApplication *app, x86::reg32 memblockInde
     app->registerMethod(0x400140, {"IDirectSoundBuffer::Release", &Wrapper<decltype(&IDirectSoundBuffer::Release), &IDirectSoundBuffer::Release>::stdcall});
 
     s_iDirectSoundBufferVtable = memblockIndex;
-    vtable[0] = 0x400068;    // IDirectSoundBuffer_QueryInterface
-    vtable[1] = 0x400001;    // IUnknown_AddRef
-    vtable[2] = 0x400140;    // IDirectSoundBuffer_Release
-    vtable[3] = 0x400069;    // IDirectSoundBuffer_GetCaps
-    vtable[4] = 0x40006a;    // IDirectSoundBuffer_GetCurrentPosition
-    vtable[5] = 0x40006b;    // IDirectSoundBuffer_GetFormat
-    vtable[6] = 0x40006c;    // IDirectSoundBuffer_GetVolume
-    vtable[7] = 0x40006d;    // IDirectSoundBuffer_GetPan
-    vtable[8] = 0x40006e;    // IDirectSoundBuffer_GetFrequency
-    vtable[9] = 0x40006f;    // IDirectSoundBuffer_GetStatus
-    vtable[10] = 0x400070;   // IDirectSoundBuffer_Initialize
-    vtable[11] = 0x400071;   // IDirectSoundBuffer_Lock
-    vtable[12] = 0x400072;   // IDirectSoundBuffer_Play
-    vtable[13] = 0x400073;   // IDirectSoundBuffer_SetCurrentPosition
-    vtable[14] = 0x400074;   // IDirectSoundBuffer_SetFormat
-    vtable[15] = 0x400075;   // IDirectSoundBuffer_SetVolume
-    vtable[16] = 0x400076;   // IDirectSoundBuffer_SetPan
-    vtable[17] = 0x400077;   // IDirectSoundBuffer_SetFrequency
-    vtable[18] = 0x400078;   // IDirectSoundBuffer_Stop
-    vtable[19] = 0x400079;   // IDirectSoundBuffer_Unlock
-    vtable[20] = 0x40007a;   // IDirectSoundBuffer_Restore
+    vtable[0] = 0x400068;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400140;
+    vtable[3] = 0x400069;
+    vtable[4] = 0x40006a;
+    vtable[5] = 0x40006b;
+    vtable[6] = 0x40006c;
+    vtable[7] = 0x40006d;
+    vtable[8] = 0x40006e;
+    vtable[9] = 0x40006f;
+    vtable[10] = 0x400070;
+    vtable[11] = 0x400071;
+    vtable[12] = 0x400072;
+    vtable[13] = 0x400073;
+    vtable[14] = 0x400074;
+    vtable[15] = 0x400075;
+    vtable[16] = 0x400076;
+    vtable[17] = 0x400077;
+    vtable[18] = 0x400078;
+    vtable[19] = 0x400079;
+    vtable[20] = 0x40007a;
     return 21 * sizeof(x86::reg32);
 }
 

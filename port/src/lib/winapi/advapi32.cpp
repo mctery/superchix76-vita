@@ -12,7 +12,6 @@ static const LSTATUS ERROR_INVALID_HANDLE = 6;
 static const DWORD REG_CREATED_NEW_KEY = 1;
 static const DWORD REG_OPENED_EXISTING_KEY = 2;
 
-// The key of a handle: a predefined root or an opened key.
 static registry::Key* keyOf(WinApplication* app, HKEY hKey)
 {
     if (registry::Key* root = registry::root(hKey))
@@ -80,7 +79,6 @@ LSTATUS RegOpenKeyExA(WinApplication* app, x86::CPU& cpu,
     return open(app, hKey, lpSubKey, false, phkResult, nullptr);
 }
 
-// The Windows 3.1 form: opens (never creates) with full access.
 LSTATUS RegOpenKeyA(WinApplication* app, x86::CPU& cpu,
                     HKEY hKey, LPCSTR lpSubKey, PHKEY phkResult)
 {
@@ -88,7 +86,6 @@ LSTATUS RegOpenKeyA(WinApplication* app, x86::CPU& cpu,
     return open(app, hKey, lpSubKey, false, phkResult, nullptr);
 }
 
-// A null name is the key's default value.
 LSTATUS RegQueryValueExA(WinApplication* app, x86::CPU& cpu,
                          HKEY hKey, LPCSTR lpValueName, LPDWORD lpReserved, LPDWORD lpType, LPBYTE lpData, LPDWORD lpcbData)
 {

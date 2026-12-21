@@ -11,7 +11,6 @@ static const SOCKET INVALID_SOCKET = 0xffffffff;
 static const int WSASYSNOTREADY = 10091;
 static const int WSANOTINITIALISED = 10093;
 
-// A socket call without a started Winsock: SOCKET_ERROR with WSANOTINITIALISED, as Windows answers.
 static int notInitialised(WinApplication* app, x86::CPU& cpu, const char* api)
 {
     offline(app, cpu, api);
@@ -29,7 +28,6 @@ static WORD swap16(WORD value)
     return WORD((value >> 8) | (value << 8));
 }
 
-// The network subsystem is never ready, so Winsock is never started.
 int WSAStartup(WinApplication* app, x86::CPU& cpu, WORD wVersionRequested, x86::reg32 lpWSAData)
 {
     RC_USE(wVersionRequested);
@@ -43,7 +41,6 @@ int WSACleanup(WinApplication* app, x86::CPU& cpu)
     return notInitialised(app, cpu, "WSACleanup");
 }
 
-// The calling thread's last error, as GetLastError.
 int WSAGetLastError(WinApplication* app, x86::CPU& cpu)
 {
     return int(app->getMemory<x86::reg32>(cpu.efs + teb::LastError));
@@ -218,7 +215,6 @@ int getsockname(WinApplication* app, x86::CPU& cpu, SOCKET s, x86::reg32 name, x
     return notInitialised(app, cpu, "getsockname");
 }
 
-// No host entry: NULL with WSANOTINITIALISED.
 x86::reg32 gethostbyname(WinApplication* app, x86::CPU& cpu, LPCSTR name)
 {
     RC_USE(name);

@@ -11,18 +11,13 @@
 namespace pf
 {
 
-// Shows the message of a fatal error to the player (src/port/notice.cpp); set by main.
 void (*g_showFatal)(const char* message) = nullptr;
 
-// s_logPath is read and cleared under s_logMutex, which stays until the process exits so that no logger can use a
-// deleted mutex. The path is copied: callers may pass a temporary.
 static char        s_logPathBuffer[256];
 static const char* s_logPath = nullptr;
 static SceUID      s_logMutex = -1;
 static bool        s_console = false;
 
-// Text waiting for the writer thread, under s_logMutex. The writer appends all of it with one open/write/close when
-// woken by s_logSema; text that does not fit is written by the caller after what is pending.
 static const unsigned PendingSize = 64 * 1024;
 static char     s_pending[PendingSize];
 static unsigned s_pendingLength = 0;
@@ -42,14 +37,12 @@ static void appendFile(const char* text, unsigned length)
     }
 }
 
-// Under s_logMutex.
 static void flushPending()
 {
     appendFile(s_pending, s_pendingLength);
     s_pendingLength = 0;
 }
 
-// Under s_logMutex: the text goes to the writer thread, or to the file at once when no thread runs or it does not fit.
 static void queueText(const char* text, unsigned length)
 {
     if (s_logThread < 0 || length > PendingSize)

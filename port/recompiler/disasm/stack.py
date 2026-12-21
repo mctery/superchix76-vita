@@ -1,13 +1,3 @@
-"""Which registers a function gives back unchanged, and how far it moves esp.
-
-Forward symbolic execution over the function: esp and every register is either its entry value, entry esp + k,
-or unknown; stack slots written at known esp offsets remember what was stored there. A register is preserved
-when it holds its entry value at every return (typically push on entry, pop before ret).
-
-Stores through registers that do not point into this frame are assumed not to hit the frame's save slots, as
-any compiler assumes; stores through pointers derived from esp/ebp with an unknown offset forget all slots.
-"""
-
 from capstone import x86 as X
 
 from .codegen import ctx as C
@@ -34,8 +24,8 @@ def merge(a, b):
 
 class StackInfo:
     def __init__(self):
-        self.preserved = 0      # REG_BIT mask
-        self.delta = None       # esp after return - esp at entry (4 + ret immediate), when every path agrees
+        self.preserved = 0
+        self.delta = None
 
 
 def reg_symbol(regs, ins, op):
@@ -47,7 +37,6 @@ def reg_symbol(regs, ins, op):
 
 
 def address_symbol(regs, ins, op):
-    """('esp', k) for an esp-relative address with known offset, 'stack' for an unknown one, else None."""
     m = op.mem
     if m.segment:
         return None
@@ -61,7 +50,6 @@ def address_symbol(regs, ins, op):
     return 'stack'
 
 
-# x87 stores: capstone reports their memory operand as read only.
 X87_STORES = ('fst', 'fstp', 'fist', 'fistp', 'fisttp', 'fbstp', 'fnstsw', 'fstsw', 'fnstcw', 'fstcw', 'fnstenv',
               'fstenv', 'fnsave', 'fsave')
 
@@ -88,7 +76,6 @@ def store(slots, address, size, value):
 
 
 def analyze_function(fn, infos):
-    """StackInfo of one function, given the current infos of its callees."""
     n = fn.n
     state_in = [None] * n
     state_in[fn.entry] = entry_state()
@@ -170,7 +157,6 @@ def analyze_function(fn, infos):
                 for r in C.REGS:
                     if changed & C.REG_BIT[r] and r != 'esp':
                         regs[r] = None
-                # The call pushes nothing (cpu.esp -= 4 only); the callee's ret adds 4 + its immediate.
                 if esp and callee and callee.delta is not None:
                     regs['esp'] = ('esp', esp[1] - 4 + callee.delta)
                 else:
@@ -187,12 +173,10 @@ def analyze_function(fn, infos):
                 for r in C.REGS:
                     if written & C.REG_BIT[r]:
                         regs[r] = None
-        # Exits.
         for x in fn.exits[i]:
             if x.edge == 'call':
                 continue
             if x.kind == 'ret':
-                # A real ret has applied its adjustment; falling off the end of a function has no known delta.
                 at = regs['esp'] if mnemonic == 'ret' else None
                 deltas.add(at[1] if at and at[0] == 'esp' else None)
                 good = 0
@@ -229,8 +213,6 @@ def analyze_function(fn, infos):
 
 
 def analyze(program, fns):
-    """StackInfo per function entry; iterates from no knowledge until the summaries stop changing. Each round
-    only refines summaries that are already sound, so stopping at the round limit is conservative."""
     infos = {}
     changed = True
     rounds = 0

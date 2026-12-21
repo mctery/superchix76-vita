@@ -1,8 +1,3 @@
-// SuperChix '76 for the PS Vita: starts the translated HotChix2.exe with the user's own files.
-// ux0:data/SuperChix76/ holds the user's CD image (.cue and .bin, or disc.iso without the music), the game installed from it at
-// the first start (install.cpp) or copied there from a PC, sc76.cfg, registry.txt and sc76.log. An installer built with the owner's game files (build.py
-// --game-files) has them in app0:SuperChix76/ instead: the data folder's own come first, and whatever is written goes there.
-// Such an installer contains the game: only for the owner's own Vita.
 #include "did3d.h"
 #include "guest_module.h"
 #include "install.h"
@@ -38,14 +33,14 @@ int          _newlib_heap_size_user      = 48 * 1024 * 1024;
 unsigned int sceUserMainThreadStackSize  = 4 * 1024 * 1024;
 }
 
-namespace port { namespace watchdog { void start(int gameThread); } }   // watchdog.cpp
+namespace port { namespace watchdog { void start(int gameThread); } }
 namespace d5use { void registerModule(win32::WinApplication& app); }
 namespace d5usex { void registerModule(win32::WinApplication& app); }
 namespace disw8r { void registerModule(win32::WinApplication& app); }
 
-namespace pf { extern void (*g_showFatal)(const char* message); }     // log.cpp
-namespace port { void notice(const std::string& title, const std::string& text); void showFatal(const char* message); }    // notice.cpp
-namespace win32 { void traceCalls(WinApplication& app); void traceFunctions(WinApplication& app); void checkFiles(); }   // calltrace.cpp, functiontrace.cpp, filecheck.cpp
+namespace pf { extern void (*g_showFatal)(const char* message); }
+namespace port { void notice(const std::string& title, const std::string& text); void showFatal(const char* message); }
+namespace win32 { void traceCalls(WinApplication& app); void traceFunctions(WinApplication& app); void checkFiles(); }
 
 static const std::string s_data = "ux0:data/SuperChix76";
 static const std::string s_base = "app0:SuperChix76";
@@ -56,14 +51,12 @@ static bool exists(const std::string& path)
     return stat(path.c_str(), &status) == 0;
 }
 
-// A file of the game: the one in the data folder, else the one in the installer.
 static std::string gameFile(const std::string& name)
 {
     const std::string data = s_data + "/" + name, base = s_base + "/" + name;
     return exists(data) || !exists(base) ? data : base;
 }
 
-// The folder with the CD image (a .cue, or disc.iso): the data folder, else the installer.
 static std::string discFolder()
 {
     for (const std::string& folder : { s_data, s_base })
@@ -82,7 +75,6 @@ static std::string discFolder()
     return s_data;
 }
 
-// The system folder the game checks its DirectX version in (winapi_extra.cpp has the versions).
 static void makeSystemFolder()
 {
     mkdir((s_data + "/windows").c_str(), 0777);
@@ -94,8 +86,6 @@ static void makeSystemFolder()
     }
 }
 
-// The settings of the game that are not left to the player: the joystick, so that the left stick steers by its position, the
-// resolution of the Vita and all details. They are put into hcgs.ini before the game reads it. The player has the sounds.
 static void fixSettings()
 {
     const std::string path = s_data + "/hcgs.ini";
@@ -140,16 +130,15 @@ int main(int, char**)
     x86::mmxSelfTest();
     x86::fpuSelfTest();
     pf::Config::load((s_data + "/sc76.cfg").c_str());
-    rc::g_translated = pf::Config::getInt("translated", 0) != 0;        // tests: without the native functions
+    rc::g_translated = pf::Config::getInt("translated", 0) != 0;
     pf::cores::init();
     pf::perf::init(pf::Config::getBool("timing_log", false), false);
 #ifdef NFSU_PGO_GENERATE
-    pf::pgo::start((s_data + "/sc76.gcov").c_str());                    // build.py --count
+    pf::pgo::start((s_data + "/sc76.gcov").c_str());
 #endif
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     pf::g_showFatal = &port::showFatal;
 
-    // The CD image, and from it the game when it is not there yet.
     const bool haveDisc = win32::disc::insert(discFolder().c_str(), (s_data + "/disc").c_str());
     bool installFailed = false;
     if (haveDisc && !exists(gameFile("HotChix2.exe")))
@@ -200,8 +189,6 @@ int main(int, char**)
         d5usex::registerModule(app);
         disw8r::registerModule(app);
         did3d::install(&app);
-        // The game knows the resolutions of a table in its data: 640x480, 800x600, 1024x768, 1280x1024. The Vita's own takes the
-        // place of the third. The game derives the height of its view from the mode, so nothing is stretched in it.
         const x86::reg32 screen[2] = { 960, 544 };
         memcpy(win32::g_guestBase + 0x4bc158, screen, sizeof(screen));
         win32::traceCalls(app);

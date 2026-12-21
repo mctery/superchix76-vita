@@ -1,6 +1,4 @@
 #!/bin/zsh
-# heavy.sh <level> [seconds of the race]: the pictures of a race that need the most time. The same race runs in emu2 and emu3 (record=, so it
-# is the same in both), and for each picture the shorter time counts. Prints the heaviest ones and how the times are spread.
 cd "${0:A:h}/.."; L=$1; S=${2:-60}; D=portable/fs/ux0/data/SuperChix76; tests/easy.sh off
 sed "s/^level .*/level $L/; s/^wait 14000/wait ${S}000/" tests/input/rec0s.txt > tmp/heavy$L.txt
 one() { cp build/eboot.bin ../$1/portable/fs/ux0/app/SCHIX0076/eboot.bin; KEEP=1 EMU=$1 CFG="record=heavy" LINES_SHOWN=2 ./play.sh heavy$L$1 170 < tmp/heavy$L.txt > tmp/heavy$L$1.out 2>&1

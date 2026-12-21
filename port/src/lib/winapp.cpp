@@ -27,24 +27,16 @@ namespace win32
 static x86::reg32 s_resourceIndex;
 static std::atomic<int> s_resourceCount{0};
 
-// Words of the guest thread block (fs) used by the host; guest code only uses fs:[0].
 static const x86::reg32 ThreadLockOffset     = teb::HostLock;
 static const x86::reg32 ThreadControlOffset  = teb::HostControl;
 
-// How long a thread of a raised level waits awake for the execution lock before it blocks, and how long a thread
-// that yielded it waits for such a thread to take it before queueing again.
 static const uint32_t PreemptSpinUs = 500;
 
-// Threads waiting for the execution lock per preemption level above normal (m_preemptWaiters is their sum).
 static std::atomic<int> s_levelWaiters[scheduler::LevelCount];
 
-// True while a thread holds the execution lock: spinning waiters read it instead of calling the kernel.
 static std::atomic<bool> s_lockHeld{false};
-// Spin iterations between two clock reads of the spin loops.
 static const uint32_t SpinClockMask = 15;
 
-// Thread blocks and guest stacks of returned runThread calls, reused: timer callbacks run about 125 times a second,
-// and finding 1 MB in the guest memory map takes a long first-fit search.
 struct ThreadMemory
 {
     MemMap* block;
@@ -53,7 +45,6 @@ struct ThreadMemory
 static std::vector<ThreadMemory> s_threadMemory;
 static pf::LwMutex s_threadMemoryLock("thread_memory");
 
-// Holds one thread block and stack for the duration of a runThread call.
 class ThreadMemoryLease
 {
 public:
@@ -98,7 +89,6 @@ static void freeThreadMemory()
     s_threadMemory.clear();
 }
 
-// The method table doubles while methods register beyond half of it; reserveMethods presizes it.
 static const x86::reg32 s_initialMethodSlotBits = 10;
 
 static ForeignCodeResolver s_foreignCodeResolver = nullptr;
@@ -114,7 +104,6 @@ void setForeignCodeResolver(ForeignCodeResolver resolver)
     __builtin_trap();
 }
 
-// Empty slots hold address 0, so only a call to guest address 0 reaches this.
 static void callAddressZero(WinApplication* application, x86::CPU& cpu)
 {
     RC_USE(application);
@@ -180,13 +169,11 @@ WinApplication::WinApplication(const char* appName, x86::reg32 baseAddress, cons
 
 WinApplication::~WinApplication()
 {
-    // Timer callbacks and guest threads stop first so no guest code runs while resources are freed.
     Timer::fini();
     Thread::terminateAll();
     freeThreadMemory();
     delete m_appNameW;
     delete m_appName;
-    // Highest handles first: later objects depend on earlier ones (sound buffers on their device).
     m_resourceContext->lock();
     while (!m_resources.empty())
     {
@@ -258,7 +245,6 @@ GenericResource* WinApplication::getResource(x86::reg32 resource)
     return result;
 }
 
-// Deleted outside the resource lock: a destructor may wait for a thread that needs it.
 bool WinApplication::freeResource(x86::reg32 resource)
 {
     m_resourceContext->lock();
@@ -325,7 +311,6 @@ MethodPtr WinApplication::findMethod(x86::reg32 address) const
             return slot.method;
         if (slot.address == 0)
         {
-            // Not cached: foreign code comes and goes with the data that holds it.
             if (const MethodPtr foreign = s_foreignCodeResolver ? s_foreignCodeResolver(address) : nullptr)
                 return foreign;
             missingMethod(address);
@@ -333,7 +318,6 @@ MethodPtr WinApplication::findMethod(x86::reg32 address) const
     }
 }
 
-// Stores at the first slot holding the address or empty.
 void WinApplication::insertMethod(x86::reg32 address, MethodPtr method)
 {
     const x86::reg32 mask = methodSlotCount() - 1;
@@ -361,7 +345,6 @@ int WinApplication::runThread(x86::CPU& cpu, x86::reg32 entryPoint, std::initial
     if (!m_cpu.terminate)
     {
         const ThreadMemoryLease memory;
-        // A new thread block is zeroed, as on Windows.
         const x86::reg32 block = memory.block().getBlockStart();
         const x86::reg32 stackTop = memory.stack().getBlockStart() + memory.stack().getBlockSize();
         memset(&getMemory<x86::reg8>(block), 0, teb::Size);
@@ -377,7 +360,6 @@ int WinApplication::runThread(x86::CPU& cpu, x86::reg32 entryPoint, std::initial
             scheduler::raiseCurrentLevel(scheduler::LevelAboveNormal);
         getMemory<ThreadControl*>(block + ThreadControlOffset) = scheduler::currentControl();
         LockContext ctx(*this, cpu);
-        // A return address slot with the arguments above it, below 4 spare bytes.
         cpu.esp = stackTop - 8 - 4 * x86::reg32(arguments.size());
         x86::reg32 slot = cpu.esp + 4;
         for (x86::reg32 argument : arguments)
@@ -395,7 +377,6 @@ int WinApplication::runThread(x86::CPU& cpu, x86::reg32 entryPoint, std::initial
     }
 }
 
-// Takes the lock, counting a waiter above the normal level so the owner yields to it (allowPreemption).
 static void acquire(Mutex* executionContext, scheduler::Level level, std::atomic<int>& preemptWaiters)
 {
     if (level == scheduler::LevelNormal)
@@ -407,8 +388,6 @@ static void acquire(Mutex* executionContext, scheduler::Level level, std::atomic
     const uint32_t start = timed ? pf::perf::now() : 0;
     s_levelWaiters[level].fetch_add(1, std::memory_order_relaxed);
     preemptWaiters.fetch_add(1, std::memory_order_relaxed);
-    // The owner gives the lock up at its next preemption point, usually within microseconds: a waiter that stays
-    // awake takes it without a wake-up.
     const uint32_t spinStart = pf::ticksUsLow();
     bool owned = executionContext->tryLock();
     for (uint32_t spin = 1; !owned; ++spin)
@@ -426,14 +405,11 @@ static void acquire(Mutex* executionContext, scheduler::Level level, std::atomic
         pf::perf::preemptWait(pf::perf::now() - start);
 }
 
-// Timing and hitch log accounting of the execution lock. The holder fields change only with the lock held, the game fields only
-// on the game thread.
 static uint32_t s_heldSince = 0;
 static bool     s_gameReleased = false;
 static uint32_t s_gameReleasedAt = 0;
 static int      s_gameBlock = pf::perf::BlockOther;
 
-// A thread suspended by SuspendThread stops here, without the lock, each time it would take it.
 void WinApplication::lockContext(const x86::CPU& cpu)
 {
     if (const LockForward forward = m_lockForward.load(std::memory_order_acquire))
@@ -514,8 +490,6 @@ extern "C" void rcYieldFromStub(win32::WinApplication* app, const x86::CPU* cpu)
     win32::WinApplication::yieldFromStub(app, cpu);
 }
 
-// rc_yield_stub(r0 app, r1 cpu): yieldContext keeping r0-r3, r12, d0-d7, d16-d31 and the FPSCR (the callee-saved
-// registers are kept by the call itself). The call runs on a stack aligned to 8 bytes (r4 holds the stack before).
 asm(R"(
     .text
     .p2align 2
@@ -543,9 +517,6 @@ rc_yield_stub:
 )");
 #endif
 
-// Releases the execution lock and queues for it again when a thread of a higher level waits. The lock orders its
-// waiters by host priority, which follows the level, so the waiting thread of the highest priority runs next, until
-// it blocks or yields itself. Threads without the lock and a lock held more than once do not yield.
 void WinApplication::yieldContext(const x86::CPU& cpu)
 {
     if (getMemory<Mutex*>(cpu.efs + ThreadLockOffset) != m_executionContext || m_contextDepth != 1)
@@ -562,7 +533,6 @@ void WinApplication::yieldContext(const x86::CPU& cpu)
     };
     if (!higherWaits())
         return;
-    // The tests above only read: the holder waits while a forwarded thread runs.
     if (const LockForward forward = m_lockForward.load(std::memory_order_acquire))
     {
         if (forward(LockOpYield, cpu))
@@ -573,7 +543,6 @@ void WinApplication::yieldContext(const x86::CPU& cpu)
     pf::perf::count(pf::perf::CountYield);
     pf::perf::blocking(pf::perf::BlockPreempt);
     unlockContext(cpu);
-    // A waiter that spins for the lock takes it now; this thread must not take it back first.
     const uint32_t spinStart = pf::ticksUsLow();
     for (uint32_t spin = 1; higherWaits(); ++spin)
     {

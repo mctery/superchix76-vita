@@ -21,8 +21,6 @@ HRESULT DirectSoundCreate(WinApplication* app, x86::CPU& cpu,
     return 0;
 }
 
-// One device, the primary sound driver (null GUID), as Windows reports it first. The callback is
-// BOOL CALLBACK (LPGUID, LPCSTR description, LPCSTR module, LPVOID context).
 HRESULT DirectSoundEnumerateA(WinApplication* app, x86::CPU& cpu,
                               x86::reg32 lpDSEnumCallback, x86::reg32 lpContext)
 {

@@ -1,17 +1,3 @@
-// build.py --trace <part of a generated file name>,... builds those files so that each function of them reports here. The
-// log shows the calls on the guest's first thread: address, nesting, result and the four arguments, at most 6 per
-// function and only while the game loads a level (its states 6 to 11).
-//
-// stack_check=1 in sc76.cfg changes the report: a call must find the guest's stack pointer the same distance below the
-// entry of its caller each time the caller makes it. Calls that do not are logged; a Windows or COM function that removes
-// another number of arguments than the game pushed shows up this way at the next call of its caller.
-//
-// number_check=1 watches the velocity, spin, position and forces of the eight cars at every call and reports the first value
-// that is not a number (or absurdly large) with the functions the game is in.
-//
-// profile=1 looks about 2000 times a second which function the guest's first thread is in while it races (state f), and logs
-// the functions it is found in most when the race is left or paused: alone, and with what they call. profile_states=<bits> looks
-// in other states of the game instead: 4032 (6 to 11) while a track loads, 15 (0 to 3) while the game starts.
 #include <lib/guest.h>
 #include <lib/winapp.h>
 #include <platform/config.h>
@@ -28,12 +14,11 @@
 namespace win32
 {
 static const WinApplication* s_app = nullptr;
-static uintptr_t s_stack = 0, s_stackSize = 0;  // Of the guest's first thread: asking for the thread id is slow.
+static uintptr_t s_stack = 0, s_stackSize = 0;
 static int s_depth = 0;
 static std::unordered_map<void*, std::pair<x86::reg32, int>> s_functions;
 static bool s_checkStack = false, s_checkNumbers = false, s_profile = false;
 
-// stack_check: the functions the guest is in, by their host frames, and the stack distance of each call in this program.
 struct Frame { uintptr_t host; void* function; x86::reg32 esp; };
 static Frame s_frames[4096];
 static const uintptr_t CodeStart = 0x81000000, CodeSize = 0x700000;
@@ -41,15 +26,14 @@ static int32_t* s_distances = nullptr;
 static int s_reports = 0;
 static void* s_solverCode = nullptr;
 static void* s_normaliseCode = nullptr;
-static void* s_carCode = nullptr;           // the step of one car
+static void* s_carCode = nullptr;
 
-// profile: the functions the guest is in, and how often each was found alone (at the top) and at all.
 static void* volatile s_inside[512];
 static volatile int s_level = 0;
-struct Found { void* function; unsigned alone, any, drawing; };    // drawing: alone, while the game draws the picture
+struct Found { void* function; unsigned alone, any, drawing; };
 static Found s_found[4096];
 static unsigned s_looks = 0, s_states = 1u << 0xf;
-static void* s_drawCode = nullptr;          // draws the scene
+static void* s_drawCode = nullptr;
 
 QUIET static Found& foundOf(void* function)
 {
@@ -158,7 +142,7 @@ QUIET static void enterChecked(void* function, void* site)
 {
     const uintptr_t host = uintptr_t(__builtin_frame_address(0));
     while (s_depth > 0 && s_frames[s_depth - 1].host <= host)
-        --s_depth;                                              // left without passing the exit hook
+        --s_depth;
     const x86::reg32 esp = s_app->mainCpu().esp;
     const uintptr_t place = (uintptr_t(site) & ~uintptr_t(1)) - CodeStart;
     if (s_depth > 0 && place < CodeSize && s_distances)
@@ -181,7 +165,6 @@ QUIET static void enterChecked(void* function, void* site)
         s_frames[s_depth++] = Frame{ host, function, esp };
 }
 
-// The words of a car that are watched, from its start: spin, velocity, forces; and its matrix by a pointer.
 QUIET static void checkNumbers(void* function)
 {
     static int s_found = 0;
@@ -190,10 +173,9 @@ QUIET static void checkNumbers(void* function)
         { 0x1090, 3, "velocity" }, { 0x15e8, 3, "spin" },
     };
     const auto word = [](x86::reg32 a) QUIET { x86::reg32 v; memcpy(&v, g_guestBase + a, 4); return v; };
-    const auto bad = [](x86::reg32 v) QUIET { return (v & 0x7fffffff) > 0x49742400; };     // a million, infinity, not a number
+    const auto bad = [](x86::reg32 v) QUIET { return (v & 0x7fffffff) > 0x49742400; };
     if (s_found >= 8 || word(0x4db274) != 0xf)
         return;
-    // What the last call of the wheel contact solver (430090) was given: wheel offset, wheel speed, normal.
     static x86::reg32 s_given[10], s_solver = 0;
     if (function == s_solverCode)
     {
@@ -210,7 +192,6 @@ QUIET static void checkNumbers(void* function)
         if (!((word(v) | word(v + 4) | word(v + 8)) & 0x7fffffff) && ++s_zero <= 12)
             pf::logError("numbers: a zero vector to normalise, in %06x", unsigned(s_app->addressOf(MethodPtr(uintptr_t(s_frames[s_depth - 1].function)))));
     }
-    // Within the step of a car: all its words and its matrix, for values that are not numbers.
     static x86::reg32 s_car = 0;
     if (function == s_carCode)
         s_car = word(s_app->mainCpu().esp + 4);
@@ -337,13 +318,12 @@ extern "C" QUIET void __cyg_profile_func_exit(void* function, void*)
     if (!entry.first)
         entry.first = s_app->addressOf(MethodPtr(uintptr_t(function)));
     const int count = ++entry.second;
-    if (count > 6 && (count & (count - 1)))  // After the first six, only the 8th, 16th, 32nd ... to show progress.
+    if (count > 6 && (count & (count - 1)))
         return;
     const x86::CPU& cpu = s_app->mainCpu();
     pf::logInfo("function: %*s%06x = 0x%x (%d)", s_depth > 0 ? 2 * s_depth : 0, "", unsigned(entry.first), unsigned(cpu.eax), count);
 }
 
-// build.py --check-alignment: a float of a fast function (generate_sc76.py) that does not lie at a multiple of four.
 namespace rc
 {
 void unaligned(x86::reg32 address, const char* function);

@@ -1,5 +1,3 @@
-// The multimedia file I/O of winmm (RIFF files), and the IMA ADPCM decoder and the PCM converter of the audio compression
-// manager.
 #include <winapi/extra.h>
 #include <winapi/support.h>
 #include <lib/file.h>
@@ -23,8 +21,6 @@ const LONG BufferSize = 8192;
 enum : DWORD { ErrorInvalidHandle = 5, ErrorCannotOpen = 259, ErrorCannotSeek = 262, ErrorChunkNotFound = 265 };
 const DWORD Riff = 0x46464952, List = 0x5453494c;
 
-// The position is the buffer's place in the file plus the next pointer, which the guest moves itself
-// (mmioGetInfo, mmioSetInfo); the buffer is guest memory.
 class MmioFile : public GenericResource
 {
 public:
@@ -100,7 +96,7 @@ public:
     }
 
     FILE*       m_file = nullptr;
-    const uint8_t* m_memory = nullptr;      // the file, if it is there as a whole (preload.h)
+    const uint8_t* m_memory = nullptr;
     std::string m_name;
     LONG        m_size = 0, m_offset = 0;
     GuestPtr    m_buffer = 0, m_next = 0, m_end = 0;
@@ -267,7 +263,6 @@ const int s_steps[89] = { 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 2
     29794, 32767 };
 const int s_indexSteps[8] = { -1, -1, -1, -1, 2, 4, 6, 8 };
 
-// What a code does at each step: the change of the value, times 256, plus the next step.
 struct Codes
 {
     int32_t entry[89 * 16];
@@ -307,7 +302,6 @@ struct Channel
     }
 };
 
-// 8 or 16 bits, one or two channels, the same rate.
 void convertFrame(const Format& from, const BYTE* in, const Format& to, BYTE* out)
 {
     int value[2];
@@ -329,7 +323,6 @@ void convertFrame(const Format& from, const BYTE* in, const Format& to, BYTE* ou
     }
 }
 
-// One block of bytes (the last one may be short); returns the sample frames written to out.
 DWORD decodeBlock(const BYTE* in, DWORD bytes, int channels, int16_t* out, DWORD capacity)
 {
     Channel c[2];
@@ -347,7 +340,7 @@ DWORD decodeBlock(const BYTE* in, DWORD bytes, int channels, int16_t* out, DWORD
         const DWORD n = std::min<DWORD>(8, capacity - frames);
         for (int i = 0; i < channels; ++i)
         {
-            uint32_t codes;                             // eight, the first in the lowest bits
+            uint32_t codes;
             memcpy(&codes, in + at + 4 * i, 4);
             Channel channel = c[i];
             int16_t* to = out + frames * channels + i;
@@ -364,7 +357,7 @@ DWORD decodeBlock(const BYTE* in, DWORD bytes, int channels, int16_t* out, DWORD
 
 DWORD acmMetrics(WinApplication*, x86::CPU&, HANDLE, UINT metric, LPDWORD value)
 {
-    if (metric != 50)   // ACM_METRIC_MAX_SIZE_FORMAT
+    if (metric != 50)
         pf::logInfo("acmMetrics: metric %u", metric);
     *value = metric == 50 ? 50 : 0;
     return 0;
@@ -383,7 +376,7 @@ DWORD acmStreamOpen(WinApplication* app, x86::CPU&, LPDWORD stream, HANDLE, cons
                      from.tag, from.channels, unsigned(from.rate), from.bits, to.tag, to.channels, unsigned(to.rate), to.bits);
         return ErrorNotPossible;
     }
-    if (flags & 1 || !stream)   // ACM_STREAMOPENF_QUERY
+    if (flags & 1 || !stream)
         return 0;
     Stream* s = new Stream;
     s->from = from;
@@ -403,7 +396,7 @@ DWORD acmStreamSize(WinApplication* app, x86::CPU&, HANDLE handle, DWORD input, 
     if (!s)
         return ErrorInvalidHandle;
     const DWORD pcmBlock = s->samplesPerBlock() * s->to.blockAlign;
-    if (flags & 1)      // ACM_STREAMSIZEF_DESTINATION: source bytes for a target size
+    if (flags & 1)
         *output = input / pcmBlock * s->from.blockAlign;
     else
         *output = (input + s->from.blockAlign - 1) / s->from.blockAlign * pcmBlock;
@@ -433,7 +426,7 @@ DWORD acmStreamConvert(WinApplication* app, x86::CPU&, HANDLE handle, ACMSTREAMH
         return ErrorInvalidHandle;
     if (header->cbSrcLength && !MemMap::isGuestRange(header->pbSrc, header->cbSrcLength))
         return ErrorInvalidParameter;
-    const bool wholeBlocks = (flags & 4) != 0;      // ACM_STREAMCONVERTF_BLOCKALIGN
+    const bool wholeBlocks = (flags & 4) != 0;
     const DWORD block = s->from.blockAlign, frameBytes = s->to.blockAlign;
     DWORD used = 0, written = 0;
     if (s->pcm())

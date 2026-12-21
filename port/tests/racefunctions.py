@@ -1,5 +1,3 @@
-# racefunctions.py <folder of .gcda files>: the translated functions with floating point code that ran, as addresses; those of the C
-# library (from 0x49e000 on) and the native ones are left out. The files hold one record for each function: a hash of its name, counts.
 import glob, os, re, struct, sys
 Table = []
 for i in range(256):

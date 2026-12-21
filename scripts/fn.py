@@ -1,4 +1,3 @@
-# fn.py <file.c> <address> [...]: print those decompiled functions.
 import sys,re
 s=open(sys.argv[1]).read(); parts=re.split(r'(?m)^// ==== ',s)[1:]
 idx={p.split(' ',1)[0]:p for p in parts}

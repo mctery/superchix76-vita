@@ -1,5 +1,3 @@
-// The music of the user's CD: a player that streams the audio tracks of the disc image into the mixer, and the Windows
-// "cdaudio" device (MCI) the game drives it with.
 #include <lib/audio.h>
 #include <lib/winapp.h>
 #include <platform/cores.h>
@@ -19,7 +17,7 @@ namespace win32 { namespace winmm
 namespace
 {
 const uint32_t FramesPerSector = 588, Rate = 44100, SectorBytes = 2352;
-const uint32_t RingSectors = 150, ReadSectors = 15;     // 2 s buffered, read 0.2 s at a time
+const uint32_t RingSectors = 150, ReadSectors = 15;
 
 class Player
 {
@@ -30,7 +28,6 @@ public:
         m_thread.start();
     }
 
-    // Plays sectors from..to; both from the start of the image.
     void play(uint32_t from, uint32_t to)
     {
         pf::LockGuard guard(m_mutex);
@@ -50,18 +47,17 @@ public:
     bool playing() { pf::LockGuard guard(m_mutex); return m_playing; }
     uint32_t position() { pf::LockGuard guard(m_mutex); return m_position; }
 
-    // Audio thread: adds the next frames, resampled when the port does not run at the rate of a CD.
     static void mix(x86::sreg32* out, x86::reg32 frames, x86::reg32 rate);
 
 private:
-    void wake()                     // with the mutex held: the reader has something to do
+    void wake()
     {
         if (!m_woken)
             m_wake.post();
         m_woken = true;
     }
 
-    void place(uint32_t sector)     // with the mutex held
+    void place(uint32_t sector)
     {
         m_position = m_read = sector;
         m_first = m_filled = m_frame = m_phase = 0;
@@ -114,10 +110,10 @@ private:
     pf::Mutex               m_mutex;
     pf::Semaphore           m_wake;
     std::vector<int16_t>    m_ring;
-    uint32_t                m_first = 0, m_filled = 0;      // sectors in the ring
-    uint32_t                m_position = 0, m_frame = 0;    // sector being played and frame in it
+    uint32_t                m_first = 0, m_filled = 0;
+    uint32_t                m_position = 0, m_frame = 0;
     uint32_t                m_phase = 0;
-    uint32_t                m_read = 0, m_end = 0;          // next sector to read, end of the playback
+    uint32_t                m_read = 0, m_end = 0;
     uint32_t                m_generation = 0;
     bool                    m_playing = false, m_woken = false;
     pf::Thread              m_thread;
@@ -138,7 +134,7 @@ void Player::mix(x86::sreg32* out, x86::reg32 frames, x86::reg32 rate)
             break;
         }
         if (!p.m_filled)
-            break;      // the reader is behind: silence
+            break;
         const int16_t* sample = &p.m_ring[(p.m_first * FramesPerSector + p.m_frame) * 2];
         out[0] += sample[0];
         out[1] += sample[1];
@@ -206,17 +202,16 @@ bool toSector(DWORD value, uint32_t* sector)
 DWORD openDevice(WinApplication* app)
 {
     if (!disc::present())
-        return 262;                     // MCIERR_HARDWARE
+        return 262;
     if (!s_player)
     {
-        s_player = new Player;          // for the life of the process
+        s_player = new Player;
         dsound::sharedDevice(app)->setSource(&Player::mix);
     }
     return 0;
 }
 }
 
-// Messages and structures of MCI (mmsystem.h). Each parameter block starts with the window to notify.
 DWORD mciSendCommandA(SC_ARGS, DWORD device, UINT message, DWORD flags, GuestPtr parameters)
 {
     RC_USE(cpu);
@@ -265,7 +260,7 @@ DWORD mciSendCommandA(SC_ARGS, DWORD device, UINT message, DWORD flags, GuestPtr
         s_player->seek(sector);
         return 0;
     }
-    case Set:       // the door, or the time format
+    case Set:
         if (flags & 0x400)
         {
             if (p[1] != Milliseconds && p[1] != Msf && p[1] != Tmsf)
@@ -280,7 +275,7 @@ DWORD mciSendCommandA(SC_ARGS, DWORD device, UINT message, DWORD flags, GuestPtr
             return OutOfRange;
         switch (x86::reg32(p[2]))
         {
-        case 1:                         // length
+        case 1:
         {
             const uint32_t length = track ? tracks[track - 1].length : end;
             p[1] = s_format == Milliseconds ? DWORD(uint64_t(length) * 1000 / 75) : packMsf(length);
@@ -288,8 +283,8 @@ DWORD mciSendCommandA(SC_ARGS, DWORD device, UINT message, DWORD flags, GuestPtr
         }
         case 2: p[1] = fromSector(track ? tracks[track - 1].start : s_player->position()); return 0;
         case 3: p[1] = DWORD(tracks.size()); return 0;
-        case 4: p[1] = s_player->playing() ? 0x20e : 0x20d; return 0;       // playing, or stopped (also when paused)
-        case 5: case 7: p[1] = 1; return 0;                                  // a disc is in, ready
+        case 4: p[1] = s_player->playing() ? 0x20e : 0x20d; return 0;
+        case 5: case 7: p[1] = 1; return 0;
         case 6: p[1] = s_format; return 0;
         case 8: p[1] = trackOf(s_player->position()) + 1; return 0;
         case 0x4001: p[1] = tracks[(track ? track : 1) - 1].audio ? 0x440 : 0x441; return 0;

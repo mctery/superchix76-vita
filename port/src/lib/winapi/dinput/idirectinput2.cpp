@@ -22,7 +22,6 @@ IDirectInput2::IDirectInput2()
 
 static const Input::Kind s_kinds[] = { Input::Keyboard, Input::Mouse, Input::Joystick };
 
-// The device with an instance GUID, or false.
 static bool findDevice(const GUID* guid, Input::Kind* kind)
 {
     for (Input::Kind k : s_kinds)
@@ -56,7 +55,6 @@ HRESULT IDirectInput2::CreateDevice(WinApplication* app, x86::CPU& cpu,
     return 0;
 }
 
-// Type 0 lists every device.
 HRESULT IDirectInput2::EnumDevices(WinApplication* app, x86::CPU& cpu,
                                    DWORD dwDevType, LPDIENUMDEVICESCALLBACK lpCallback, Packed<void> pvRef, DWORD dwFlags)
 {
@@ -96,7 +94,6 @@ HRESULT IDirectInput2::RunControlPanel(WinApplication* app, x86::CPU& cpu,
     unsupported(app, cpu, "IDirectInput2::RunControlPanel", "flags 0x%x", unsigned(dwFlags));
 }
 
-// DirectInputCreateA initialised the object already.
 HRESULT IDirectInput2::Initialize(WinApplication* app, x86::CPU& cpu,
                                   HINSTANCE hinst, DWORD dwVersion)
 {
@@ -107,7 +104,6 @@ HRESULT IDirectInput2::Initialize(WinApplication* app, x86::CPU& cpu,
     return 0;
 }
 
-// Finds HID devices by name; the pad is not a HID device (DIERR_DEVICENOTREG).
 HRESULT IDirectInput2::FindDevice(WinApplication* app, x86::CPU& cpu,
                                   REFGUID rguidClass, LPCSTR ptszName, LPGUID pguidInstance)
 {
@@ -130,15 +126,15 @@ x86::reg32 IDirectInput2::init(WinApplication *app, x86::reg32 memblockIndex, x8
     app->registerMethod(0x400047, {"IDirectInput2::FindDevice", &Wrapper<decltype(&IDirectInput2::FindDevice), &IDirectInput2::FindDevice>::stdcall});
 
     s_iDirectInput2Vtable = memblockIndex;
-    vtable[0] = 0x400000;    // IUnknown_QueryInterface
-    vtable[1] = 0x400001;    // IUnknown_AddRef
-    vtable[2] = 0x400002;    // IUnknwon_Release
-    vtable[3] = 0x400042;    // IDirectInput2_CreateDevice
-    vtable[4] = 0x400043;    // IDirectInput2_EnumDevices
-    vtable[5] = 0x400044;    // IDirectInput2_GetDeviceStatus
-    vtable[6] = 0x400045;    // IDirectInput2_RunControlPanel
-    vtable[7] = 0x400046;    // IDirectInput2_Initialize
-    vtable[8] = 0x400047;    // IDirectInput2_FindDevice
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
+    vtable[3] = 0x400042;
+    vtable[4] = 0x400043;
+    vtable[5] = 0x400044;
+    vtable[6] = 0x400045;
+    vtable[7] = 0x400046;
+    vtable[8] = 0x400047;
     return 9 * sizeof(x86::reg32);
 }
 

@@ -27,7 +27,6 @@ struct Method
     MethodPtr method;
 };
 
-// One slot of the dynamic_call table; address 0 marks an empty slot.
 struct MethodSlot
 {
     x86::reg32  address;
@@ -145,65 +144,45 @@ class WinApplication
 {
 public:
     GenericResource* getResource(x86::reg32 resource);
-    // False if no resource has the handle.
     bool freeResource(x86::reg32 resource);
     x86::reg32 allocateResource(GenericResource* resource);
     x86::reg32 getAppName() const { return m_appName->getBlockStart(); }
     x86::reg32 getAppNameW() const { return m_appNameW->getBlockStart(); }
     x86::reg32 getEnv() const { return m_env->getBlockStart(); }
     char* getAppNameRaw() { return &getMemory<char>(m_appName->getBlockStart()); }
-    // The environment block (GetEnvironmentStrings): "NAME=value" strings. Before guest code runs.
     void setEnvironment(std::initializer_list<const char*> variables);
 
     template< typename T >
     inline MemoryAccessor<T> getMemory(x86::reg32 address) { return MemoryAccessor<T>{g_guestBase + address}; }
 
-    // Sizes the method table so count methods fill at most a quarter of it (before registering them).
     void reserveMethods(x86::reg32 count);
     void registerMethod(x86::reg32 pointer, Method method);
-    // Replaces the method registered at a guest address and returns the previous one. Only before guest code
-    // runs: dynamic_call reads the table without a lock.
     MethodPtr replaceMethod(x86::reg32 pointer, MethodPtr method);
-    // Registered name of the method at a guest address, or nullptr.
     const char* getMethodName(x86::reg32 address) const;
-    // Guest address of a registered method, or 0 (a search: for diagnostics).
     x86::reg32 addressOf(MethodPtr method) const;
-    // Registers of the guest's first thread.
     const x86::CPU& mainCpu() const { return m_cpu; }
 
-    // A preempting thread (a timer callback, or a guest thread with a priority above normal, as Windows schedules
-    // them) gets the execution lock at the next preemption point of the thread holding it.
-    // Runs guest code on the calling host thread with a new thread block and a 1 MB stack: entryPoint is called
-    // with the arguments (stdcall, first argument lowest). Returns eax.
     int runThread(x86::CPU& cpu, x86::reg32 entryPoint, std::initializer_list<x86::reg32> arguments = {},
                   bool threadLock = true, bool preempts = false);
 
     void lockContext(const x86::CPU& cpu);
     void unlockContext(const x86::CPU& cpu);
 
-    // A host thread that runs guest code for the thread holding the execution lock while that thread waits for it
-    // (the scene build's worker, src/nfsu/scenethread.cpp) has its lock operations run by the holder: forward(op,
-    // cpu) returns true when it ran op for the calling thread on the holder's host thread, false for any other
-    // thread. Null (the default): no such thread.
     enum LockOp
     {
         LockOpLock,
         LockOpUnlock,
-        LockOpYield     // the preemption point (allowPreemption)
+        LockOpYield
     };
     typedef bool (*LockForward)(LockOp op, const x86::CPU& cpu);
     void setLockForward(LockForward forward) { m_lockForward.store(forward, std::memory_order_release); }
 
-    // Preemption point for the thread holding the execution lock: if a preempting thread waits for the lock, a
-    // thread that does not preempt releases it and queues again. Every dynamic_call is one.
     inline void allowPreemption(const x86::CPU& cpu)
     {
         if (__builtin_expect(m_preemptWaiters.load(std::memory_order_relaxed) != 0, 0))
             yieldContext(cpu);
     }
 
-    // allowPreemption for the backward jumps of generated code: the yield goes through rc_yield_stub
-    // (src/lib/winapp.cpp), which keeps every register, so the loop around it keeps its values in registers.
     inline void allowPreemptionInLoop(const x86::CPU& cpu)
     {
 #if defined(__arm__)
@@ -217,7 +196,6 @@ public:
         allowPreemption(cpu);
 #endif
     }
-    // The yield of rc_yield_stub.
     static void yieldFromStub(WinApplication* app, const x86::CPU* cpu) { app->yieldContext(*cpu); }
 
     void terminate();
@@ -226,7 +204,6 @@ public:
     inline void dynamic_call(uint32_t address, x86::CPU& cpu)
     {
         allowPreemption(cpu);
-        // Linear probing leaves most displaced methods in the next slot; the table ends with an empty one.
         const MethodSlot* slot = &m_methodSlots[methodSlot(address)];
         const MethodPtr method = slot[0].address == address ? slot[0].method
                                : slot[1].address == address ? slot[1].method : findMethod(address);
@@ -242,9 +219,7 @@ protected:
 private:
     static constexpr x86::reg32 MethodHashMultiplier = 0x9e3779b1u;
 
-    // Home slot: the top bits of a multiplicative hash.
     x86::reg32 methodSlot(x86::reg32 address) const { return (address * MethodHashMultiplier) >> m_methodShift; }
-    // Probes past the home slot; logs and traps if nothing is registered at the address.
     MethodPtr findMethod(x86::reg32 address) const __attribute__((cold));
     void insertMethod(x86::reg32 address, MethodPtr method);
     void growMethodTable();
@@ -257,13 +232,12 @@ private:
     MemMap*                                 m_env;
     std::map<x86::reg32, GenericResource*>  m_resources;
     Mutex*                                  m_executionContext;
-    std::atomic<int>                        m_preemptWaiters;   // preempting threads waiting for the lock
+    std::atomic<int>                        m_preemptWaiters;
     std::atomic<LockForward>                m_lockForward{nullptr};
-    int                                     m_contextDepth;     // lock count of the execution context owner
+    int                                     m_contextDepth;
     Mutex*                                  m_resourceContext;
-    // Open addressing with linear probing; power-of-two size, at most half full, and one more empty slot.
     std::vector<MethodSlot>                 m_methodSlots;
-    x86::reg32                              m_methodShift;  // 32 - log2(methodSlotCount())
+    x86::reg32                              m_methodShift;
     std::unordered_map<x86::reg32, std::string> m_methodNames;
 
 protected:

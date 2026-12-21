@@ -11,7 +11,7 @@ namespace win32
 
 Renderer::Renderer(WinApplication* application, Window*)
     :   m_application(application)
-    ,   m_videoMemory(new MemMap(pf::gxm::MaxWindowWidth * pf::gxm::MaxWindowHeight * 2 * 2)) // double buffer 16 bits
+    ,   m_videoMemory(new MemMap(pf::gxm::MaxWindowWidth * pf::gxm::MaxWindowHeight * 2 * 2))
     ,   m_currentBuffer(0)
     ,   m_width(640)
     ,   m_height(480)
@@ -50,7 +50,6 @@ x86::reg32 Renderer::getBackBuffer() const
     return m_videoMemory->getBlockStart() + (1 - m_currentBuffer) * m_width * m_height * 2;
 }
 
-// Shows the guest front buffer through the device's front-buffer layer (565; 8-bit pages through the palette).
 void Renderer::update()
 {
     const x86::reg8* source = &m_application->getMemory<x86::reg8>(getFrontBuffer());
@@ -63,7 +62,6 @@ void Renderer::update()
     }
     else
     {
-        // Palette entries arrive as R<<24|G<<16|B<<8|A.
         for (size_t i = 0; i < m_pixels.size(); ++i)
         {
             const x86::reg32 c = m_colorPalette[source[i]];

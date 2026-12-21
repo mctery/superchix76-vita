@@ -1,5 +1,3 @@
-"""MMX instructions as SSE2 intrinsics on cpu.mmx (include/mmx.h)."""
-
 from capstone import x86 as X
 
 
@@ -52,7 +50,7 @@ cg_paddw = _binary('_mm_add_epi16')
 cg_paddd = _binary('_mm_add_epi32')
 cg_paddsb = _binary('_mm_adds_epi8')
 cg_paddsw = _binary('_mm_adds_epi16')
-cg_pandn = _binary('_mm_andnot_si128')     # dst = ~dst & src
+cg_pandn = _binary('_mm_andnot_si128')
 cg_psubw = _binary('_mm_sub_epi16')
 cg_psubd = _binary('_mm_sub_epi32')
 cg_psubsw = _binary('_mm_subs_epi16')
@@ -62,7 +60,6 @@ cg_pmaddwd = _binary('_mm_madd_epi16')
 cg_punpcklbw = _binary('_mm_unpacklo_epi8')
 cg_punpcklwd = _binary('_mm_unpacklo_epi16')
 cg_punpckldq = _binary('_mm_unpacklo_epi32')
-# Added for SuperChix '76 (DiLtMMX.c, texture blits): unsigned saturating adds/subtracts and word compares.
 cg_paddusb = _binary('_mm_adds_epu8')
 cg_paddusw = _binary('_mm_adds_epu16')
 cg_psubusw = _binary('_mm_subs_epu16')
@@ -79,7 +76,6 @@ cg_psrad = _shift('_mm_srai_epi32', '_mm_sra_epi32')
 
 
 def _unpack_high(intrinsic):
-    # MMX high unpacks take bytes 4-7 of the 64-bit value: shift them down, then unpack low.
     def cg(ctx, dst, src):
         d = mval(ctx, dst)
         return ['%s = { %s(_mm_srli_epi64(%s, 32), _mm_srli_epi64(%s, 32)) };' % (d, intrinsic, d, mval(ctx, src))]
@@ -91,7 +87,6 @@ cg_punpckhwd = _unpack_high('_mm_unpacklo_epi16')
 
 
 def _pack(intrinsic):
-    # SSE packs place the second operand at byte 8; MMX wants it right after the first (byte 4).
     def cg(ctx, dst, src):
         d = mval(ctx, dst)
         return ['{ const __m128i p = %s(%s, %s); %s = { _mm_unpacklo_epi32(p, _mm_srli_si128(p, 8)) }; }'

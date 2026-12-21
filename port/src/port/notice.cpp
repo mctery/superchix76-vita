@@ -1,5 +1,3 @@
-// A message on the Vita's screen, until a button is pressed: what the player has to know when the game cannot show it, such as
-// missing files, or a message box of the game ("Please insert CD"). Also the progress of the install from the CD.
 #include <platform/log.h>
 #include <psp2/ctrl.h>
 #include <psp2/display.h>
@@ -18,7 +16,7 @@ namespace
 {
 
 const int Width = 960, Height = 544, Margin = 70;
-const uint32_t Back = 0xff4a2010, Bar = 0xff2822ce, Title = 0xff28b0fa, Text = 0xfff5fafa, Hint = 0xffb0a8a0;     // ABGR
+const uint32_t Back = 0xff4a2010, Bar = 0xff2822ce, Title = 0xff28b0fa, Text = 0xfff5fafa, Hint = 0xffb0a8a0;
 
 int letterWidth(char c) { return FontWidths[(c < 32 || c > 126 ? '?' : c) - 32]; }
 
@@ -30,7 +28,7 @@ int width(const std::string& s)
     return sum;
 }
 
-uint32_t blend(uint32_t under, uint32_t over, int amount)       // amount 0 to 15
+uint32_t blend(uint32_t under, uint32_t over, int amount)
 {
     uint32_t out = 0xff000000;
     for (int shift = 0; shift < 24; shift += 8)
@@ -57,7 +55,6 @@ void line(uint32_t* pixels, int x, int y, const std::string& s, uint32_t colour)
     }
 }
 
-// Writes the text in lines no wider than the screen; returns the height below it.
 int paragraph(uint32_t* pixels, int y, const std::string& text, uint32_t colour)
 {
     std::string current;
@@ -100,7 +97,6 @@ bool pressed()
 namespace
 {
 
-// A picture of the screen's size in memory the display can show. False: there is none.
 bool allocate(SceUID* block, uint32_t** pixels)
 {
     const SceSize size = (Width * Height * 4 + 0x3ffff) & ~0x3ffff;
@@ -160,7 +156,7 @@ void notice(const std::string& title, const std::string& text)
     memset(&before, 0, sizeof(before));
     before.size = sizeof(before);
     const bool restore = sceDisplayGetFrameBuf(&before, SCE_DISPLAY_SETBUF_NEXTFRAME) >= 0 && before.base;
-    for (int step = 0; step < 3; ++step)        // let go, press, let go
+    for (int step = 0; step < 3; ++step)
         do
         {
             show(pixels);
@@ -173,9 +169,6 @@ void notice(const std::string& title, const std::string& text)
     sceKernelFreeMemBlock(block);
 }
 
-// A message that stays on the screen while the program works, such as the progress of the install, until the game shows its
-// first picture. Its memory (2 MB) stays taken: Vita3K crashes when a picture the display showed is freed, even after the display
-// was told to show none.
 void status(const std::string& title, const std::string& text)
 {
     if (!s_statusPixels && !allocate(&s_statusBlock, &s_statusPixels))
@@ -187,7 +180,6 @@ void status(const std::string& title, const std::string& text)
     show(s_statusPixels);
 }
 
-// pf::fatal calls this before it ends the program.
 void showFatal(const char* message)
 {
     notice("SuperChix '76 stopped", std::string(message) + "\n\nMore about it is in ux0:data/SuperChix76/sc76.log.");

@@ -26,7 +26,6 @@ uint32_t ticksMs()
 
 void sleepMs(uint32_t milliseconds)
 {
-    // Sleep(0) must still let other guest threads take the execution lock.
     sleepUs(milliseconds ? milliseconds * 1000 : 50);
 }
 

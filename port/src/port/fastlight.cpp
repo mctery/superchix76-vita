@@ -1,4 +1,3 @@
-// What the zones of the track do to the light of a mesh (see mesh.h), the colours of its vertices, and the reflections on the cars.
 #include "mesh.h"
 #include "neon.h"
 
@@ -17,17 +16,14 @@ namespace native
 namespace
 {
 
-// ---- Light zones ----------------------------------------------------------------------------------------------------
-
-// Each entry of a set of zones is a function and its data; this one (0x498c90) darkens or brightens what lies in a polygon on the ground.
 const reg32 LightZone = 0x498c90;
 
 struct Zone
 {
-    const float*    centre;             // x at 0, z at 2, radius at 3
-    const float*    edges;              // a point of each edge, three floats
-    const float*    normals;            // of each edge
-    const float*    limits;             // for each edge the distance from which on a point is fully inside
+    const float*    centre;
+    const float*    edges;
+    const float*    normals;
+    const float*    limits;
     float           inside, outside;
     int             count;
     explicit Zone(reg32 address)
@@ -55,7 +51,6 @@ struct Zone
     }
 };
 
-// The colour (grey, half of it in each byte) of every vertex: by its distance to the nearest edge, inside of the polygon.
 void lightZone(const Zone& zone, const Mesh& mesh, uint32_t* out)
 {
     const float32x4_t one = vdupq_n_f32(1.0f), two = vdupq_n_f32(2.0f), zero = vdupq_n_f32(0.0f);
@@ -65,7 +60,7 @@ void lightZone(const Zone& zone, const Mesh& mesh, uint32_t* out)
         const uint32_t n = std::min<uint32_t>(4, mesh.vertexCount - i);
         float last[12];
         if (n < 4)
-            for (uint32_t k = 0; k < 4; ++k)                        // the first one again in the places that are left
+            for (uint32_t k = 0; k < 4; ++k)
                 memcpy(last + 3 * k, in + (k < n ? 3 * k : 0), 12);
         const float32x4x3_t p = vld3q_f32(n < 4 ? last : in);
         float32x4_t x = p.val[0], z = p.val[2];
@@ -83,7 +78,6 @@ void lightZone(const Zone& zone, const Mesh& mesh, uint32_t* out)
             nearest = vbslq_f32(nearer, d, nearest);
             limit = vbslq_f32(nearer, vdupq_n_f32(zone.limits[e]), limit);
         }
-        // outside: 1; fully inside: the zone's light; between them in proportion
         const float32x4_t share = divide(vmulq_n_f32(nearest, zone.outside - zone.inside), limit);
         float32x4_t light = vbslq_f32(less(limit, nearest), vdupq_n_f32(zone.inside), vsubq_f32(vdupq_n_f32(zone.outside), share));
         light = vbslq_f32(less(nearest, zero), one, light);
@@ -103,7 +97,6 @@ void lightZone(const Zone& zone, const Mesh& mesh, uint32_t* out)
     }
 }
 
-// a = (a + 1) * b / 128
 void multiply(uint32_t* a, const uint32_t* b, uint32_t count)
 {
     const uint16x8_t one = vdupq_n_u16(1);
@@ -120,7 +113,6 @@ void multiply(uint32_t* a, const uint32_t* b, uint32_t count)
     }
 }
 
-// Nearly all zones are far from a mesh, and there are many meshes.
 void readCircles(Circles& c, reg32 list, reg32 count, uint32_t scene)
 {
     if (c.entries == list && c.count == count && c.scene == scene)
@@ -131,17 +123,16 @@ void readCircles(Circles& c, reg32 list, reg32 count, uint32_t scene)
         const float* zone = at<float>(entry[1] + 0x34);
         c.x[i] = zone[0], c.z[i] = zone[2], c.r[i] = zone[3];
     }
-    for (reg32 i = count; i < count + 16; ++i)                  // the rest of the last vectors: far away
+    for (reg32 i = count; i < count + 16; ++i)
         c.x[i] = c.z[i] = 1e15f, c.r[i] = 0;
     c.entries = list, c.count = count, c.scene = scene;
 }
 
 }
 
-// Whether all zones of a set are ones that zoneLight knows.
 bool knowsZones(reg32 list, reg32 count)
 {
-    static struct { reg32 list, count; bool known; } s_sets[8];     // asked for before
+    static struct { reg32 list, count; bool known; } s_sets[8];
     static uint32_t s_next = 0;
     if (!count)
         return true;
@@ -155,7 +146,6 @@ bool knowsZones(reg32 list, reg32 count)
     return known;
 }
 
-// 0x460960: the light of the zones on a mesh.
 const uint32_t* zoneLight(const Mesh& mesh, const Lamp& lamp, Bench& bench)
 {
     const reg32 count = lamp.zoneCount, list = lamp.zones;
@@ -191,10 +181,6 @@ const uint32_t* zoneLight(const Mesh& mesh, const Lamp& lamp, Bench& bench)
     return colours;
 }
 
-// ---- Colours of a draw ----------------------------------------------------------------------------------------------
-
-// 0x46a4f0: colours with 128 as full light into a draw (diffuse, specular), doubled: the part above goes into the specular colour, whose
-// alpha is the fog and stays. With an alpha for the diffuse colours, too.
 void splitColours(uint32_t count, const uint32_t* in, uint8_t* out, uint32_t stride, const uint32_t* alpha)
 {
     const uint8x8_t keep = vcreate_u8(alpha ? 0xff000000ff000000ull : 0xff00000000000000ull), given = vcreate_u8(alpha ? *alpha << 24 : 0);
@@ -223,12 +209,9 @@ void splitColours(uint32_t count, const uint32_t* in, uint8_t* out, uint32_t str
     }
 }
 
-// ---- Reflections ----------------------------------------------------------------------------------------------------
-
 namespace
 {
 
-// 0x471b30: a table with straight lines between its 65 values.
 inline float32x4_t arcCosine(float32x4_t v)
 {
     const float32x4_t one = vdupq_n_f32(1.0f);
@@ -243,7 +226,6 @@ inline float32x4_t arcCosine(float32x4_t v)
     return vmlaq_f32(vmulq_f32(vsubq_f32(one, share), ends.val[0]), share, ends.val[1]);
 }
 
-// strstr for a name of at most 32 letters: the C library's prepares tables first, which took longer than the search.
 inline bool contains(const char* text, size_t length, const char* part)
 {
     const size_t n = strlen(part);
@@ -253,16 +235,15 @@ inline bool contains(const char* text, size_t length, const char* part)
     return !n;
 }
 
-struct Mirror                                           // a vertex of a part of a car that reflects
+struct Mirror
 {
-    float   position[3], hit;                           // hit: x of where the line along the normal meets the sphere around the car
-    float   raised[3], angle;                           // 5 mm above the surface
+    float   position[3], hit;
+    float   raised[3], angle;
     float   u, v;
 };
 
 }
 
-// The reflecting parts of a mesh (node, its volume): a second layer of triangles with the surroundings as texture.
 void sub_494f70(App*, CPU& cpu)
 {
     const reg32 node = arg(cpu, 1), volume = arg(cpu, 2);
@@ -273,7 +254,7 @@ void sub_494f70(App*, CPU& cpu)
     const float* eye = at<float>(0x4f3ed8);
     const reg32 setting = word(0x4f3eec);
     const float *settings = at<float>(setting), radius = settings[0], *facing = at<float>(0x4f3ef0);
-    const float32x4_t ma = vld1q_f32(m), mb = vld1q_f32(m + 4), mc = vld1q_f32(m + 8);      // m0 to m11
+    const float32x4_t ma = vld1q_f32(m), mb = vld1q_f32(m + 4), mc = vld1q_f32(m + 8);
     static std::vector<Mirror> s_mirrors;
     for (int i = 0; i < int(word(shape + 0x3c)); ++i)
     {
@@ -283,9 +264,9 @@ void sub_494f70(App*, CPU& cpu)
         if (length > 0x20)
             continue;
         int layer = -1;
-        if (contains(name, length, at<char>(0x4be944)))         // "(CH[0])"
+        if (contains(name, length, at<char>(0x4be944)))
             layer = 0;
-        if (contains(name, length, at<char>(0x4d8060)))         // "(CH[1])"
+        if (contains(name, length, at<char>(0x4d8060)))
             layer = 1;
         if (layer < 0)
             continue;
@@ -297,7 +278,7 @@ void sub_494f70(App*, CPU& cpu)
             s_mirrors.resize(vertices + 3);
         Mirror* const mirrors = s_mirrors.data();
         const float *p = at<float>(word(part + 0x30)), *n = at<float>(word(part + 0x3c));
-        for (int j = 0; j < vertices; j += 4, p += 12, n += 16)         // (may read a little beyond the last one)
+        for (int j = 0; j < vertices; j += 4, p += 12, n += 16)
         {
             const float32x2_t a0 = vget_low_f32(ma), a1 = vget_high_f32(ma), b0 = vget_low_f32(mb), b1 = vget_high_f32(mb), c0 = vget_low_f32(mc),
                               c1 = vget_high_f32(mc);
@@ -320,7 +301,6 @@ void sub_494f70(App*, CPU& cpu)
                 d[k] = vsubq_f32(position[k], vdupq_n_f32(eye[k]));
                 raised[k] = vaddq_f32(position[k], vmulq_n_f32(a[k], 0.005f));
             }
-            // 0x494d10: the line d + t * a and the sphere around the eye
             const float32x4_t scale = divide(one, vmlaq_f32(vmlaq_f32(vmulq_f32(a[0], a[0]), a[1], a[1]), a[2], a[2]));
             const float32x4_t b = vmulq_f32(vmlaq_f32(vmlaq_f32(vmulq_f32(d[0], a[0]), d[2], a[2]), d[1], a[1]), scale);
             const float32x4_t square = vmlaq_f32(vmlaq_f32(vmulq_f32(d[0], d[0]), d[1], d[1]), d[2], d[2]);
@@ -355,9 +335,8 @@ void sub_494f70(App*, CPU& cpu)
             const float nx = z2 * y1 - y2 * z1, ny = x2 * z1 - z2 * x1, nz = y2 * x1 - x2 * y1;
             if (int32_t(bits(nz * facing[2] + ny * facing[1] + nx * facing[0])) > 0)
                 continue;
-            // 0x495450: the triangle, a little above the surface
             float u[3] = { a.u, b.u, c.u };
-            if (a.hit + b.hit + c.hit > 0.0f)  // across the seam of the texture
+            if (a.hit + b.hit + c.hit > 0.0f)
             {
                 if (a.angle < 3.1415927410125732f) u[0] += 1.0f;
                 if (b.angle < 3.1415927410125732f) u[1] += 1.0f;

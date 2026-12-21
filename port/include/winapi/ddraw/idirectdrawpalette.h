@@ -43,4 +43,4 @@ private:
 
 }}
 
-#endif /*!DDRAW_IDIRECTDRAWPALETTE_H_*/
+#endif

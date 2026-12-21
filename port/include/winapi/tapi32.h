@@ -6,8 +6,6 @@
 
 namespace win32 { class WinApplication; }
 
-// Telephony (modem play). The port has no modem: lineInitialize succeeds with no line devices, so the game's TAPI
-// thread ends at once; calls on a device or line fail.
 namespace win32 { namespace tapi32
 {
 

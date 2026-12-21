@@ -1,8 +1,4 @@
 #!/bin/zsh
-# to_vita.sh data|vpk|check [address]: the port onto a Vita whose VitaShell has its FTP server open (default 172.20.10.3:1337).
-#   vpk    port/build/sc76.vpk as ux0:/downloads/SuperChix76.vpk (to be installed by hand in VitaShell)
-#   data   the game's files and the disc image as ux0:/data/SuperChix76/. Refuses when that folder exists: there are saves in it.
-#   check  reads everything back and compares it with what was sent
 setopt null_glob; cd "${0:A:h}/.."; V=ftp://${2:-172.20.10.3:1337}; S=emu/portable/fs/ux0/data/SuperChix76; R=ux0:/data/SuperChix76; T=port/tmp/to_vita; mkdir -p $T
 files() { (cd $S; find . -type f ! -path './windows/*' ! -path './disc/*' ! -name sc76.log ! -name sc76.cfg ! -name input.txt ! -name registry.txt ! -name '.DS_Store' | sed 's#^\./##' | LC_ALL=C sort); }
 quoted() { local s=${1//\%/%25}; s=${s// /%20}; s=${s//\#/%23}; s=${s//\[/%5B}; s=${s//\]/%5D}; print -r -- $s; }

@@ -72,13 +72,13 @@ x86::reg32 IDirectDrawPalette::init(WinApplication *app, x86::reg32 memblockInde
     app->registerMethod(0x40001c, {"IDirectDrawPalette::SetEntries", &Wrapper<decltype(&IDirectDrawPalette::SetEntries), &IDirectDrawPalette::SetEntries>::stdcall});
 
     s_iDirectDrawPaletteVtable = memblockIndex;
-    vtable[0] = 0x400000;    // IUnknown_QueryInterface
-    vtable[1] = 0x400001;    // IUnknown_AddRef
-    vtable[2] = 0x400002;    // IUnknwon_Release
-    vtable[3] = 0x400019;    // IDirectDrawPalette_GetCaps
-    vtable[4] = 0x40001a;    // IDirectDrawPalette_GetEntries
-    vtable[5] = 0x40001b;    // IDirectDrawPalette_Initialize
-    vtable[6] = 0x40001c;    // IDirectDrawPalette_SetEntries
+    vtable[0] = 0x400000;
+    vtable[1] = 0x400001;
+    vtable[2] = 0x400002;
+    vtable[3] = 0x400019;
+    vtable[4] = 0x40001a;
+    vtable[5] = 0x40001b;
+    vtable[6] = 0x40001c;
     return 7 * sizeof(x86::reg32);
 }
 

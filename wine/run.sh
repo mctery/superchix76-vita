@@ -1,5 +1,4 @@
 #!/bin/zsh
-# run.sh <windows program> [args]: start a program in the project-local, sandboxed Wine prefix.
 HERE="${0:A:h}"
 PROJ="${HERE:h:h}"
 REALHOME="$HOME"

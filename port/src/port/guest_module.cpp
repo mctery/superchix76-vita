@@ -71,7 +71,7 @@ bool GuestModule::load(const std::string& path, const char* sha256, uint32_t bas
     }
     if (libraryName)
     {
-        win32::Library* library = new win32::Library(libraryName);      // for the life of the process
+        win32::Library* library = new win32::Library(libraryName);
         const size_t directory = offset(u32(image, opt + 96));
         const size_t functions = offset(u32(image, directory + 28)), names = offset(u32(image, directory + 32)),
                      ordinals = offset(u32(image, directory + 36));

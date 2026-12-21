@@ -1,9 +1,3 @@
-"""Makes capstone importable for the recompiler without needing pip or administrator rights.
-
-An installed capstone is used as is. Otherwise the pinned version from requirements.txt goes into <repo>/.pydeps:
-with pip when Python has it, else the matching wheel is downloaded from PyPI, checked against PyPI's SHA-256 and
-unpacked there (a wheel is a zip archive).
-"""
 import hashlib
 import importlib
 import io
@@ -29,17 +23,15 @@ def pinned_version():
 
 
 def importable():
-    # The folder may have been filled since the last attempt: drop the cached directory listings.
     importlib.invalidate_caches()
     try:
-        import capstone  # noqa: F401
+        import capstone
         return True
     except ImportError:
         return False
 
 
 def wheel_matches(filename):
-    """True for a capstone wheel that runs on this machine."""
     machine = platform.machine().lower()
     arm = machine in ('arm64', 'aarch64')
     if sys.platform.startswith('win'):

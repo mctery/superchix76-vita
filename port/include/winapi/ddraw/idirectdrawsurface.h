@@ -273,4 +273,4 @@ private:
 
 }}
 
-#endif /*!DDRAW_IDIRECTDRAWSURFACE_H_*/
+#endif

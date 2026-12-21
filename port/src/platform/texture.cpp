@@ -22,8 +22,6 @@ uint32_t chainBytes(Format format, uint32_t width, uint32_t height, uint32_t lev
     return levelOffset(format, width, height, levels);
 }
 
-// Measured on psp2gxt output: faces of mipmapped cubes larger than 512 bytes start on 2 KB boundaries, other
-// faces follow each other directly.
 uint32_t faceStride(Format format, uint32_t width, uint32_t height, uint32_t levels)
 {
     const uint32_t bytes = chainBytes(format, width, height, levels);
@@ -44,7 +42,6 @@ uint32_t levelPitch(Format format, uint32_t width, uint32_t level)
 namespace
 {
 
-// Spreads the low 16 bits of v to the even bits.
 inline uint32_t spread(uint32_t v)
 {
     v &= 0xffff;
@@ -83,7 +80,6 @@ inline void copyUnit(uint8_t* to, const uint8_t* from)
     memcpy(to, from, Unit);
 }
 
-// Power-of-two levels: per row the y bits and tile, per texel the x bits by incrementing over the odd bit positions.
 template <uint32_t Unit, bool Swizzle>
 void convertPow2(uint32_t w, uint32_t h, uint8_t* linear, const uint8_t* linearIn, uint32_t pitch, uint8_t* swizzled,
                  const uint8_t* swizzledIn)
@@ -115,8 +111,6 @@ void convertPow2(uint32_t w, uint32_t h, uint8_t* linear, const uint8_t* linearI
     }
 }
 
-// 32-bit pixels into Morton order, four rows at a time: the sixteen pixels of a 4x4 square follow each other, and the squares
-// follow the same order again. The destination is not cached, so it is written once and never read.
 void swizzlePixels(uint32_t w, uint32_t h, const uint8_t* in, uint32_t pitch, uint8_t* out)
 {
     const uint32_t minSize = w < h ? w : h;
@@ -221,7 +215,6 @@ inline uint32_t mix(uint32_t a, uint32_t b, uint32_t wa, uint32_t wb, uint32_t d
     return out;
 }
 
-// Colours of a BC1 colour block (alpha set); 3-colour mode with transparent black only when allowed.
 void blockColors(const uint8_t* block, bool threeColor, uint32_t colors[4])
 {
     const uint16_t c0 = uint16_t(block[0] | block[1] << 8), c1 = uint16_t(block[2] | block[3] << 8);

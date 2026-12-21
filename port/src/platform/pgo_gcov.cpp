@@ -1,4 +1,3 @@
-// Writes the gcc profile counters as one gcov-tool merge-stream file.
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -7,13 +6,11 @@
 #include <vector>
 
 extern "C" {
-// From gcov.h of GCC 15, which the toolchain leaves out. The functions are in its libgcov.
 struct gcov_info;
 void __gcov_info_to_gcda(const gcov_info* info, void (*filename)(const char*, void*), void (*dump)(const void*, unsigned, void*),
                          void* (*allocate)(unsigned, void*), void* arg);
 void __gcov_filename_to_gcfn(const char* filename, void (*dump)(const void*, unsigned, void*), void* arg);
 
-// Linker-made bounds of the gcov_info section (-fprofile-info-section=gcov_info).
 extern const gcov_info* const __start_gcov_info[];
 extern const gcov_info* const __stop_gcov_info[];
 
@@ -54,7 +51,6 @@ void dump(const void* data, unsigned size, void* arg)
 
 bool separator(char c) { return c == '/' || c == '\\'; }
 
-// The object's .gcda path relative to the build folder, with '/' separators; other paths keep their full name.
 std::string relativeName(const char* name)
 {
     const char* base = NFSU_PGO_BUILD_DIR;
@@ -87,7 +83,6 @@ void* allocate(unsigned size, void*)
 
 }
 
-// Each translation unit: its file name record, then its .gcda data. Returns 0 when everything was written.
 int nfsu_profile_write(FILE* file)
 {
     Stream stream{file, {}, false};

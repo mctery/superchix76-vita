@@ -1,5 +1,4 @@
 #!/bin/zsh
-# two.sh <script.txt> <tag a> <build a> <tag b> <build b> [seconds]: the same test with two builds side by side (a in emu2, b in emu3, same data)
 cd "${0:A:h}/.."; tests/easy.sh off
 for e in emu2 emu3; do b=$3; [ $e = emu3 ] && b=$5; cp $b ../$e/portable/fs/ux0/app/SCHIX0076/eboot.bin; done
 (KEEP=1 EMU=emu2 CFG="record=$2 $CFG" LINES_SHOWN=3 ./play.sh $2 ${6:-100} < $1 > tmp/$2.out 2>&1 &); sleep 0.3

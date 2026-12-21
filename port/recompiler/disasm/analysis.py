@@ -1,15 +1,3 @@
-"""Control flow and dataflow analyses over the recompiled functions.
-
-Flags live in C++ locals (f_cf...) inside a function; cpu.flags is the copy other code sees. A flag is stored to
-cpu.flags at a boundary (call, return, tail call, pushfd) only when code outside can read it there (interprocedural
-liveness) and this function changed it since cpu.flags was last valid (a local producer reaches the boundary).
-
-Every flag read is served either from the local or, when exactly one lazy producer reaches it, from that producer's
-saved operands (cmp a, b; jl -> a < b). Producers write their local only for reads that cannot be served lazily.
-
-State masks: bits 0-6 are FLAGS (ctx.FLAG_BIT), bits 8-15 general registers (ctx.REG_BIT << 8).
-"""
-
 from capstone import x86 as X
 
 from .codegen import ctx as C
@@ -21,27 +9,22 @@ JCC = set('j' + cc for cc in C.CC_ALIASES) | {'jcxz', 'jecxz', 'loop', 'loope', 
 REG_SHIFT = 8
 ALL_REG_STATE = C.ALL_REGS << REG_SHIFT
 ALL_STATE = C.ALL_FLAGS | ALL_REG_STATE
-# Registers whose writes on every path of a callee end their liveness at the call (Program.reg_must).
 CALL_WRITTEN = C.REG_BIT['eax'] | C.REG_BIT['ecx'] | C.REG_BIT['edx']
-MEMORY_DEFS = ('popfd', 'popf')     # write cpu.flags directly
-# pf and af are produced only by sahf, popf and x87 compares; these capstone flags mark instructions that set them on
-# x86 (integer arithmetic) without the generator modelling it.
+MEMORY_DEFS = ('popfd', 'popf')
 X86_SETS = {'pf': X.X86_EFLAGS_MODIFY_PF | X.X86_EFLAGS_RESET_PF | X.X86_EFLAGS_SET_PF,
             'af': X.X86_EFLAGS_MODIFY_AF | X.X86_EFLAGS_RESET_AF | X.X86_EFLAGS_SET_AF}
-# Every way an instruction may write a flag on x86 (undefined results included).
 X86_WRITES = dict((f, sum(getattr(X, 'X86_EFLAGS_%s_%s' % (k, f.upper()))
                           for k in ('MODIFY', 'RESET', 'SET', 'UNDEFINED', 'PRIOR')))
                   for f in C.CPU_FLAGS)
 
 
 class Exit:
-    """An edge leaving the function (or a call out of it) at one instruction."""
     __slots__ = ('edge', 'kind', 'target')
 
     def __init__(self, edge, kind, target=None):
-        self.edge = edge        # 'exit' (ret, tail, fall-off), 'taken' (jcc to a tail target), 'call'
-        self.kind = kind        # 'ret', 'tail', 'dyntail', 'call', 'dyncall'
-        self.target = target    # entry address for 'tail' and 'call'
+        self.edge = edge
+        self.kind = kind
+        self.target = target
 
 
 class Function:
@@ -69,29 +52,27 @@ class Function:
         self.pred = None
         self.exits = [[] for _ in range(self.n)]
         self.effects = [None] * self.n
-        self.use = [0] * self.n     # state read (flags | regs << 8)
-        self.kill = [0] * self.n    # state always written
-        self.unmodeled = [0] * self.n   # pf/af set on x86 but not by the generated code
-        self.ftol = set()           # calls of _ftol, done in place
-        self.fused = {}             # index of fcom / fnstsw / sahf -> index of the sahf of its triple
+        self.use = [0] * self.n
+        self.kill = [0] * self.n
+        self.unmodeled = [0] * self.n
+        self.ftol = set()
+        self.fused = {}
         self.live_in = None
         self.live_out = None
         self._rd_cache = {}
-        self.local_needed = set()   # (producer index, flag): the producer writes f_<flag>
-        self.lazy_readers = set()   # producers with lazily served reads
-        self.reloads = set()        # (memory producer, flag): reload f_<flag> from cpu.flags after it
-        self.stores = {}            # (index, edge) -> flag mask stored to cpu.flags there
-        self.reg_stores = {}        # (index, edge) -> registers stored to cpu there
-        self.reg_reloads = {}       # call index -> registers reloaded from cpu after it
-        self.fc_needed = set()      # x87 condition code producers a later reader (or boundary) sees
+        self.local_needed = set()
+        self.lazy_readers = set()
+        self.reloads = set()
+        self.stores = {}
+        self.reg_stores = {}
+        self.reg_reloads = {}
+        self.fc_needed = set()
 
     @property
     def local_registers(self):
-        """Registers live in C++ locals (else every access goes to cpu)."""
         p = self.program
         return p.local_registers and self.entry_address not in p.memory_functions
 
-    # ---- structure ----------------------------------------------------------------------------------------
     def is_label(self, i):
         a = self.instructions[i].address
         return a in self.static_targets or a in self.dynamic_targets or a == self.entry_address
@@ -100,7 +81,6 @@ class Function:
         return address in self.index_of
 
     def classify(self):
-        """Control flow of every instruction: successors and exit edges."""
         switch_cases = sorted(self.index_of[a] for a in self.dynamic_targets if a in self.index_of)
         for i, ins in enumerate(self.instructions):
             nxt = [i + 1] if i + 1 < self.n else []
@@ -133,7 +113,6 @@ class Function:
             elif mnemonic == 'call':
                 op = ins.operands[0]
                 if op.type == X.X86_OP_IMM and op.imm in codegen.fpu.FTOL and nxt:
-                    # Done in place: not a call for any analysis, but an instruction that pops st0 and sets eax and edx.
                     self.ftol.add(i)
                     self.branch[i] = ('next',)
                     self.exits[i] = fall_off
@@ -155,8 +134,6 @@ class Function:
         self.find_fused_compares()
 
     def jump_target(self, ins):
-        """('label', a) inside the function, ('tail', a) to another function's entry, ('switch',) through a jump
-        table whose cases are all in the function, ('dyntail',) for any other indirect jump."""
         op = ins.operands[0]
         if op.type == X.X86_OP_IMM:
             target = op.imm & 0xffffffff
@@ -169,13 +146,10 @@ class Function:
         return ('dyntail',)
 
     def find_fused_compares(self):
-        """fcom*; fnstsw ax; sahf (or test ah, mask of C0, C2, C3) with no label inside: the flags come from the
-        compared values."""
         for i in range(self.n - 2):
             a = self.instructions[i]
             if a.mnemonic not in FCOM:
                 continue
-            # The compiler may have put a few other instructions before the fnstsw (a store of the compared value).
             j = i + 1
             while j < min(self.n - 1, i + 8) and self.keeps_condition_codes(j):
                 j += 1
@@ -195,7 +169,6 @@ class Function:
             self.fused[i] = self.fused[j] = self.fused[j + 1] = j + 1
 
     def keeps_condition_codes(self, i):
-        """An instruction between an fcom and its fnstsw: goes on to the next one and leaves C0, C2 and C3 alone."""
         ins = self.instructions[i]
         if self.branch[i][0] != 'next' or i in self.ftol or ins.mnemonic in ('fnstsw', 'fstsw'):
             return False
@@ -203,7 +176,6 @@ class Function:
 
     @staticmethod
     def ftest_mask(ins):
-        """The mask of test ah, imm when it tests only x87 condition codes C0, C2 and C3, else None."""
         if ins.mnemonic != 'test' or len(ins.operands) != 2:
             return None
         dst, src = ins.operands
@@ -221,7 +193,6 @@ class Function:
     def is_fused_fnstsw(self, i):
         return self.fused.get(i) is not None and self.instructions[i].mnemonic in ('fnstsw', 'fstsw')
 
-    # ---- effects ------------------------------------------------------------------------------------------
     def record(self):
         ctx = C.Ctx(self, self.function_names, record=True)
         for i, ins in enumerate(self.instructions):
@@ -230,8 +201,6 @@ class Function:
                 codegen.generate(ctx, ins)
             e = ctx.effects
             self.effects[i] = e
-            # A partial register write merges into the register's current value: it reads it where the register is
-            # live after it, which liveness gets from the write not killing it.
             partial = e.reg_partial if self.program.partial_reads else 0
             self.use[i] = e.flag_use | e.flag_sync | (e.reg_use | partial) << REG_SHIFT
             self.kill[i] = e.flag_def | e.reg_def << REG_SHIFT
@@ -242,8 +211,7 @@ class Function:
             if self.program.abi_flags:
                 self.kill[i] |= self.unmodeled[i]
             if self.is_fused_fnstsw(i) or self.masks_condition_codes(i):
-                self.use[i] &= ~C.FLAG_BIT['fc']    # fused: read only when eax is live (see liveness)
-        # A failed assertion traps: nothing runs after an instruction the generator cannot translate.
+                self.use[i] &= ~C.FLAG_BIT['fc']
         for i in range(self.n):
             if self.effects[i].boundary == 'trap':
                 self.succ[i] = []
@@ -261,7 +229,6 @@ class Function:
                 stack.extend(self.succ[i])
 
     def masks_condition_codes(self, i):
-        """fnstsw ax directly followed by and eax/ax, imm clearing C0, C2 and C3."""
         ins = self.instructions[i]
         if ins.mnemonic not in ('fnstsw', 'fstsw') or i + 1 >= self.n or self.is_label(i + 1):
             return False
@@ -274,7 +241,6 @@ class Function:
         return nxt.reg_name(nxt.operands[0].reg) in ('eax', 'ax') and not (nxt.operands[1].imm & 0x4500)
 
     def may_def_local(self):
-        """State (flags, registers) this function may change, before its callees."""
         mask = 0
         for i in self.reachable:
             e = self.effects[i]
@@ -287,7 +253,6 @@ class Function:
         return mask
 
     def flag_writes_local(self):
-        """Flags this function may write on x86 before its callees, the ones the generator does not model too."""
         mask = 0
         for i in self.reachable:
             e = self.effects[i]
@@ -305,7 +270,6 @@ class Function:
         return mask
 
     def flag_must_def(self):
-        """Flags written on every path from the entry to every exit, the callees' summaries included."""
         must = self.program.flag_must
         state = [None] * self.n
         state[self.entry] = 0
@@ -329,9 +293,6 @@ class Function:
         return result
 
     def reg_must_def(self):
-        """Of eax, ecx and edx, the ones written as a whole on every path from the entry to a return or tail jump:
-        direct callees and tail targets count by their summaries, indirect calls and jumps write nothing. A path
-        ending in a trap does not return."""
         must = self.program.reg_must
         state = [None] * self.n
         state[self.entry] = 0
@@ -353,15 +314,12 @@ class Function:
         return result
 
     def callee_must_def(self, i):
-        """State the direct callee at i writes on every path before returning (registers only)."""
         b = self.branch[i]
         if b[0] == 'call':
             return self.program.reg_must.get(b[1], 0) << REG_SHIFT
         return 0
 
     def call_clobber(self, x):
-        """Flags whose liveness ends at call x: the ones the callee may write and the x87 condition codes; every
-        flag at an indirect call."""
         p = self.program
         if not p.abi_flags:
             return 0
@@ -369,13 +327,11 @@ class Function:
             return p.flag_clobber.get(x.target, C.ALL_FLAGS) | C.FLAG_BIT['fc']
         return C.ALL_FLAGS
 
-    # ---- liveness -----------------------------------------------------------------------------------------
     def exit_use(self, x):
         p = self.program
         if x.kind == 'ret':
             return p.ret_live[self.entry_address]
         if x.kind == 'tail':
-            # The registers the target writes on every path reach this function's callers from the target.
             passed = p.ret_live[self.entry_address] & ~(p.reg_must.get(x.target, 0) << REG_SHIFT)
             return p.live_in.get(x.target, ALL_STATE) | passed
         if x.kind == 'dyntail':
@@ -387,8 +343,6 @@ class Function:
         raise AssertionError(x.kind)
 
     def liveness(self):
-        """Backward liveness of flags and registers; calls pass live state through, except the flags the callee may
-        write and the registers it writes on every path."""
         n = self.n
         live_in = self.live_in if self.live_in else [0] * n
         out = [0] * n
@@ -431,12 +385,9 @@ class Function:
         return bool(self.live_out[i] & (C.REG_BIT[r] << REG_SHIFT))
 
     def writes_fc(self, i):
-        """The x87 condition codes set at i are read later."""
         return self.flag_live_out(i, 'fc') or i in self.fc_needed
 
-    # ---- reaching definitions -----------------------------------------------------------------------------
     def callee_delta(self, i):
-        """esp change of a direct call (the call's own -4 included), or None."""
         b = self.branch[i]
         if b[0] != 'call':
             return None
@@ -450,13 +401,11 @@ class Function:
         return ALL_STATE
 
     def is_memory_producer(self, p, f):
-        """p leaves cpu.flags authoritative for f: entry, a call that may change f, popfd."""
         if p == self.ENTRY:
             return True
         return self.is_call(p) or self.instructions[p].mnemonic in MEMORY_DEFS
 
     def reaching(self, i, f):
-        """Producers of flag f reaching the start of instruction i (indices or ENTRY)."""
         key = (i, f)
         cached = self._rd_cache.get(key)
         if cached is not None:
@@ -494,7 +443,6 @@ class Function:
         return result
 
     def check_modeled(self, i, f):
-        """Fails when a read of pf/af at i can see a value an unmodelled producer set on x86."""
         bit = C.FLAG_BIT[f]
         seen = set()
         stack = list(self.pred[i])
@@ -511,7 +459,6 @@ class Function:
                 stack.extend(self.pred[p])
 
     def lazy_producer(self, i, f):
-        """The single lazy producer serving flag f at instruction i, or None."""
         rd = self.reaching(i, f)
         if len(rd) != 1:
             return None
@@ -525,23 +472,19 @@ class Function:
             return None
         return p
 
-    # ---- decisions ----------------------------------------------------------------------------------------
     def boundary_mask(self, i, x):
-        """CPU flags code outside may read on exit edge x of instruction i."""
         if x.edge == 'call':
             after = self.live_out[i]
             return (self.exit_use(x) | (after & self.callee_may_def(i))) & C.CPU_FLAG_MASK
         return (self.exit_use(x) | self.indirect_return_use(x)) & C.CPU_FLAG_MASK
 
     def indirect_return_use(self, x):
-        """Flags read at a return of a function an indirect jump may reach."""
         p = self.program
         if x.kind == 'ret' and self.entry_address in p.indirect_returners:
             return p.indirect_tail_flags
         return 0
 
     def need_valid(self, i, f):
-        """Every producer reaching a read of f at i must provide a valid f_<flag>."""
         p = self.lazy_producer(i, f)
         if p is not None:
             self.lazy_readers.add(p)
@@ -588,8 +531,6 @@ class Function:
             self.decide_registers()
 
     def boundary_registers(self, i, x):
-        """Registers code outside may read on exit edge x of instruction i: at a call, the callee's inputs and the
-        registers read after it that it changes on some paths only (where it does not, cpu holds the value)."""
         if x.edge == 'call':
             mask = self.exit_use(x) | (self.live_out[i] & self.callee_may_def(i) & ~self.callee_must_def(i))
         else:
@@ -597,29 +538,21 @@ class Function:
         return (mask >> REG_SHIFT) & C.ALL_REGS
 
     def decide_registers(self):
-        """Registers live in locals: store the ones changed since cpu was last valid where code outside reads
-        them, reload after a call the ones it may change that are read later.
-
-        Callers keep the registers this function preserves in their locals and may still count them as valid
-        in cpu. So when cpu's copy of a preserved register was overwritten here (stored at a boundary, or
-        changed by a callee), it is stored back before leaving: the local holds the entry value there."""
         info = self.program.stack.get(self.entry_address)
         preserved = info.preserved if info else 0
         state_in = [None] * self.n
-        state_in[self.entry] = (0, 0)       # (dirty: local newer than cpu, clobbered: cpu differs from entry)
+        state_in[self.entry] = (0, 0)
         work = [self.entry]
         while work:
             i = work.pop()
             e = self.effects[i]
             dirty, clobbered = state_in[i]
             if e.boundary == 'runtime':
-                # cpuid/rdtsc: their inputs are stored to cpu and their outputs written there.
                 clobbered |= e.reg_use | e.reg_def
             dirty |= e.reg_def | e.reg_partial
             for x in self.exits[i]:
                 stored = dirty & self.boundary_registers(i, x)
                 if x.edge != 'call':
-                    # A preserved register holds its entry value here, as cpu does unless clobbered.
                     stored = (stored & ~preserved) | (clobbered & preserved)
                 if stored:
                     key = (i, x.edge)
@@ -630,7 +563,6 @@ class Function:
                     clobbered |= stored | changed
                     dirty &= ~stored & ~changed
                     if self.callee_delta(i) is not None:
-                        # esp is moved by the callee's known delta here, not reloaded: cpu.esp may be stale.
                         dirty |= C.REG_BIT['esp']
             out = (dirty, clobbered)
             for s in self.succ[i]:
@@ -640,7 +572,6 @@ class Function:
                     state_in[s] = new
                     work.append(s)
 
-    # ---- queries used by the code generators --------------------------------------------------------------
     def needs_local(self, i, f):
         return (i, f) in self.local_needed
 
@@ -675,7 +606,6 @@ class Function:
         return C.generic_condition(cc, {f: self.flag_source(i, f) for f in flags})
 
     def store_lines(self, i, edge, fdepth=None):
-        """Stores before leaving on edge; fdepth is the x87 depth there when the stack is in locals."""
         mask = self.stores.get((i, edge), 0)
         regs = self.reg_stores.get((i, edge), 0)
         lines = ['cpu.%s = %s;' % (r, r) for r in C.REGS if regs & C.REG_BIT[r]]
@@ -689,8 +619,6 @@ class Function:
         return lines
 
     def audit_store_lines(self, i, edge, stored):
-        """Flag audit: marks the changed flags not stored at this edge unknown in cpu, the stored ones known;
-        pushfd then checks all of them."""
         address = self.instructions[i].address
         dirty = sum(C.FLAG_BIT[f] for f in C.CPU_FLAGS if self.dirty(i, f))
         lines = ['cpu.flagsUnknown = (cpu.flagsUnknown & ~0x%xu) | 0x%xu;' % (stored, dirty & ~stored)]
@@ -718,8 +646,6 @@ class Function:
             lines.append('RC_ASSERT(cpu.fpu.count == fpu_count %s %d);' % ('+' if after >= 0 else '-', abs(after)))
         elif self.branch[i][0] == 'dyncall' and self.program.indirect_fpu_checked and d is not None \
                 and self.fpu.evidence.get(i) == 'inferred':
-            # The callee keeps the x87 depth or pushes the float result the analysis inferred; the runtime logs and
-            # corrects any other depth. Import calls need no check; open calls keep the stack in cpu.fpu.
             d += self.indirect_fpu_delta(i)
             lines.append('RC_FPU_CALL(cpu, fpu_count %s %d, 0x%xu);'
                          % ('+' if d >= 0 else '-', abs(d), self.instructions[i].address))
@@ -728,9 +654,7 @@ class Function:
                 lines.append('fp%d = cpu.fpu.regs[(fpu_count + %d) & 7];' % (j, j))
         return lines
 
-    # ---- x87 stack in locals ------------------------------------------------------------------------------
     def fpu_depth(self, i):
-        """x87 depth above the entry stack before instruction i, when the function keeps it in locals."""
         if not self.fpu.local:
             return None
         return self.fpu.depth[i]
@@ -746,11 +670,9 @@ class Function:
         return d + delta
 
     def indirect_fpu_delta(self, i):
-        """Net x87 pushes of the callee of the indirect call at i."""
         return self.fpu.sites.get(i, self.program.indirect_fpu_delta)
 
     def fpu_exit_depth(self, i):
-        """x87 depth when control falls off the end after instruction i."""
         d = self.fpu_depth(i)
         if d is None:
             return None
@@ -762,7 +684,6 @@ class Function:
         return [f for f in C.CPU_FLAGS if (self.ENTRY, f) in self.reloads]
 
     def lazy_locals(self):
-        """Declarations of the saved operands of lazy producers."""
         names = []
         for p in sorted(self.lazy_readers):
             kind, _, values = self.lazy_values(p)
@@ -785,41 +706,26 @@ class Program:
                  abi_flags=False, jump_targets=None, flag_audit=False, partial_reads=False, fold_constants=True,
                  mutable_constants=(), restrict_cpu=True, preempt_stub=True):
         self.functions = {}
-        # A partial register write reads the register (else only where the register is live after it, the only
-        # place where the merged bits are used).
         self.partial_reads = partial_reads
-        # x87 operands at fixed addresses in read-only sections become constants, except in mutable_constants
-        # ((address, length) ranges the runtime or the patches write).
         self.fold_constants = fold_constants
         self.mutable_constants = list(mutable_constants)
-        # Translated functions take cpu as a restrict reference.
         self.restrict_cpu = restrict_cpu
-        # Backward jumps are preemption points (WinApplication::allowPreemption).
         self.preempt_loops = preempt_loops
-        # Loop preemption points call the yield through a stub that keeps every register.
         self.preempt_stub = preempt_stub
-        # Check the x87 depth after every call with a known result depth (diagnostic builds).
         self.fpu_check = fpu_check
-        # Declared net x87 pushes of functions whose exits the analysis cannot follow.
         self.declared_fpu_deltas = dict(fpu_deltas or {})
-        # setjmp: calls to it keep a host jump buffer, and the code after them reloads every register it reads
-        # (a longjmp resumes there with the registers setjmp saved). longjmp_jumps: indirect jumps that resume
-        # after a setjmp call (address -> register holding the guest jmp_buf).
         self.setjmp = setjmp
         self.longjmp_jumps = dict(longjmp_jumps or {})
         self.local_registers = local_registers
         self.local_x87 = local_x87
         self.memory_functions = set(memory_functions)
         self.native_overrides = set(native_overrides)
-        # Functions that save the caller's flags on entry (pushfd) and restore them before returning (popfd):
-        # callers neither provide nor lose flags across a call to them.
         self.flags_preserved = set(flags_preserved)
         for module in modules:
             for sub in module.subroutines:
                 fn = Function(module, sub, thread_segments, skip_instructions, function_names)
                 fn.program = self
                 self.functions[fn.entry_address] = fn
-        # Import address table slots: indirect calls through them reach host shims.
         self.import_slots = set(imp.iat_address for module in modules for imp in module.image.imports)
         if address_taken is None:
             address_taken = self.find_address_taken(modules)
@@ -828,27 +734,17 @@ class Program:
         self.ret_live = {}
         self.may_def = {}
         self.indirect_live_in = 0
-        # Flags pass a direct call only where the code reads them (callee before writing them, caller after the
-        # call) and no indirect call or indirect jump (except to jump_targets).
         self.abi_flags = abi_flags
-        # Generated code checks that every flag it reads from cpu was stored there (RC_FLAG_AUDIT).
         self.flag_audit = flag_audit
         self.indirect_mask = ALL_REG_STATE if abi_flags else ALL_STATE
         self.flag_clobber = {}
         self.flag_must = {}
-        # Of eax, ecx and edx, the registers each function writes on every path before returning (none for native
-        # overrides and setjmp, whose bodies the analysis does not see).
         self.reg_must = {}
-        # Flags read by the callers of a function leaving through an indirect jump; the returns of the functions
-        # that jump reaches store them (jump_targets: site -> entries, else every address-taken function).
         self.jump_targets = dict(jump_targets or {})
         self.indirect_tail_flags = 0
         self.indirect_returners = set()
 
     def find_address_taken(self, modules):
-        """Entries that may be called indirectly, for an image with relocations: module entry points and every entry
-        a relocated dword points to (function pointers in data, pushed or stored immediates, table slots). Images
-        without relocations pass the set pointer discovery found (Program(address_taken=...))."""
         entries = set(self.functions)
         taken = set()
         for module in modules:
@@ -861,8 +757,6 @@ class Program:
         return taken & entries
 
     def kept(self, a, stack_infos=None):
-        """Registers direct callers of a keep in their locals across the call: the ones it restores before
-        returning, and esp when its change is known."""
         stack_infos = self.stack if stack_infos is None else stack_infos
         info = stack_infos.get(a) if stack_infos else None
         if not info:
@@ -873,8 +767,6 @@ class Program:
         return mask
 
     def compute_may_def(self, fns, stack_infos=None):
-        """State each function may change, its callees included. With stack_infos, registers a function restores
-        before returning and an esp change known to its callers do not count."""
         def kept(a):
             return self.kept(a, stack_infos or {})
         local = dict((fn.entry_address, fn.may_def_local() & ~kept(fn.entry_address)) for fn in fns)
@@ -897,7 +789,6 @@ class Program:
         self.may_def = may_def
 
     def compute_flag_summaries(self, fns):
-        """Per function: the flags it may write on x86 (callees included) and the ones it writes on every path."""
         clobber = dict((fn.entry_address, fn.flag_writes_local()) for fn in fns)
         callees = dict((fn.entry_address, set(x.target for i in fn.reachable for x in fn.exits[i]
                                               if x.kind in ('call', 'tail'))) for fn in fns)
@@ -925,8 +816,6 @@ class Program:
                     changed = True
 
     def compute_reg_must(self, fns):
-        """Function.reg_must_def of every function, to the greatest fixed point (recursion assumes the registers
-        written until a path proves otherwise). Registers a function restores before returning do not count."""
         unknown = self.native_overrides | {self.setjmp}
         self.reg_must = dict((fn.entry_address, 0 if fn.entry_address in unknown else CALL_WRITTEN) for fn in fns)
         changed = True
@@ -942,9 +831,6 @@ class Program:
                     changed = True
 
     def provided(self, fn, q, f):
-        """The value of flag f that producer q of fn leaves is where a reader after a later call finds it: in a
-        local (CPU flags), written to cpu.fpu (x87 condition codes), or in cpu because the caller or callee
-        provides it."""
         bit = C.FLAG_BIT[f]
         if q == fn.ENTRY:
             return bool(self.live_in[fn.entry_address] & bit)
@@ -958,7 +844,6 @@ class Program:
         return fn.writes_fc(q) if f == 'fc' else True
 
     def tail_closure(self, entries):
-        """The functions and every function they reach by tail jumps."""
         out = set(entries)
         work = list(out)
         while work:
@@ -971,22 +856,11 @@ class Program:
         return out
 
     def result_mask(self, a):
-        """State a function's return can publish: flags only when it may write them (a caller reading a flag the
-        callee leaves alone keeps its own value)."""
         if not self.abi_flags:
             return ALL_STATE
         return ALL_REG_STATE | self.flag_clobber.get(a, C.ALL_FLAGS)
 
     def flag_contract(self):
-        """Where this executable could break the flag convention the analysis assumes. Each entry is a site and
-        the flags concerned:
-        readers: address-taken functions that read flags at entry (an indirect caller passes none);
-        indirect_results: indirect calls followed by a read of the callee's flags;
-        indirect_returns: returns of functions an indirect jump with live flags may reach (fenced: they write those
-        flags back), where a flag comes from a call whose callee does not publish it;
-        partial: direct calls followed by a read of a flag the callee writes on some paths only, while the value
-        before the call is not where the reader finds it.
-        Also, not a violation: indirect_tails, the indirect jumps whose callers read flags (the fence)."""
         out = {'readers': [], 'indirect_results': [], 'indirect_returns': [], 'partial': [], 'indirect_tails': []}
         for a in sorted(self.address_taken):
             if self.live_in[a] & C.ALL_FLAGS:
@@ -1044,7 +918,6 @@ class Program:
         for fn in fns:
             self.live_in[fn.entry_address] = 0
             self.ret_live[fn.entry_address] = 0
-        # Host code (threads, callbacks, window procedures) may read any register after an indirect call.
         host_ret = ALL_REG_STATE
         iteration = 0
         while True:

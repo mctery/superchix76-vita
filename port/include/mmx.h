@@ -4,8 +4,6 @@
 #include <x86.h>
 #include <cstring>
 
-// MMX registers as emitted by the recompiler: SSE2 intrinsics on a 128-bit lane
-// whose low 64 bits hold the MMX value. An x86 host has them natively; on ARM they are implemented on NEON Q registers.
 #if defined(__SSE2__)
 #include <emmintrin.h>
 #else
@@ -76,7 +74,6 @@ static inline __m128i _mm_adds_epi16(__m128i a, __m128i b)
 
 static inline __m128i _mm_andnot_si128(__m128i a, __m128i b) { return vbicq_u8(b, a); }
 
-// Added for SuperChix '76: unsigned saturating adds/subtracts and word compares.
 static inline __m128i _mm_adds_epu8(__m128i a, __m128i b) { return vqaddq_u8(a, b); }
 
 static inline __m128i _mm_adds_epu16(__m128i a, __m128i b)
@@ -114,13 +111,11 @@ static inline __m128i _mm_subs_epi16(__m128i a, __m128i b)
     return vreinterpretq_u8_s16(vqsubq_s16(vreinterpretq_s16_u8(a), vreinterpretq_s16_u8(b)));
 }
 
-// Signed 16-bit multiply, low 16 bits of each product.
 static inline __m128i _mm_mullo_epi16(__m128i a, __m128i b)
 {
     return vreinterpretq_u8_s16(vmulq_s16(vreinterpretq_s16_u8(a), vreinterpretq_s16_u8(b)));
 }
 
-// Signed 16-bit multiply, high 16 bits of each 32-bit product.
 static inline __m128i _mm_mulhi_epi16(__m128i a, __m128i b)
 {
     int16x8_t sa = vreinterpretq_s16_u8(a);
@@ -130,7 +125,6 @@ static inline __m128i _mm_mulhi_epi16(__m128i a, __m128i b)
     return vreinterpretq_u8_s16(vcombine_s16(lo, hi));
 }
 
-// Signed 16-bit multiply, adjacent pairs summed into 32-bit lanes.
 static inline __m128i _mm_madd_epi16(__m128i a, __m128i b)
 {
     int16x8_t sa = vreinterpretq_s16_u8(a);
@@ -142,7 +136,6 @@ static inline __m128i _mm_madd_epi16(__m128i a, __m128i b)
     return vreinterpretq_u8_s32(vcombine_s32(r0, r1));
 }
 
-// Shifts: SSE zeroes the lane (or sign-fills for arithmetic) once the count reaches the lane width.
 static inline __m128i _mm_slli_epi16(__m128i a, int n)
 {
     if (n > 15) return _mm_setzero_si128();
@@ -191,7 +184,6 @@ static inline __m128i _mm_srai_epi32(__m128i a, int n)
     return vreinterpretq_u8_s32(vshlq_s32(vreinterpretq_s32_u8(a), vdupq_n_s32(-n)));
 }
 
-// Register-count variants take the count from the low 64 bits of b.
 static inline int mmxShiftCount(__m128i b)
 {
     uint64_t c = vgetq_lane_u64(vreinterpretq_u64_u8(b), 0);
@@ -207,7 +199,6 @@ static inline __m128i _mm_srl_epi64(__m128i a, __m128i b) { return _mm_srli_epi6
 static inline __m128i _mm_sra_epi16(__m128i a, __m128i b) { return _mm_srai_epi16(a, mmxShiftCount(b)); }
 static inline __m128i _mm_sra_epi32(__m128i a, __m128i b) { return _mm_srai_epi32(a, mmxShiftCount(b)); }
 
-// Whole-register byte shift right.
 static inline __m128i _mm_srli_si128(__m128i a, int bytes)
 {
     const uint8x16_t z = vdupq_n_u8(0);
@@ -288,7 +279,6 @@ static inline regmmx from_reg64(const x86::reg64& value)
     return result;
 }
 
-// Logs any intrinsic whose result differs from SSE2 semantics.
 void mmxSelfTest();
 
 struct MMX
@@ -309,4 +299,4 @@ struct MMX
 
 }
 
-#endif /* !MMX_H_ */
+#endif

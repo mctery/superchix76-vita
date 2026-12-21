@@ -1,20 +1,3 @@
-"""x87 stack depth relative to function entry.
-
-When every x87 instruction of a function runs at a statically known depth, the registers it pushes live in C++
-locals (fp1, fp2, ...; fpN is the N-th value above the entry stack) and the entry stack stays in cpu.fpu. Calls
-need the callee's net push count (fpu delta); a function whose depth is not known everywhere keeps the in-memory
-stack (cpu.fpu.push/pop/st).
-
-Indirect calls (virtual methods, callbacks) have no static callee. Calls through the import table reach host shims,
-which never change the depth. A guest callee has the standard convention (empty x87 stack at the call, nothing or
-one float in st0 at the return), so its delta is 0 unless the caller's code shows the float: an x87 instruction
-right after the call reads below what was pushed since, or a delta of 1 removes violations of the convention
-(reads below the entry stack, joins or returns at different depths) without adding any. After such a call the
-generated code checks the depth and sets the one it expects (x86::fpuCallMismatch logs it). Where the code does not
-tell (the result could only reach the return) or the depth there is unknown, the function keeps its stack in
-cpu.fpu, which follows whatever the callee left.
-"""
-
 from capstone import x86 as X
 
 from .codegen import ctx as C
@@ -24,16 +7,13 @@ POP = {'fstp', 'fistp', 'faddp', 'fsubp', 'fsubrp', 'fmulp', 'fdivp', 'fdivrp', 
 POP2 = {'fcompp'}
 RESET = {'fninit', 'finit', 'frstor', 'fnsave', 'fsave', 'fldenv', 'fnstenv', 'fstenv', 'ffree', 'fdecstp',
          'fincstp'}
-# x87 instructions that neither read nor move the register stack.
 CONTROL = {'fnstcw', 'fstcw', 'fldcw', 'fnstsw', 'fstsw', 'fnclex', 'fclex', 'fwait', 'wait', 'fnop'}
-# Without operands these read st(1) as well.
 TWO_IMPLICIT = {'fcom', 'fcomp', 'fucom', 'fucomp', 'fcompp', 'fucompp', 'fxch', 'faddp', 'fsubp', 'fsubrp',
                 'fmulp', 'fdivp', 'fdivrp', 'fpatan', 'fyl2x', 'fyl2xp1', 'fprem', 'fprem1', 'fscale'}
-# Largest net push an indirect callee is inferred to make (a float result).
 MAX_INDIRECT = 1
 
 
-NEVER = 'never'     # delta of a function that never returns
+NEVER = 'never'
 
 
 def effect(mnemonic):
@@ -51,7 +31,6 @@ def is_x87(mnemonic):
 
 
 def needs(ins):
-    """Registers an x87 instruction reads from the stack (pushes from memory read none)."""
     mnemonic = ins.mnemonic.split()[-1]
     if not is_x87(mnemonic) or mnemonic in CONTROL or mnemonic in RESET:
         return 0
@@ -77,16 +56,14 @@ def needs_at(fn, i):
 
 class Depths:
     def __init__(self):
-        self.depth = None       # per instruction, depth before it (None: unknown)
-        self.local = False      # the function keeps pushed values in locals
-        self.delta = None       # net pushes from entry to return, when every path agrees
-        self.sites = {}         # indirect call index -> inferred net pushes of its callee (absent: 0)
-        self.evidence = {}      # indirect call index -> how its delta is known (see evidence)
+        self.depth = None
+        self.local = False
+        self.delta = None
+        self.sites = {}
+        self.evidence = {}
 
 
 def analyze_function(fn, deltas, indirect_delta):
-    """Depths of fn; indirect call deltas start at indirect_delta and are raised where the code shows a float
-    result (reads_result, then infer_sites)."""
     sites = {}
     if indirect_delta is not None and indirect_delta < MAX_INDIRECT:
         sites = dict((i, MAX_INDIRECT) for i in reads_result(fn))
@@ -98,7 +75,6 @@ def analyze_function(fn, deltas, indirect_delta):
 
 
 def depth_sets(fn, deltas, sites, indirect_delta):
-    """Every depth each instruction is reached with (None: unknown), and the depths at the function's exits."""
     n = fn.n
     reach = [set() for _ in range(n)]
     reach[fn.entry].add(0)
@@ -139,8 +115,6 @@ def dyncalls(fn):
 
 
 def import_calls(fn):
-    """Indirect calls through the import address table: call [slot], or call reg with reg loaded from a slot on the
-    straight path before it (callee-saved registers also across calls). Host shims never change the x87 depth."""
     cached = getattr(fn, 'fpu_import_calls', None)
     if cached is not None:
         return cached
@@ -173,15 +147,11 @@ def import_calls(fn):
 
 
 def guest_calls(fn):
-    """Indirect calls that may reach guest code."""
     imports = import_calls(fn)
     return [i for i in dyncalls(fn) if i not in imports]
 
 
 def reads_result(fn):
-    """Indirect calls followed, before any branch, call or join, by an x87 instruction that reads below what the
-    code pushed since the call. The x87 stack is empty at a call to a function with the standard convention, so
-    that register is the callee's float result."""
     cached = getattr(fn, 'fpu_reads_result', None)
     if cached is not None:
         return cached
@@ -209,9 +179,6 @@ def resets(fn):
 
 
 def violations(fn, deltas, sites, indirect_delta):
-    """Places where the depths break the x87 calling convention: paths joining at different depths, a register read
-    below the entry stack, an indirect call with values left on the stack (its callee may use all eight registers),
-    returns at different depths, or an address-taken function returning other than nothing or one float."""
     reach, returns = depth_sets(fn, deltas, sites, indirect_delta)
     bad = set()
     for j in fn.reachable:
@@ -235,9 +202,6 @@ def violations(fn, deltas, sites, indirect_delta):
 
 
 def infer_sites(fn, deltas, sites, indirect_delta):
-    """Raises by one the delta of an indirect call whose callee must have returned a float: raising it removes
-    violations (st0 read after the call, a join or the return expecting one more value) and adds none at a place
-    without one. Of several, the one leaving the fewest, then the last. Returns whether a delta changed."""
     calls = guest_calls(fn)
     if indirect_delta is None or not calls or resets(fn):
         return False
@@ -262,9 +226,6 @@ def infer_sites(fn, deltas, sites, indirect_delta):
 
 
 def evidence(fn, info, deltas, indirect_delta):
-    """Per indirect call of fn (depths info): 'import' (proven: a host shim), 'unknown' (no static depth there),
-    'inferred' (the other delta, 0 or 1, breaks the convention somewhere the chosen one does not) or 'open' (the
-    caller's code does not tell: the callee's result, if any, only reaches the return)."""
     out = dict((i, 'import') for i in import_calls(fn))
     calls = guest_calls(fn)
     if not calls:
@@ -341,12 +302,9 @@ def walk(fn, deltas, sites, indirect_delta):
     elif not returns:
         result.delta = NEVER
     if reset:
-        # fninit and the like set an absolute depth: nothing is relative to the entry any more.
         result.delta = None
         result.depth = [None] * n
         return result
-    # Paths reaching one instruction at different depths (data-dependent pops): no single mapping of st(i) to
-    # locals, and cpu.fpu.count could not be written at the boundaries after it.
     if any(conflict[i] for i in fn.reachable):
         return result
     uses = False
@@ -363,7 +321,6 @@ def walk(fn, deltas, sites, indirect_delta):
 
 
 def fixpoint(program, fns, indirect):
-    # Least fixpoint: every function starts as never returning; deltas only move up to a value, then unknown.
     declared = program.declared_fpu_deltas
     deltas = dict((fn.entry_address, declared.get(fn.entry_address, NEVER)) for fn in fns)
     infos = {}
@@ -379,28 +336,22 @@ def fixpoint(program, fns, indirect):
                 changed = True
         if not changed:
             return infos, deltas
-    # The optimistic start (never returning) is only sound once the deltas are stable.
     raise AssertionError('x87 depth analysis did not converge')
 
 
 def analyze(program, fns):
-    """Depths per function entry. An indirect call is taken to keep the depth unless the caller's code shows a float
-    result (Depths.sites). When some address-taken function does not provably return at its entry depth, the code
-    after each indirect call into guest code checks the depth at run time (indirect_fpu_checked)."""
     infos, deltas = fixpoint(program, fns, 0)
     program.indirect_fpu_delta = 0
     program.indirect_fpu_checked = not all(deltas.get(a) in (0, NEVER) for a in program.address_taken)
     for fn in fns:
         info = infos[fn.entry_address]
         info.evidence = evidence(fn, info, deltas, 0)
-        # Where the code does not tell, the x87 stack stays in cpu.fpu: it follows whatever the callee returns.
         if any(kind in ('open', 'unknown') for kind in info.evidence.values()):
             info.local = False
     return infos
 
 
 def audit(program):
-    """Indirect call sites by evidence (see evidence) and delta, in reachable code."""
     counts = {}
     for fn in program.functions.values():
         for i, kind in fn.fpu.evidence.items():

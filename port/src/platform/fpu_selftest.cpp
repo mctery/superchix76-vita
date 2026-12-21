@@ -4,8 +4,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Checks the inline x87 rounding against libm in all four rounding modes, and the inline truncation to 64 bits
-// against trunc and the libgcc conversion; logs each mismatch.
 namespace x86
 {
 
@@ -31,7 +29,6 @@ void check(double value)
 {
     for (reg32 mode = 0; mode < 4; ++mode)
     {
-        // volatile keeps the compiler from evaluating either side at build time
         volatile double input = value;
         volatile reg32 inputMode = mode;
         const double expected = roundIntegralLibm(input, inputMode);
@@ -57,7 +54,6 @@ void check(double value)
     }
 }
 
-// The value, its neighbours and their negations.
 void checkAround(double value)
 {
     const double below = nextafter(value, 0.0);
@@ -81,10 +77,9 @@ void fpuSelfTest()
         checkAround(value);
     check(INFINITY);
     check(-INFINITY);
-    check(fromBits(0x7ff8000000000000ull));   // quiet NaN
-    check(fromBits(0xfff8000000001234ull));   // negative NaN with payload
-    check(fromBits(0x7ff0000000000001ull));   // signalling NaN
-    // Quarters and halves around zero.
+    check(fromBits(0x7ff8000000000000ull));
+    check(fromBits(0xfff8000000001234ull));
+    check(fromBits(0x7ff0000000000001ull));
     for (int i = -2048; i <= 2048; ++i)
     {
         check(i * 0.25);
@@ -92,16 +87,12 @@ void fpuSelfTest()
     }
     for (int i = 0; i < 8192; ++i)
     {
-        // Any bit pattern.
         check(fromBits(nextRandom()));
-        // Magnitudes 2^-64 .. 2^64, spanning both inline limits (2^31 and 2^52).
         const uint64_t r = nextRandom();
         check(fromBits((r & 0x800fffffffffffffull) | ((1023 - 64 + (r >> 57)) << 52)));
-        // Integers of up to 2^33 plus eighths.
         const uint64_t s = nextRandom();
         check(double(int64_t(s) >> 30) + double((s >> 3) & 7) * 0.125);
     }
-    // Denormals.
     for (int i = 0; i < 1024; ++i)
         check(fromBits(nextRandom() & 0x800fffffffffffffull));
 

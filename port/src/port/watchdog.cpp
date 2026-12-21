@@ -1,7 +1,3 @@
-// A watch for the log. When the game has shown no picture for 3 seconds of a race (states 0xd to 0x16), it writes what the game's
-// thread and the helper are doing, the work they share and the values of the player's car, once for each stop. A hang on the Vita
-// on 21 Dec 2026, after a crash in a race, left no trace: the picture stood still, the sound went on (docs/4-on-the-vita.md).
-// It counts checks, not time, so while the process is suspended (the PS button) nothing adds up.
 #include "did3d.h"
 
 #include <lib/memmap.h>
@@ -18,9 +14,9 @@ namespace watchdog
 namespace
 {
 
-const uint32_t GameState = 0x4db274, Cars = 0x4dd124;          // the state of the game; the eight cars, the player's first
-const uint32_t Velocity = 0x1090, Spin = 0x15e8, Matrix = 0x46e0; // in a car
-const unsigned CheckMs = 250, StillChecks = 12;                // 3 seconds without a picture
+const uint32_t GameState = 0x4db274, Cars = 0x4dd124;
+const uint32_t Velocity = 0x1090, Spin = 0x15e8, Matrix = 0x46e0;
+const unsigned CheckMs = 250, StillChecks = 12;
 int s_game = -1;
 
 uint32_t word(uint32_t address)
@@ -37,7 +33,6 @@ double number(uint32_t address)
     return value;
 }
 
-// The name of what a thread waits for, if it is a semaphore, a mutex or an event flag.
 void nameOf(SceUID id, char (&name)[32])
 {
     SceKernelSemaInfo sema;
@@ -61,7 +56,6 @@ void nameOf(SceUID id, char (&name)[32])
     name[31] = 0;
 }
 
-// Its state, what it waits for, and how much of 100 ms it ran: all of it means a loop, none of it a wait that does not end.
 void describe(const char* who, int thread)
 {
     if (thread < 0)
@@ -127,7 +121,6 @@ int entry(void*)
 void start(int gameThread)
 {
     s_game = gameThread;
-    // Above the threads it shares its core with, so that one of them in a loop does not stop it; it wakes 4 times a second.
     (new pf::Thread("watchdog", &entry, nullptr, pf::Thread::PriorityHigh, 16 * 1024, pf::cores::mask(pf::cores::Io)))->start();
 }
 

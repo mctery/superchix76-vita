@@ -23,13 +23,13 @@ enum DirectSoundBufferFlags
     DSBCAPS_CTRLFREQUENCY         = 0x00000020,
     DSBCAPS_CTRLPAN               = 0x00000040,
     DSBCAPS_CTRLVOLUME            = 0x00000080,
-    DSBCAPS_CTRLDEFAULT           = 0x000000E0,  /* Pan + volume + frequency. */
+    DSBCAPS_CTRLDEFAULT           = 0x000000E0,
     DSBCAPS_CTRLPOSITIONNOTIFY    = 0x00000100,
     DSBCAPS_CTRLFX                = 0x00000200,
-    DSBCAPS_CTRLALL               = 0x000001F0,  /* All control capabilities */
+    DSBCAPS_CTRLALL               = 0x000001F0,
     DSBCAPS_STICKYFOCUS           = 0x00004000,
     DSBCAPS_GLOBALFOCUS           = 0x00008000,
-    DSBCAPS_GETCURRENTPOSITION2   = 0x00010000,  /* More accurate play cursor under emulation*/
+    DSBCAPS_GETCURRENTPOSITION2   = 0x00010000,
     DSBCAPS_MUTE3DATMAXDISTANCE   = 0x00020000,
     DSBCAPS_LOCDEFER              = 0x00040000
 };
@@ -46,12 +46,10 @@ class IDirectSoundBuffer : public com::IUnknown
 {
 public:
     IDirectSoundBuffer(WinApplication* app, AudioDevice* device, DWORD bufferBytes, const AudioFormat& format, bool primary);
-    // Another buffer with the samples of one.
     IDirectSoundBuffer(WinApplication* app, const AudioBuffer& original);
 
     AudioBuffer* buffer() const;
 
-    // Validates a CreateSoundBuffer description and returns the sample format and size of the buffer.
     static HRESULT readDescription(WinApplication* app, LPCDSBUFFERDESC lpcDSBufferDesc, AudioFormat* format, DWORD* bufferBytes);
     static x86::reg32 init(WinApplication* app, x86::reg32 memblockIndex, x86::reg8* memBlock);
 
@@ -90,4 +88,4 @@ private:
 
 }}
 
-#endif /*!DSOUND_IDIRECTSOUNDBUFFER_H_*/
+#endif

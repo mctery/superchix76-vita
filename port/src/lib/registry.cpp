@@ -83,7 +83,6 @@ std::string pathOf(const Key* key)
     return key->name + path;
 }
 
-// One section per key with values: "[path]", then "name<TAB>type<TAB>hex bytes" lines.
 void writeKey(FILE* file, const Key* key)
 {
     if (!key->values.empty())
@@ -133,11 +132,6 @@ void store(Key* key, const std::string& name, x86::reg32 type, const void* data,
 
 static void loadFile(const char* path);
 
-// Values a retail install provides that the game reads, the language under the key of either region;
-// the file's own values win. Not seeded on purpose: "CD Drive" (a failed open would then retry on a CD and run the
-// insert-disc loop) and "Install Dir" (it only feeds the unused file cache); the cache sizes and
-// StreamingInstall, whose defaults the game handles. ~MHz matches the 500 MHz time stamp counter, so the EA
-// library does not measure the clock with a one-second busy wait.
 static void seedDefaults()
 {
     const x86::reg32 mhz = x86::TimestampMhz;
@@ -243,8 +237,6 @@ void setDefault(Key* key, const std::string& name, x86::reg32 type, const void* 
     save();
 }
 
-// Without data only the type and size are returned; data that does not fit gives ERROR_MORE_DATA with the size
-// needed.
 bool removeValue(Key* key, const std::string& name)
 {
     pf::LwLockGuard lock(s_mutex);

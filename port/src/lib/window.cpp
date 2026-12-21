@@ -19,7 +19,6 @@ static const x86::reg32 WM_CHAR     = 0x0102;
 static const x86::reg32 WM_USER     = 0x0400;
 static const x86::reg32 WM_USER_END = 0xC000;
 
-// Window styles that add a frame.
 static const x86::reg32 WS_BORDER       = 0x00800000;
 static const x86::reg32 WS_DLGFRAME     = 0x00400000;
 static const x86::reg32 WS_CAPTION      = 0x00C00000;
@@ -27,7 +26,6 @@ static const x86::reg32 WS_THICKFRAME   = 0x00040000;
 static const x86::reg32 WS_EX_CLIENTEDGE = 0x00000200;
 static const x86::reg32 WS_EX_DLGMODALFRAME = 0x00000001;
 
-// Frame metrics of the classic Windows XP look (GetSystemMetrics reports the same).
 static const LONG CaptionHeight = 18;
 static const LONG MenuHeight = 19;
 static const LONG ThinBorder = 1;
@@ -37,28 +35,27 @@ static const LONG ClientEdge = 2;
 
 enum MessageType
 {
-    MSG_USER,       // WM_USER range, code = message
-    MSG_USER1,      // other posted messages, code = message
-    MSG_KEY,        // code = down, data1 = virtual key, data2 = lParam
-    MSG_CHAR,       // data1 = character, data2 = lParam
+    MSG_USER,
+    MSG_USER1,
+    MSG_KEY,
+    MSG_CHAR,
     MSG_QUIT,
-    MSG_WAKE        // no payload; waiters re-check termination
+    MSG_WAKE
 };
 
 static const x86::reg32 s_inputPollMs = 16;
-static const x86::reg32 s_idleWaitMs = 100;     // threads not polling still check their terminate flag
+static const x86::reg32 s_idleWaitMs = 100;
 
 static pf::MessageQueue s_queue;
-static std::atomic<x86::reg32> s_inputPosted{0};  // MSG_KEY / MSG_CHAR pushed
-static std::atomic<x86::reg32> s_inputTaken{0};   // MSG_KEY / MSG_CHAR returned by getMessage
-static std::atomic<bool>       s_polling{false};  // a thread in getMessage polls the pad
+static std::atomic<x86::reg32> s_inputPosted{0};
+static std::atomic<x86::reg32> s_inputTaken{0};
+static std::atomic<bool>       s_polling{false};
 
 static pf::LwMutex s_classMutex("window_classes");
 static std::vector<WindowClass> s_classes;
-static ATOM s_nextAtom = 0xC000;    // registered class atoms start here on Windows
-static std::atomic<x86::reg32> s_focus{0};  // window that receives key and character messages
+static ATOM s_nextAtom = 0xC000;
+static std::atomic<x86::reg32> s_focus{0};
 
-// Holds the pad polling role while a thread waits in getMessage; one poller is enough.
 class PollRole
 {
 public:
@@ -142,7 +139,6 @@ void Window::setVisible(bool visible)
     m_style = visible ? (m_style | StyleVisible) : (m_style & ~StyleVisible);
 }
 
-// GWL_WNDPROC (-4), GWL_HINSTANCE (-6), GWL_ID (-12), GWL_STYLE (-16), GWL_EXSTYLE (-20), GWL_USERDATA (-21).
 bool Window::getLong(int index, x86::reg32* value) const
 {
     switch (index)
@@ -161,8 +157,6 @@ bool Window::getLong(int index, x86::reg32* value) const
     }
 }
 
-// A new style keeps the window rectangle; the client area follows the new frame. The instance and id of a
-// top-level window cannot change.
 bool Window::setLong(int index, x86::reg32 value, x86::reg32* previous)
 {
     if (!getLong(index, previous) || index == -6 || index == -12)
@@ -194,7 +188,7 @@ ATOM Window::registerClass(const WindowClass& windowClass)
     for (const WindowClass& registered : s_classes)
     {
         if (strcasecmp(registered.name.c_str(), windowClass.name.c_str()) == 0)
-            return 0;   // ERROR_CLASS_ALREADY_EXISTS
+            return 0;
     }
     s_classes.push_back(windowClass);
     s_classes.back().atom = s_nextAtom++;
@@ -226,7 +220,6 @@ const WindowClass* Window::findClass(x86::reg32 nameOrAtom, const char* name)
     return nullptr;
 }
 
-// Writes the 28 bytes of a Win32 MSG (the host MSG has an extra field the guest's does not).
 static void storeMessage(MSG* result, x86::reg32 hWnd, x86::reg32 message, x86::reg32 wParam, x86::reg32 lParam)
 {
     result->hWindow = hWnd;
@@ -238,7 +231,6 @@ static void storeMessage(MSG* result, x86::reg32 hWnd, x86::reg32 message, x86::
     result->pt.y = 0;
 }
 
-// Fills the MSG of a queued message; false for a wake-up, which carries none.
 static bool toMessage(const pf::Message& message, MSG* result, bool removed)
 {
     switch (message.type)
@@ -288,7 +280,6 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result)
     }
 }
 
-// Wake-ups at the head of the queue are dropped; they only matter to waiting threads.
 bool Window::peekMessage(MSG* result, bool remove)
 {
     pf::Message message;
@@ -317,8 +308,6 @@ x86::reg32 Window::postMessage(x86::reg32 hWnd, x86::reg32 message, x86::reg32 w
     return 1;
 }
 
-// lParam: repeat count 1, scancode in bits 16-23, extended key bit 24; a key-up also has the previous-state and
-// transition bits (30, 31).
 void Window::pushKey(x86::reg32 virtualKey, x86::reg8 scancode, bool extended, bool down)
 {
     pf::Message m;
@@ -332,7 +321,6 @@ void Window::pushKey(x86::reg32 virtualKey, x86::reg8 scancode, bool extended, b
 
 void Window::pushChar(x86::reg32 charCode)
 {
-    // lParam: repeat count 1, no scancode.
     pf::Message m = { MSG_CHAR, 0, charCode, 1, s_focus.load() };
     pushInput(m);
 }

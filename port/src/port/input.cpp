@@ -1,20 +1,3 @@
-// Controls of SuperChix '76. The game knows a keyboard, a mouse and a joystick; the layout follows what it is doing:
-//
-//   Menus   D-pad or left stick: arrow keys, which move the pointer from button to button. Cross: Enter (press it).
-//           Circle: Escape, which goes a page back; on the first page it would end the game and does nothing. Start: "Next" or
-//           "Race". Touch screen: pointer and click. (The pointer is not drawn: mainloop.cpp.)
-//   Race    Left stick: joystick X and Y. Cross or R: accelerate. Square or L: brake, reverse. Circle: hand brake.
-//           Triangle: camera (F2). Select: horn (H). Start: Escape (pause menu). D-pad left, right: steer.
-//   Films   (logos, demo, replay, finish, credits) Cross, Circle or Start: Escape.
-//
-// The game listens to the keyboard or to the joystick. The port sets it to the joystick (main.cpp); each action is sent as both
-// all the same. The joystick's buttons are the ones of controls.ini: 1 brake, 2 accelerate, 3 hand brake.
-//
-// input_script=<file> in sc76.cfg plays a file of the data folder instead of the pad, one command per line:
-//   wait <ms> | state <hex> [timeout ms] | press <button> [ms] | hold <button> | release <button> | stick <x> <y> |
-//   rstick <x> <y> | touch <x> <y> | untouch | drive on|fast|off | level <n> | shot <name> | dump | log <text> | end
-// "drive" and "level" are for tests only: the car follows the road by itself; the first race uses the track of race <n> of
-// the championship (0 to 8, in the menu).
 #include "did3d.h"
 #include "record.h"
 
@@ -36,19 +19,17 @@
 #include <cstring>
 #include <string>
 
-namespace port { bool onOptionsPage(); bool canGoBack(); }     // mainloop.cpp
+namespace port { bool onOptionsPage(); bool canGoBack(); }
 
 namespace win32
 {
 
-bool autopilot(uint32_t now, bool fast, float& steer, float& gas);     // autopilot.cpp
+bool autopilot(uint32_t now, bool fast, float& steer, float& gas);
 
 namespace
 {
 
-// ---- The game ----
-
-const x86::reg32 RaceCount = 0x4da34c, Races = 0x4da350, RaceSize = 0x28;      // the championship: track, direction, mode
+const x86::reg32 RaceCount = 0x4da34c, Races = 0x4da350, RaceSize = 0x28;
 const x86::reg32 GameState = 0x4db274, PointerX = 0x4e3eec, PointerY = 0x4e3ef0, MenuWidth = 0x4e3efc, MenuHeight = 0x4e3ee8;
 
 x86::sreg32 guestInt(x86::reg32 address) { x86::sreg32 v; memcpy(&v, g_guestBase + address, 4); return v; }
@@ -60,17 +41,15 @@ Layout layoutOf(x86::sreg32 state)
     switch (state)
     {
     case 0x5: case 0x6: case 0x15: case 0x16:
-        return Menu;                                        // menu, course selection, pause, pause menu
+        return Menu;
     case 0xd: case 0xe: case 0xf: case 0x10:
-        return Race;                                        // traffic lights, race
+        return Race;
     case 0x2: case 0x3: case 0x4: case 0xc: case 0x11: case 0x12: case 0x13: case 0x19:
-        return Film;                                        // logos, credits, demo, replay, finish
+        return Film;
     default:
-        return Wait;                                        // loading
+        return Wait;
     }
 }
-
-// ---- Keys ----
 
 enum Dik : x86::reg8
 {
@@ -78,7 +57,6 @@ enum Dik : x86::reg8
     UpArrow = 0xc8, LeftArrow = 0xcb, RightArrow = 0xcd, DownArrow = 0xd0
 };
 
-// DirectInput's key names by code (DIK_*).
 struct KeyName { x86::reg8 code; const char* name; };
 const KeyName s_keyNames[] =
 {
@@ -102,8 +80,6 @@ const KeyName s_keyNames[] =
 const char* const s_buttonNames[] = { "Button 0", "Button 1", "Button 2", "Button 3", "Button 4", "Button 5", "Button 6", "Button 7" };
 const int MouseButtons = 3, JoystickButtons = 8;
 
-// ---- Pad ----
-
 enum Button { Cross, Circle, Square, Triangle, L, R, Select, Start, Up, Down, Left, Right, ButtonCount };
 const struct { const char* name; unsigned mask; } s_buttons[ButtonCount] =
 {
@@ -114,19 +90,17 @@ const struct { const char* name; unsigned mask; } s_buttons[ButtonCount] =
 
 struct Pad
 {
-    unsigned    buttons;        // bit per Button
-    float       stick[4];       // left x, y, right x, y: -1 to 1, y down
+    unsigned    buttons;
+    float       stick[4];
     bool        touched;
-    float       touch[2];       // 0 to 1 across the screen
+    float       touch[2];
 };
-
-// ---- Script ----
 
 class Script
 {
 public:
     bool active();
-    Pad step(uint32_t now);             // the pad as the script holds it
+    Pad step(uint32_t now);
 
 private:
     void advance(uint32_t now);
@@ -134,8 +108,8 @@ private:
     std::vector<std::string>    m_lines;
     size_t                      m_line = 0;
     bool                        m_loaded = false, m_active = false;
-    uint32_t                    m_until = 0, m_started = 0;     // the current line ends then, and began then
-    int                         m_press = -1;                   // button of a press
+    uint32_t                    m_until = 0, m_started = 0;
+    int                         m_press = -1;
     Pad                         m_pad = {};
     bool                        m_drive = false, m_fast = false;
     float                       m_steer = 0, m_gas = 0;
@@ -182,7 +156,7 @@ void Script::advance(uint32_t now)
     {
         if (m_press >= 0)
         {
-            m_pad.buttons &= ~(1u << m_press);      // release, then a pause so the game sees it
+            m_pad.buttons &= ~(1u << m_press);
             m_press = -1;
             m_until = now + 150;
             continue;
@@ -191,7 +165,7 @@ void Script::advance(uint32_t now)
         {
             m_active = false;
 #ifdef NFSU_PGO_GENERATE
-            pf::pgo::write();               // the test runner stops the emulator when it reads the next line
+            pf::pgo::write();
 #endif
             pf::logInfo("script: end");
             port::recordEnd();
@@ -221,7 +195,7 @@ void Script::advance(uint32_t now)
             if (guestInt(GameState) != int(state) && now - m_started < timeout)
             {
                 m_until = now + 30;
-                return;                             // the same line again
+                return;
             }
             pf::logInfo("script: state %x %s after %u ms", unsigned(guestInt(GameState)),
                         guestInt(GameState) == int(state) ? "reached" : "instead (timeout)", unsigned(now - m_started));
@@ -269,17 +243,17 @@ void Script::advance(uint32_t now)
             m_drive = m_fast || !strcmp(word, "on");
         }
         else if (!strcmp(command, "dump"))
-            did3d::dumpFrame();                     // log every draw of the next picture
+            did3d::dumpFrame();
         else if (!strcmp(command, "shot"))
         {
-            pf::logInfo("script: shot %s", word);   // the test runner takes the picture
+            pf::logInfo("script: shot %s", word);
             duration = 900;
         }
         else if (!strcmp(command, "log"))
             pf::logInfo("script: %s (state %x)", word, unsigned(guestInt(GameState)));
 #ifdef NFSU_PGO_GENERATE
         else if (!strcmp(command, "forget"))
-            pf::pgo::forget();                      // count from here on
+            pf::pgo::forget();
 #endif
         else if (!strcmp(command, "end"))
             m_line = m_lines.size();
@@ -291,25 +265,21 @@ void Script::advance(uint32_t now)
     }
 }
 
-// ---- State ----
-
 pf::LwMutex s_mutex("input");
 Script      s_script;
 uint32_t    s_readMs = 0;
-uint32_t    s_sampledUs = 0, s_frameUs = 0; // when the pad was read last, and for the game's current picture
+uint32_t    s_sampledUs = 0, s_frameUs = 0;
 Pad         s_pad = {};
 Layout      s_layout = Wait;
-unsigned    s_blocked = 0;                  // held since before the layout changed: ignored until released
+unsigned    s_blocked = 0;
 bool        s_keys[256];
 unsigned    s_joyButtons = 0;
-float       s_axes[2] = { 0, 0 };           // joystick, -1 to 1
-float       s_wheel = 0;                    // steering of the D-pad, moving towards its side
+float       s_axes[2] = { 0, 0 };
+float       s_wheel = 0;
 double      s_mouse[2] = { 0, 0 };
-bool        s_tapped = false;               // a touch presses what the pointer is on
-bool        s_buttonsUsed = true;           // the buttons were used last, not the touch screen
+bool        s_tapped = false;
+bool        s_buttonsUsed = true;
 
-// A touch moves the pointer there, presses and releases. The game moves its pointer by the motion it reads, so each
-// step waits until it has read the last one.
 struct Tap
 {
     enum { Idle, Move, Down, Held } phase = Idle;
@@ -346,8 +316,6 @@ Pad readPad()
     return pad;
 }
 
-// Stick deflection to joystick position. The game ignores positions below 0.1 and steers fully from 0.6 on; the curve
-// spreads that range over the stick's travel, finer around the centre.
 float shape(float v)
 {
     const float size = std::fabs(v), t = std::min(1.0f, (size - 0.1f) / 0.82f);
@@ -356,8 +324,6 @@ float shape(float v)
     return std::copysign(0.1f + 0.5f * (0.45f * t + 0.55f * t * t), v);
 }
 
-// On the Options page left and right press the switch that is lit, as a pad's user expects (the game itself would go to the
-// nearest button on that side). Below the switches is only "Back".
 bool onSwitch()
 {
     return port::onOptionsPage() && float(guestInt(PointerY)) < 0.8f * float(guestInt(MenuHeight));
@@ -388,8 +354,6 @@ void readLocked()
     s_joyButtons = 0;
     s_axes[0] = s_axes[1] = 0.0f;
     const float steer = layout == Race ? float(down(Right)) - float(down(Left)) : 0.0f;
-    // The D-pad takes a part of the lock at once, so that a tap steers in the very next picture, and the rest while it is held.
-    // It comes back as quickly as the game's own control by keys (which needs 0.5 to 1.6 seconds to the full lock).
     if (steer == 0.0f)
         s_wheel -= std::max(-10.0f * dt, std::min(10.0f * dt, s_wheel));
     else
@@ -399,7 +363,6 @@ void readLocked()
     case Menu:
     {
         const float x = s_pad.stick[0], y = s_pad.stick[1];
-        // Start presses the button that leads on: "Next" and "Race" are at the same place of every page.
         static bool s_startHeld = false;
         if (down(Start) && !s_startHeld && guestInt(GameState) == 5 && s_tap.phase == Tap::Idle)
         {
@@ -427,7 +390,7 @@ void readLocked()
         s_keys[Numpad0] = hand;
         s_keys[UpArrow] = down(Up);
         s_keys[DownArrow] = down(Down);
-        s_keys[LeftArrow] = down(Left) || s_pad.stick[0] < -0.35f;      // the stick steers in the keyboard mode too
+        s_keys[LeftArrow] = down(Left) || s_pad.stick[0] < -0.35f;
         s_keys[RightArrow] = down(Right) || s_pad.stick[0] > 0.35f;
         s_keys[KeyF2] = down(Triangle);
         s_keys[KeyH] = down(Select);
@@ -445,16 +408,15 @@ void readLocked()
     }
 }
 
-void followTouch()      // at each poll of the mouse
+void followTouch()
 {
     const float width = float(guestInt(MenuWidth)), height = float(guestInt(MenuHeight));
-    if (guestInt(GameState) != 5 || width < 1.0f || height < 1.0f)      // the pause menu has no pointer
+    if (guestInt(GameState) != 5 || width < 1.0f || height < 1.0f)
     {
         s_tap.phase = Tap::Idle;
         s_tapped = false;
         return;
     }
-    // The pointer starts on the first line of the main menu, where the D-pad expects it.
     static bool s_placed = false;
     if (!s_placed && guestInt(GameState) == 5)
     {
@@ -502,7 +464,7 @@ void followTouch()      // at each poll of the mouse
     case Tap::Down:
         if (s_tap.wait-- > 0)
             break;
-        s_tapped = true;            // the game has drawn a picture with the pointer there, so the button under it is lit
+        s_tapped = true;
         s_tap.phase = Tap::Held;
         s_tap.wait = 1;
         break;
@@ -592,7 +554,6 @@ x86::sreg32 Input::value(const Object& object) const
 namespace port
 {
 
-// When the pad was read for the picture that is now finished; 0 if the game did not ask.
 uint32_t takeInputTime()
 {
     const uint32_t time = win32::s_frameUs;
@@ -605,7 +566,6 @@ bool buttonsUsed()
     return win32::s_buttonsUsed;
 }
 
-// Moves the pointer of the menu there, without a click.
 void movePointer(int x, int y)
 {
     using namespace win32;

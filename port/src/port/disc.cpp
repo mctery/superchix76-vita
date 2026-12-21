@@ -1,5 +1,3 @@
-// Drive D: the user's CD image, as .cue and .bin (with the music tracks) or as a data track alone (disc.iso). Files are
-// copied out of the ISO 9660 data track when the game first opens them.
 #include <winapi/extra.h>
 #include <platform/log.h>
 #include <algorithm>
@@ -17,7 +15,7 @@ namespace win32 { namespace disc
 static const uint32_t Sector = 2048;
 static FILE* s_image = nullptr;
 static std::string s_cache, s_label, s_path;
-static uint32_t s_sectorSize = Sector, s_sectorData = 0;    // bytes per sector of the image, user data within one
+static uint32_t s_sectorSize = Sector, s_sectorData = 0;
 static std::vector<Track> s_tracks;
 static x86::reg32 s_serial = 0;
 static uint32_t s_rootSector = 0, s_rootSize = 0, s_volumeSectors = 0;
@@ -47,7 +45,6 @@ static bool readAt(uint32_t sector, void* data, uint32_t size)
     return true;
 }
 
-// The first .cue of the folder: one .bin with every track. Sectors count from the start of the .bin.
 static bool openCue(const std::string& folder)
 {
     std::string name;
@@ -86,7 +83,7 @@ static bool openCue(const std::string& folder)
     fclose(cue);
     s_image = fopen(s_path.c_str(), "rb");
     if (s_image && s_tracks.size() > 1 && s_sectorSize != 2352)
-        s_tracks.resize(1);     // the sound of a .bin with mixed sector sizes cannot be addressed
+        s_tracks.resize(1);
     if (!s_image || s_tracks.empty() || s_tracks[0].audio)
     {
         pf::logError("disc: %s: %s cannot be used", name.c_str(), s_path.c_str());
@@ -131,7 +128,6 @@ bool insert(const char* folder, const char* cacheDirectory)
     s_rootSector = le32(volume + 156 + 2);
     s_rootSize = le32(volume + 156 + 10);
     s_volumeSectors = le32(volume + 80);
-    // Windows takes the name and serial number from the Joliet descriptor when the disc has one.
     const bool wide = readAt(17, joliet, Sector) && joliet[0] == 2 && memcmp(joliet + 1, "CD001", 5) == 0;
     const uint8_t* source = wide ? joliet : volume;
     for (int i = 0; i < 32; i += wide ? 2 : 1)
@@ -182,7 +178,6 @@ static bool findEntry(uint32_t sector, uint32_t size, const std::string& name, u
     return false;
 }
 
-// Where a path on the disc lies; flat: the name of its copy in the cache.
 static bool locate(const std::string& path, uint32_t* outSector, uint32_t* outSize, std::string* flat)
 {
     if (!s_image)

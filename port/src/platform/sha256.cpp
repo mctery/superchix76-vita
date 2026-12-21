@@ -50,7 +50,6 @@ std::string sha256Hex(const uint8_t* data, size_t size)
     size_t offset = 0;
     for (; offset + 64 <= size; offset += 64)
         block(h, data + offset);
-    // Padding: 0x80, zeros, then the bit length (big-endian) in the last 8 bytes.
     uint8_t tail[128] = {};
     const size_t rest = size - offset;
     memcpy(tail, data + offset, rest);

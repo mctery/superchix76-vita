@@ -6,7 +6,6 @@
 namespace win32 { namespace netapi32
 {
 
-// The network control block (nb30.h), 64 bytes.
 struct NCB
 {
     BYTE        ncb_command;
@@ -31,7 +30,7 @@ static_assert(offsetof(NCB, ncb_lana_num) == 48, "NCB layout");
 static const BYTE NCBENUM = 0x37;
 static const BYTE ASYNCH = 0x80;
 static const BYTE NRC_GOODRET = 0x00;
-static const BYTE NRC_BRIDGE = 0x23;    // invalid adapter number
+static const BYTE NRC_BRIDGE = 0x23;
 
 BYTE Netbios(WinApplication* app, x86::CPU& cpu, NCB* pncb)
 {
@@ -39,7 +38,6 @@ BYTE Netbios(WinApplication* app, x86::CPU& cpu, NCB* pncb)
     if (!pncb)
         return NRC_BRIDGE;
     BYTE result = NRC_BRIDGE;
-    // LANA_ENUM: a count byte, then the adapter numbers.
     if ((pncb->ncb_command & ~ASYNCH) == NCBENUM && pncb->ncb_buffer && pncb->ncb_length >= 1)
     {
         app->getMemory<BYTE>(pncb->ncb_buffer) = 0;

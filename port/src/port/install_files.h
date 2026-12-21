@@ -1,5 +1,3 @@
-// Made by scripts/install_list.py from the cabinets of the CD: the files of the game folder, with their index in data1.hdr,
-// their size and SHA-256. No game data.
 #pragma once
 
 struct InstallFile { const char* path; unsigned index, size; const char* sha256; };

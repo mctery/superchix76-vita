@@ -1,4 +1,3 @@
-# The game: never in git (the owner's own copy, see docs/1-game.md)
 /original/
 /livearea/
 /analysis/*
@@ -21,7 +20,6 @@
 *.snap
 *.mem
 
-# Builds and results
 /releases/
 /port/build/
 /port/tmp/*
@@ -30,7 +28,6 @@
 *.vpk
 *.elf
 
-# Programs and their data
 /emu*/
 /wine/*
 !/wine/play-cd.command

@@ -1,12 +1,7 @@
-"""A decoded function: its instructions in address order and its control-flow references."""
-
 from capstone import x86
 
 
 class FakeJmpInstruction:
-    """A jump the generator adds where control falls through to code that is not the next instruction in address
-    order (another function's entry, or code decoded out of order). It takes the address of the instruction it
-    follows and has no size."""
     class Operand:
         def __init__(self, address):
             self.type = x86.X86_OP_IMM
@@ -29,8 +24,6 @@ class FakeJmpInstruction:
 
 
 class FakeTrapInstruction:
-    """A place the generated code traps: bytes the decoder could not decode on a reachable path, or the return of a
-    call that never returns. It has no size."""
     def __init__(self, address, reason='undecodable'):
         self.prefix = [0, 0, 0, 0]
         self.bytes = b'\xcc'
@@ -51,9 +44,9 @@ class Subroutine:
     def __init__(self, entry):
         self.entry = entry
         self.instructions = []
-        self.calls = []             # (instruction address, target)
-        self.static_labels = []     # (instruction address, target inside the function)
-        self.dynamic_labels = []    # (switch jump address, case target)
+        self.calls = []
+        self.static_labels = []
+        self.dynamic_labels = []
 
     def get_entry_point(self):
         return self.entry

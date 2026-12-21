@@ -1,4 +1,3 @@
-# pe.py: small helpers to read a PE file by virtual address (import it, or: pe.py <file> <address> <dwords>).
 import struct, sys
 class PE:
     def __init__(s, path):

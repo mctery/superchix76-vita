@@ -1,4 +1,3 @@
-# Track 1 of a raw BIN/CUE image -> plain ISO (2048-byte sectors).
 import sys, re
 binf, cue, out = sys.argv[1:4]
 t = open(cue, encoding='latin-1').read()

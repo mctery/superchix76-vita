@@ -1,6 +1,3 @@
-# replay.py <snap.bin> <elf> [--stop <function>] [--top n] [--blocks file]: runs the main thread of the port from a snapshot
-# (src/port/snapshot.cpp) in Unicorn until the named function and counts the ARM instructions by function. With a simple model
-# of the Cortex-A9 (below) it estimates the processor time of one picture on the Vita.
 import argparse, bisect, collections, struct, subprocess, sys, time
 from unicorn import *
 from unicorn.arm_const import *
@@ -56,11 +53,11 @@ edges = collections.Counter(); watch = {a + slide for a, n in code if any(c and 
 def block(uc, address, size, data):
     count[address] += 1; size_of[address] = size
     if address in watch: edges[uc.reg_read(UC_ARM_REG_LR) & ~1, address] += 1
-WAITERS = 40                    # m_preemptWaiters in WinApplication: nobody waits for the lock, as in nearly every picture
+WAITERS = 40
 def quiet(uc, address, size, data): uc.mem_write(uc.reg_read(UC_ARM_REG_R0) + WAITERS, bytes(4)); uc.hook_del(first[0])
 first = [uc.hook_add(UC_HOOK_CODE, quiet, begin=next(a for a, n in code if '12yieldContext' in n) + slide, end=next(a for a, n in code if '12yieldContext' in n) + slide)]
 uc.hook_add(UC_HOOK_BLOCK, block)
-strict = {}; bad = collections.Counter(); checked = [0]          # places in the native functions with accesses that have to be aligned
+strict = {}; bad = collections.Counter(); checked = [0]
 def place(uc, address, size, data):
     e = strict.get(address)
     if e:
@@ -78,7 +75,7 @@ if A.alignment:
             base = ins.operands[0].reg if many else memory[0].mem.base if memory else 0
             if n4 and base and base != ARM_REG_PC: strict[ins.address] = (getattr(sys.modules[__name__], 'UC_ARM_REG_' + ins.reg_name(base).upper().replace('SB', 'R9').replace('SL', 'R10').replace('FP', 'R11').replace('IP', 'R12')), n4)
         uc.hook_add(UC_HOOK_CODE, place, begin=a + slide, end=last + slide - 1)
-if A.translated:                    # the data lies elsewhere than in the file: its place is what the first lines of a native function's entry load
+if A.translated:
     entry = next(a for a, n in code if n.startswith('_ZN4sc7610sub_460470E')); reader = Cs(CS_ARCH_ARM, CS_MODE_THUMB); low = {}; flag = name2['_ZN2rc12g_translatedE']
     for ins in reader.disasm(bytes(uc.mem_read(entry + slide, 48)), entry + slide):
         w = ins.op_str.replace('#', '').split(', ')
@@ -96,8 +93,6 @@ if A.alignment:
     for pc, n in bad.most_common(20):
         ins = next(reader.disasm(bytes(uc.mem_read(pc, 4)), pc)); print('%7d times %x in %s: %s %s' % (n, pc - slide, where(pc), ins.mnemonic, ins.op_str))
 
-# ---- The cost of a block on a Cortex-A9: two instructions a cycle, one of them a load or store, one floating-point instruction
-# a cycle, results after the latencies of ARM's manual. Caches are taken as warm (add a share for misses).
 md = Cs(CS_ARCH_ARM, CS_MODE_THUMB); md.detail = True
 def cost(ins):
     m = ins.mnemonic; d = m.endswith('f64'); q = any(ins.reg_name(o.reg).startswith('q') for o in ins.operands if o.type == ARM_OP_REG)
@@ -109,7 +104,7 @@ def cost(ins):
     if m.startswith(('vmla', 'vmls', 'vnmla', 'vnmls')): return 'f', 2 if d or q else 1, 9 if d or q else 8
     if m.startswith(('vmul', 'vnmul')): return 'f', 2 if d or q else 1, 6 if d or q else 5
     if m.startswith(('vadd', 'vsub', 'vcvt', 'vcmp', 'vrec', 'vrsq', 'vmin', 'vmax')): return 'f', 2 if q else 1, 4
-    if m.startswith('vmrs'): return 'fx', 1, 5                  # waits for the comparison
+    if m.startswith('vmrs'): return 'fx', 1, 5
     if m.startswith('vmov') and any(o.type == ARM_OP_REG and ins.reg_name(o.reg).startswith('r') for o in ins.operands): return 'fx', 1, 5
     if m.startswith('v'): return 'f', 1, 2
     if m.startswith(('ldm', 'stm', 'push', 'pop')): return 'l', max(1, len(ins.operands) // 2), 2
@@ -125,7 +120,6 @@ def simulate(address, size):
         if kind in ('l', 'fl'): start = max(start, ls); ls = start + max(1, issue)
         for r in write: ready[r] = start + latency
         t += 0.5; last = max(last, start + (latency if kind == 'fx' else 1))
-        # out of order: the issue point moves on, but not farther than a window of about 20 instructions ahead
         t = max(t, start - 10)
     return n, max(t, last)
 total = collections.Counter(); cycles = collections.Counter(); entered = collections.Counter(); hot = []

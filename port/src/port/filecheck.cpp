@@ -1,6 +1,3 @@
-// file_check=1 in sc76.cfg: before the game starts, every file of the data folder up to 4 MB is read through the runtime's file
-// class in pieces of random size from random places and compared with the file itself, and what the kept directory listings say
-// about it is compared with the system's answer.
 #include <lib/file.h>
 #include <lib/winapp.h>
 #include <platform/log.h>
@@ -20,7 +17,7 @@ static unsigned s_files = 0, s_folders = 0, s_reads = 0, s_errors = 0;
 
 static void checkFile(const std::string& path, const WIN32_FIND_DATAA& data)
 {
-    const std::string host = File::readHost(File::hostPath(path.c_str()));       // or the installer's
+    const std::string host = File::readHost(File::hostPath(path.c_str()));
     struct stat status;
     memset(&status, 0, sizeof(status));
     if (stat(host.c_str(), &status) != 0 || x86::reg32(status.st_size) != data.nFileSizeLow)

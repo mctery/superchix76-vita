@@ -37,4 +37,4 @@ private:
 
 }}
 
-#endif /*!DINPUT_IDIRECTINPUT2_H_*/
+#endif

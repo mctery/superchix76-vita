@@ -1,6 +1,4 @@
 #!/bin/zsh
-# aligncheck.sh <build made with --check-alignment> <levels or script.txt ...>: reports floats at odd addresses in the functions of aligned.txt, on these
-# tracks or in these test scripts. First with the translated functions only, then with the native ones (which leave out some). EMU=emu2 or emu3
 cd "${0:A:h}/.."; E=${EMU:-emu3}; cp $1 ../$E/portable/fs/ux0/app/SCHIX0076/eboot.bin; shift
 for l in $@; do S=$l; n=${${l:t}%.txt}; C=; [ -f $S ] || { S=tests/input/rec${l}s.txt; C="record=al$l"; }
   for t in ${=MODES:-1 0}; do KEEP=1 EMU=$E CFG="translated=$t $C" LINES_SHOWN=3 ./play.sh align$n$t ${LIMIT:-600} < $S > tmp/align$n$t.out 2>&1

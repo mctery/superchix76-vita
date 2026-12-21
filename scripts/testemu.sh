@@ -1,6 +1,4 @@
 #!/bin/zsh
-# testemu.sh [names...]: makes emulators for tests (emu2 and emu3) out of the user's (emu), silent and with the game's own settings.
-# The copies share their files with the original on the disk (APFS) until something changes, so they are made in a moment.
 cd "${0:A:h}/.."; [ $# -gt 0 ] || set -- emu2 emu3
 for n in $@; do
   [ -e $n ] && { echo "$n is there already"; continue; }

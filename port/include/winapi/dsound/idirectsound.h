@@ -10,7 +10,6 @@ class AudioDevice;
 namespace dsound
 {
 
-// The one mixer and output port; created at the first use.
 AudioDevice* sharedDevice(WinApplication* app);
 
 enum DirectSoundResult : HRESULT
@@ -26,7 +25,6 @@ enum DirectSoundResult : HRESULT
 
 class IDirectSoundBuffer;
 struct WAVEFORMATEX;
-// DirectX 7 layout (36 bytes); DSBUFFERDESC1 of DirectX 6 and earlier ends before guid3DAlgorithm (20 bytes).
 struct DSBUFFERDESC
 {
     DWORD dwSize;
@@ -70,4 +68,4 @@ private:
 
 }}
 
-#endif /*!DSOUND_IDIRECTSOUND_H_*/
+#endif

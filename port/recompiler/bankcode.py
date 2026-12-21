@@ -1,15 +1,3 @@
-"""Translates the x86 routines inside the game's EA audio banks (Sound/**/*.abk, magic "ABKC") into C++.
-
-Each bank entry carries a routine that the audio library runs from its mixer tick; at run time the bank loader
-0x64DF30 patches the routine's call targets (table at header +0x30: rel32 fields holding an index into the library
-function table 0x6E9AE8) and adds the bank address to other dwords (table at +0x34). The routines are decoded with
-the rules of the bank code interpreter (src/nfsu/bankcode.cpp) and written as functions that run from one call to
-the next (src/nfsu/banknative.h). A routine with relocated bytes the translation cannot express is left to the
-interpreter.
-
-Output: nfsu_bank.cpp with the translations and their table.
-"""
-
 import hashlib
 import os
 import struct
@@ -43,8 +31,8 @@ class Instruction:
     def __init__(self, offset):
         self.offset = offset
         self.length = 0
-        self.op = None          # interpreter operation, or 'trap'
-        self.what = None        # trap message
+        self.op = None
+        self.what = None
         self.reg = 0
         self.memory = False
         self.rm = 0
@@ -52,14 +40,12 @@ class Instruction:
         self.index = None
         self.scale = 0
         self.displacement = 0
-        self.bank_relative = False  # displacement is bank + displacement
+        self.bank_relative = False
         self.immediate = 0
-        self.target = None      # jumps: routine offset; calls: ('library', address) or ('routine', offset)
+        self.target = None
 
 
 class Decoder:
-    """The interpreter's decode() over the file bytes of one routine. calls and offsets map the relocated dwords
-    (routine offsets) to their library target and their bank offset."""
     def __init__(self, code, calls, offsets):
         self.code = code
         self.calls = calls
@@ -123,14 +109,13 @@ class Decoder:
     def decode(self, offset):
         ins = Instruction(offset)
         self.ip = offset
-        relocated = []          # dword fields of this instruction that may carry a relocation
+        relocated = []
         try:
             self.decode_into(ins, relocated)
         except TrapAt as trap:
             ins.op = 'trap'
             ins.what = trap.what
         ins.length = self.ip - offset
-        # Relocated bytes are allowed only as the dword fields the translation reads from the relocation.
         for at in list(self.calls) + list(self.offsets):
             if at + 4 > offset and at < offset + ins.length and at not in relocated:
                 raise Untranslatable('relocated dword at +0x%x inside the instruction at +0x%x' % (at, offset))
@@ -197,13 +182,13 @@ class TrapAt(Exception):
 class Routine:
     def __init__(self, key, code, length, calls, offsets, sources):
         self.key = key
-        self.code = code            # file bytes from the routine's start to the end of the bank file
-        self.length = length        # entry +0x2C - entry +0x28
-        self.calls = calls          # routine offset of a rel32 -> library function
-        self.offsets = offsets      # routine offset of a dword -> its file value (bank offset)
-        self.sources = sources      # (bank file, entry index)
+        self.code = code
+        self.length = length
+        self.calls = calls
+        self.offsets = offsets
+        self.sources = sources
         self.instructions = {}
-        self.resumes = [0]          # offset of the instruction at each resume point
+        self.resumes = [0]
 
     @property
     def name(self):
@@ -396,7 +381,6 @@ def find_banks(game_dir):
 
 
 def read_routines(game_dir, image):
-    """Distinct routines of every bank, by their file bytes and relocations; and notes on skipped ones."""
     routines = {}
     for path in find_banks(game_dir):
         with open(path, 'rb') as f:

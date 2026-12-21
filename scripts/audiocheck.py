@@ -1,5 +1,3 @@
-# audiocheck.py <audio.raw> <picture.png> [from s] [to s]: level, clipping and gaps of a dump made with audio_dump=1 (16-bit
-# stereo, 44100 Hz), and a picture of its waveform and spectrum (time to the right, 0 to 11 kHz upwards).
 import sys, numpy as np
 from PIL import Image
 R = 44100; a = np.fromfile(sys.argv[1], '<i2'); a = a[:len(a) // 2 * 2].reshape(-1, 2).astype(np.float32) / 32768

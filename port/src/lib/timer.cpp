@@ -21,7 +21,7 @@ struct PendingTimer
 {
     x86::reg32              id;
     uint64_t                dueUs;
-    uint32_t                periodUs;   // 0 for a one-shot timer
+    uint32_t                periodUs;
     WinApplication*         app;
     x86::reg32              callback;
     x86::reg32              parameter;
@@ -34,7 +34,6 @@ struct NativeEntry
     Timer::NativeCallback   native;
 };
 
-// Written before guest code runs, read-only afterwards.
 std::vector<NativeEntry> s_natives;
 
 Timer::NativeCallback findNative(x86::reg32 callback)
@@ -49,7 +48,6 @@ Timer::NativeCallback findNative(x86::reg32 callback)
 
 }
 
-// Single service thread firing pending timers in due order.
 class TimerService
 {
 public:
@@ -98,7 +96,6 @@ public:
                 return true;
             }
         }
-        // A periodic timer killed while (or from) its callback runs is not re-armed.
         if (id != 0 && id == m_firingId)
         {
             m_firingKilled = true;
@@ -151,7 +148,6 @@ private:
             m_firingId = 0;
             if (timer.periodUs && !m_firingKilled && m_running)
             {
-                // The next period counts from the due time; a late timer does not fire in a burst.
                 timer.dueUs = std::max<uint64_t>(timer.dueUs + timer.periodUs, pf::ticksUs());
                 m_pending.push_back(timer);
             }
@@ -172,14 +168,13 @@ private:
     }
 
 private:
-    // THREAD_PRIORITY_TIME_CRITICAL, the priority of the winmm timer thread.
     static const int TimeCriticalPriority = 15;
 
     pf::Mutex                   m_mutex;
     pf::CondVar                 m_cond;
     bool                        m_running;
     x86::reg32                  m_lastId;
-    x86::reg32                  m_firingId;     // periodic timer whose callback runs
+    x86::reg32                  m_firingId;
     bool                        m_firingKilled;
     std::vector<PendingTimer>   m_pending;
     pf::Thread                  m_thread;

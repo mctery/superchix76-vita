@@ -1,4 +1,3 @@
-// winlist <owner> [process id]: ids of that app's windows, largest first.
 import AppKit
 let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as! [[String: Any]]
 let want = CommandLine.arguments[1].lowercased()

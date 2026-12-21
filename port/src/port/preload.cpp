@@ -30,28 +30,27 @@ struct Item
     uint32_t size;
     uint8_t* bytes;
     State state;
-    uint8_t rank;               // the place of its folder in Order
-    bool picture;               // a JPEG file
+    uint8_t rank;
+    bool picture;
 };
 
-// The folders in the order the game needs them. Its first race is on Amazon.
 const char* const Order[] = { "overlays/", "menu/", "levels/common/", "cars/", "sound/", "voice/", "levels/amazon/", "" };
-const uint8_t KeptRanks = 4;    // pictures of the first folders are decoded once and kept
-const uint8_t CommonRanks = 6;  // what comes before the tracks is needed for each of them
+const uint8_t KeptRanks = 4;
+const uint8_t CommonRanks = 6;
 
-const uint32_t LeftForOthers = 60 * 1024 * 1024;        // of the memory for programs, the pictures' rooms among them
+const uint32_t LeftForOthers = 60 * 1024 * 1024;
 
 struct Store
 {
     pf::Mutex lock{"preload", false};
-    pf::CondVar done{"preload_done", lock};             // a file has been read, or could not be
-    std::vector<Item> items;                            // stays as it is once it is there
-    std::unordered_map<std::string, uint32_t> index;    // by path
-    std::vector<uint32_t> queue;                        // the order to read them in
+    pf::CondVar done{"preload_done", lock};
+    std::vector<Item> items;
+    std::unordered_map<std::string, uint32_t> index;
+    std::vector<uint32_t> queue;
     size_t next = 0;
-    std::string track;                                  // folder of the chosen track, with a separator at the end
+    std::string track;
     bool started = false, listed = false;
-    uint32_t fromMemory = 0;                            // for the log: files served since the last line
+    uint32_t fromMemory = 0;
     volatile bool pause = false;
 };
 
@@ -61,7 +60,7 @@ Store& store()
     return s_store;
 }
 
-std::string s_folder;           // ".../data/"
+std::string s_folder;
 
 bool startsWith(const std::string& text, const std::string& start) { return !text.compare(0, start.size(), start); }
 
@@ -94,7 +93,6 @@ void list(const std::string& folder, std::vector<Item>& items)
 
 uint32_t room(uint32_t size) { return (size + 63) & ~63u; }
 
-// One piece of memory for all files. Physically continuous memory is what nothing else in the port asks for.
 uint8_t* allocate(uint32_t size)
 {
     SceKernelFreeMemorySizeInfo info = {};
@@ -118,12 +116,12 @@ uint8_t* allocate(uint32_t size)
 
 bool readWhole(const Item& item)
 {
-    static const int s_delay = pf::Config::getInt("preload_delay", 0);      // tests: a slow memory card
+    static const int s_delay = pf::Config::getInt("preload_delay", 0);
     if (s_delay)
         pf::sleepMs(uint32_t(s_delay));
-    for (int tries = 0; tries < 2; ++tries)             // an open file does not survive that the Vita is put to sleep
+    for (int tries = 0; tries < 2; ++tries)
     {
-        const SceUID file = sceIoOpen(win32::File::readHost(item.path).c_str(), SCE_O_RDONLY, 0);     // or the installer's
+        const SceUID file = sceIoOpen(win32::File::readHost(item.path).c_str(), SCE_O_RDONLY, 0);
         if (file < 0)
             return false;
         uint32_t done = 0;
@@ -131,7 +129,7 @@ bool readWhole(const Item& item)
         while (done < item.size && (n = sceIoRead(file, item.bytes + done, item.size - done)) > 0)
             done += uint32_t(n);
         uint8_t more;
-        const bool good = done == item.size && sceIoRead(file, &more, 1) == 0;      // neither shorter nor longer than its folder says
+        const bool good = done == item.size && sceIoRead(file, &more, 1) == 0;
         sceIoClose(file);
         if (good)
             return true;
@@ -139,7 +137,6 @@ bool readWhole(const Item& item)
     return false;
 }
 
-// With the lock held: hands a JPEG file that is in memory to the helpers, if the game will need it.
 void decode(Store& s, const Item& item)
 {
     if (!item.picture)
@@ -150,7 +147,6 @@ void decode(Store& s, const Item& item)
         pictures::expect(pictures::Track, item.bytes, item.size);
 }
 
-// With the lock held, which is given back while the card is busy.
 void load(Store& s, Item& item)
 {
     item.state = Item::Reading;
@@ -203,7 +199,7 @@ int reader(void*)
                 s.lock.unlock();
                 pf::sleepMs(200);
                 s.lock.lock();
-                continue;                               // the queue may have changed
+                continue;
             }
             ++s.next;
             if (item.state == Item::Waiting)
@@ -215,7 +211,6 @@ int reader(void*)
     return 0;
 }
 
-// The folder of the chosen track: its name is in the list of the tracks.
 std::string chosenTrack()
 {
     const x86::reg32 Tracks = 0x4da330, First = 8, Size = 0x158, Folder = 0x44;
@@ -232,7 +227,6 @@ std::string chosenTrack()
     return win32::File::hostPath(name) + "/";
 }
 
-// Another track has been chosen: its files are read before those of the others, and its pictures take the place of theirs.
 void prefer(const std::string& track)
 {
     Store& s = store();
@@ -258,7 +252,7 @@ void start(const std::string& folder)
     s_folder = folder + "data/";
     Store& s = store();
     s.started = true;
-    pictures::counts();                                 // this module's data as well is made before there is a second thread
+    pictures::counts();
     static pf::Thread s_reader("preload", &reader, nullptr, pf::Thread::PriorityLow, 64 * 1024, pf::cores::mask(pf::cores::Io));
     s_reader.start();
 }
@@ -349,12 +343,11 @@ void follow(uint32_t state)
     }
     if (state != Menu)
         return;
-    if (s_loading)                                      // the second time in the menu: it is there
+    if (s_loading)
     {
         logLoading("menu", now - s_since);
         s_loading = false;
     }
-    // The player has settled on a track: its pictures are decoded before the race is started.
     static std::string s_seen;
     if (now - s_look < 250)
         return;

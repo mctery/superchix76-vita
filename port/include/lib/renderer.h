@@ -11,7 +11,6 @@ namespace win32
 
 class Window;
 
-// Guest video memory (two DirectDraw pages, 8 or 16 bits) shown through the gxm device's front-buffer layer.
 class Renderer: public GenericResource
 {
 public:
@@ -42,7 +41,7 @@ private:
     x86::reg32              m_height;
     x86::reg32              m_depth;
     x86::reg32              m_colorPalette[256];
-    std::vector<uint16_t>   m_pixels;       // the front page as 565
+    std::vector<uint16_t>   m_pixels;
 };
 
 }
