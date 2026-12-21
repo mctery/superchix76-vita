@@ -1,5 +1,21 @@
 # Commands, tools and notes
 
+## Build
+
+You need [VitaSDK](https://vitasdk.org) in `tools/vitasdk/`, a Python environment in `tools/venv/` (`pip install -r port/recompiler/requirements.txt unicorn numpy Pillow`), and the CD edition's files in `original/game/_dir0/`.
+
+```zsh
+cd port
+for m in d5use d5usex disw8r sc76; do
+  ../tools/venv/bin/python generate_sc76.py --module $m --game ../original/game/_dir0 --out generated/$m
+done
+../tools/venv/bin/python build.py --release -j 8
+```
+
+This takes about five minutes and writes `build/sc76.vpk`. For the same speed as the released installer, count branches first ([Commands](#commands)). Without a `livearea/` folder, which `scripts/livearea.py` makes from the game's own pictures, the installer gets the plain icons in `port/assets/`.
+
+`build/sc76.vpk` never contains game files. With `--game-files <folder>` (a folder laid out like `ux0:data/SuperChix76/`, with the CD image) `build.py` also writes `build/sc76_with_game.vpk`, which installs the game with the port: one installer of about 200 MB instead of the files in `ux0:data/`. It contains the game, so it is only for the owner's own Vita and is never published or given to anyone. Files in `ux0:data/SuperChix76/` still come first, and saves and settings are written there.
+
 ## Commands
 
 From the main folder:
@@ -80,6 +96,27 @@ tools/venv/bin/python scripts/loadtime.py port/tmp/load0.snap port/build/sc76.el
 | REA and rizin | 7.2.0 and 0.9.1 | Installed on the Mac |
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 2.1.5.1 (BSD and IJG) | `port/src/third_party/jpeg/`, decoder only. Archive SHA-256 `61846251941e5791005fb7face196eec24541fce04f12570c308557529e92c75` |
 | UG1VITA recompiler and runtime | 1.0.2 (MIT) | `port/recompiler/`, `port/include/`, `port/src/lib/`. Five MMX instructions were added |
+
+## Folders
+
+| Folder | Contents | In git |
+|---|---|---|
+| `port/` | The port: `src/`, `include/`, `recompiler/`, `shaders/`, `tests/` | Yes |
+| `port/generated/`, `port/build/`, `port/tmp/` | Translated code, compiled files, test results | No |
+| `docs/` | Documents, and the pictures of README.md in `docs/images/` | Yes |
+| `scripts/` | Tools for analysis, measuring and installing | Yes |
+| `analysis/` | Code map and logs from the Vita | Partly |
+| `analysis/decomp/` | Game code decompiled to C | No |
+| `original/` | `archives/` zip files, `image/` CD image, `disc/` files on the CD, `game/` installed game, `rip/` online edition | No |
+| `livearea/` | Icon and LiveArea pictures made from game artwork | No |
+| `releases/` | Finished builds and the test builds since version 0.3. `0.3-test6/SuperChix76_with_game.vpk` contains the game: only for the owner | No |
+| `emu/` | Vita3K for playing on the Mac. Tests run in copies made by `scripts/testemu.sh` | No |
+| `wine/` | Wine for running the original game, started with `play-cd.command` | Scripts only |
+| `tools/` | VitaSDK, Python environment, decompiler scripts | Scripts only |
+| `test-app/` | Small program that checks VitaSDK | Yes |
+| `psvitaalive/` | Entry for the PSVitaAlive store, with its icon and pictures | Yes |
+
+To play on the Mac, double-click `play-vita.command`.
 
 ## Notes
 

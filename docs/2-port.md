@@ -26,6 +26,21 @@ The needle of the speedometer is the one instrument that turns. In the 960x544 m
 
 A loading picture is a page of 640x480. Before a race the game puts it in the middle of the 960x544 mode at its own size. After a race it does the same, changes to 640x480 and lays a second page over the first. The port shows the page as high as the display in both modes, only what lies on it, as the screen of the original did, and beside it the colour of its left and right end. Up to test build 3 the page before a race was small, and after a race part of the first page showed beside the second.
 
+## Controls
+
+| Vita | Menu | Race |
+|---|---|---|
+| D-pad, left stick | Move between buttons | Steer |
+| Cross, R | Select (Cross) | Accelerate |
+| Square, L | | Brake, reverse |
+| Circle | Back | Handbrake |
+| Triangle | | Change camera |
+| Start | Next, start the race | Pause |
+| Select | | Horn |
+| PS button | Leave the game. Progress is already saved | The same. The race goes on when you return |
+
+On the Options page, up and down choose one of the four sounds, and Cross, left or right turns it on or off. Menu buttons can also be touched. All other settings are fixed. The keyboard layout for playing on a Mac is printed by `play-vita.command`.
+
 ## How a picture is made
 
 The game was written for one processor core. The work is now shared like this:
