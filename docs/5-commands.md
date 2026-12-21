@@ -21,6 +21,8 @@ tests/photos.sh <script> <folder>                   # the same, with lossless pi
 tests/easy.sh on                                    # test data for emu2: slow rivals, one lap, all unlocked. "off" restores the game's own
 ```
 
+The pictures in `docs/images/` were taken on 22 Dec 2026 with `tests/photos.sh` and version 0.5: one script per track (`level 0`, `2`, `4`, `7`, and Cop Chase through the menu), with `drive on` and a `shot` every few seconds, the best one of each track saved as JPEG.
+
 To compare two builds, or to look for faults:
 
 ```zsh

@@ -2,22 +2,32 @@
 
 A native PS Vita port of SuperChix '76, a Windows racing game from 2000 by Fiendish Games and Small Rockets. The game's x86 code is translated to C++ ahead of time and compiled for ARM. A new renderer replaces the DirectX one. Nothing is emulated while you play.
 
+| | |
+|---|---|
+| ![The page where you choose a driver](docs/images/drivers.jpg) | ![A race on the Amazon track](docs/images/amazon.jpg) |
+| ![A race in the desert](docs/images/desert.jpg) | ![A race in England](docs/images/england.jpg) |
+| ![A race in San Francisco at night](docs/images/san-francisco.jpg) | ![Cop Chase](docs/images/cop-chase.jpg) |
+
+Pictures of version 0.5 in Vita3K at 960x544, the size of the Vita's display.
+
 This is an unofficial fan port, made without permission from the rights holder. The game's licence forbids redistribution and derivative works, and the installer under Releases contains translated game code and game artwork. See [docs/1-game.md](docs/1-game.md).
 
 ## Status
 
-Version 0.1 was finished and played on a real Vita on 20 Dec 2026, version 0.2 on 21 Dec 2026. Version 0.3 runs at 60 fps. Four test builds were played on a Vita on 21 Dec 2026, the last one at 59.9 fps with late pictures only in the first 10 seconds of a race. It also corrects the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.3 is the installer under Releases since 21 Dec 2026. Version 0.2 was not published; its changes are part of 0.3. Version 0.4 installs the game from the image of the user's CD at the first start. Its test build 1 was played on a Vita on 21 Dec 2026 and published the same day as release `v0.4`. Test build 1 of version 0.5 (21 Dec 2026) draws the needle of the speedometer as at 640x480, so its red hub stays round, and writes more to the log when the picture stops in a race. The user played a race with it on 22 Dec 2026: the hub was round, 58.9 fps on average, as version 0.4 on the same track. It was published the same day as release `v0.5`, marked as a pre-release so that the store does not pass it on yet ([New releases](docs/1-game.md#new-releases)).
+Version 0.5 of 22 Dec 2026. Races run at 60 fps on a Vita, with short drops in a few heavy places. They are drawn at 960x544 with the highest detail, and nothing on the screen is stretched. At the first start the port installs the game from the image of your own CD.
 
-| Measured on the Vita | Version 0.1 | Version 0.2 | Version 0.3 |
+| Measured on the Vita | Version 0.1 | Version 0.3 | Version 0.5 |
 |---|---|---|---|
-| Frame rate in a race | 42 to 47 fps on average, 29.5 in the slowest second, at uneven intervals | 40 fps throughout, at even intervals | 59.9 fps, at even intervals after the first 10 seconds |
-| Time of the game's thread for a picture | Up to 34 ms | Up to 19 ms of the 25 available | 9 to 14 ms on average, up to 20, of 16.7 available |
-| Loading a race | 2.3 to 3.0 seconds (about 12 before build 2) | 1.9 seconds | 1.9 seconds |
-| Returning to the menu | 1.2 to 1.5 seconds (12.4 before build 2) | 1.2 seconds | 1.2 to 1.4 seconds |
+| Frame rate in a race | 42 to 47 fps on average, 29.5 in the slowest second, at uneven intervals | 59.9 fps, at even intervals after the first 10 seconds | 58.9 fps on average: 59 to 60 in 17 of the 21 ten-second spans, 52 to 57 in the other four |
+| Time of the game's thread for a picture | Up to 34 ms | 9 to 14 ms on average, up to 20, of 16.7 available | 15 to 18.6 ms in the heavy places, of 16.7 available |
+| Loading a race | 2.3 to 3.0 seconds (about 12 before build 2) | 1.9 seconds | 3.5 seconds, because the race began before the game's files were read into memory. Version 0.4 took 2.1 to 2.9 seconds |
+| Returning to the menu | 1.2 to 1.5 seconds (12.4 before build 2) | 1.2 to 1.4 seconds | 1.2 seconds |
 
-Version 0.1 was measured on Amazon and Desert, versions 0.2 and 0.3 in one race on Amazon each. Version 0.3 was measured with CapUnlocker; without it, it has not been measured on a Vita yet. Version 0.2 also removes "Exit" and all options except the sounds, and nothing on the screen is stretched any more. See [How the port works](docs/2-port.md#what-differs-from-the-original) and [Results on the Vita](docs/4-on-the-vita.md).
+Version 0.1 was measured on Amazon and Desert, version 0.3 in one race on Amazon, and version 0.5 in one race on Desert backward, which is heavier. Versions 0.3 and 0.5 were measured with CapUnlocker; without it, they have not been measured on a Vita yet. See [How the port works](docs/2-port.md#what-differs-from-the-original) and [Results on the Vita](docs/4-on-the-vita.md).
 
-![A race on the Amazon track](psvitaalive/media/amazon.png)
+Version 0.1 was played on a Vita on 20 Dec 2026. Version 0.2 of 21 Dec 2026 ran at a steady 40 fps, removed "Exit" and all options except the sounds, and stopped stretching anything on the screen; it was not published. Version 0.3 of the same day brought 60 fps and corrected the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.4, also of 21 Dec, installs the game from the image of your CD. Version 0.5 of 22 Dec keeps the needle of the speedometer straight, with a round hub, and writes more to the log if the picture stops in a race.
+
+The port is in the [PSVitaAlive](https://github.com/VegettoSan/PSVitaAlive) store since 20 Dec 2026, now with version 0.4. Version 0.5 is a pre-release under Releases and is not in the store yet ([New releases](docs/1-game.md#new-releases)).
 
 ## Install
 
@@ -66,7 +76,7 @@ This takes about five minutes and writes `build/sc76.vpk`. For the same speed as
 |---|---|---|
 | `port/` | The port: `src/`, `include/`, `recompiler/`, `shaders/`, `tests/` | Yes |
 | `port/generated/`, `port/build/`, `port/tmp/` | Translated code, compiled files, test results | No |
-| `docs/` | Documents | Yes |
+| `docs/` | Documents, and the pictures of this page in `docs/images/` | Yes |
 | `scripts/` | Tools for analysis, measuring and installing | Yes |
 | `analysis/` | Code map and logs from the Vita | Partly |
 | `analysis/decomp/` | Game code decompiled to C | No |
