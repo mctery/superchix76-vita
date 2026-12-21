@@ -182,27 +182,49 @@ static bool findEntry(uint32_t sector, uint32_t size, const std::string& name, u
     return false;
 }
 
-std::string hostFile(const std::string& path)
+// Where a path on the disc lies; flat: the name of its copy in the cache.
+static bool locate(const std::string& path, uint32_t* outSector, uint32_t* outSize, std::string* flat)
 {
     if (!s_image)
-        return std::string();
+        return false;
     uint32_t sector = s_rootSector, size = s_rootSize;
-    std::string part, flat;
+    std::string part;
     for (size_t i = 0; i <= path.size(); ++i)
     {
         const char c = i < path.size() ? path[i] : '/';
         if (c != '/' && c != '\\')
         {
             part += c;
-            flat += char(tolower(c));
+            *flat += char(tolower(c));
             continue;
         }
         if (!part.empty() && !findEntry(sector, size, part, &sector, &size))
-            return std::string();
+            return false;
         if (!part.empty())
-            flat += '_';
+            *flat += '_';
         part.clear();
     }
+    *outSector = sector;
+    *outSize = size;
+    return true;
+}
+
+bool readFile(const std::string& path, std::vector<uint8_t>& data)
+{
+    uint32_t sector, size;
+    std::string flat;
+    if (!locate(path, &sector, &size, &flat))
+        return false;
+    data.resize(size);
+    return readAt(sector, data.data(), size);
+}
+
+std::string hostFile(const std::string& path)
+{
+    uint32_t sector, size;
+    std::string flat;
+    if (!locate(path, &sector, &size, &flat))
+        return std::string();
     const std::string host = s_cache + "/" + flat;
     struct stat status;
     if (stat(host.c_str(), &status) == 0 && uint32_t(status.st_size) == size)

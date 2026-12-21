@@ -18,7 +18,7 @@ ENV = dict(os.environ, VITASDK=SDK, TMPDIR=os.path.join(HERE, 'tmp'))
 ARCH = '-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard'.split()
 COMMON = ARCH + ('-fno-math-errno -fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables -ffunction-sections '
                  '-fdata-sections -MMD -DVITA -D__vita__ -DWITH_MMX -Iinclude -Isrc').split()
-VERSION = (0, 3)                                  # of the port: the log and the LiveArea show it. The release tag is v0.3
+VERSION = (0, 4)                                  # of the port: the log and the LiveArea show it. The release tag is v0.4
 CXX = ['-std=gnu++17']
 GEN = ['-O1', '-w', '-fno-tree-slp-vectorize', '-Igenerated/sc76', '-Igenerated/d5use', '-Igenerated/d5usex', '-Igenerated/disw8r']
 # Icon and LiveArea: the ones made of the game's pictures (scripts/livearea.py, for the owner's own use), else neutral drawings.

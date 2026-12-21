@@ -136,6 +136,8 @@ x86::reg32 serial();
 x86::reg32 sectors();       // size of the file system, in sectors of 2048 bytes
 // Host file with the contents of a path on the disc (copied out of the image at its first use), empty if missing.
 std::string hostFile(const std::string& path);
+// The whole file at a path on the disc. False: not there, or the image cannot be read.
+bool readFile(const std::string& path, std::vector<uint8_t>& data);
 }
 }
 #undef SC_ARGS

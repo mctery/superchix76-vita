@@ -1,10 +1,11 @@
 // SuperChix '76 for the PS Vita: starts the translated HotChix2.exe with the user's own files.
-// ux0:data/SuperChix76/ holds the installed game folder of the CD edition, the user's CD image (.cue and .bin, or disc.iso
-// without the music), sc76.cfg, registry.txt and sc76.log. An installer built with the owner's game files (build.py
+// ux0:data/SuperChix76/ holds the user's CD image (.cue and .bin, or disc.iso without the music), the game installed from it at
+// the first start (install.cpp) or copied there from a PC, sc76.cfg, registry.txt and sc76.log. An installer built with the owner's game files (build.py
 // --game-files) has them in app0:SuperChix76/ instead: the data folder's own come first, and whatever is written goes there.
 // Such an installer contains the game: only for the owner's own Vita.
 #include "did3d.h"
 #include "guest_module.h"
+#include "install.h"
 #include "preload.h"
 
 #include <fpu.h>
@@ -146,6 +147,12 @@ int main(int, char**)
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     pf::g_showFatal = &port::showFatal;
 
+    // The CD image, and from it the game when it is not there yet.
+    const bool haveDisc = win32::disc::insert(discFolder().c_str(), (s_data + "/disc").c_str());
+    bool installFailed = false;
+    if (haveDisc && !exists(gameFile("HotChix2.exe")))
+        installFailed = !port::installFromDisc(s_data);
+
     GuestModule exe, jpeg, audio, software;
     const bool installed = exists(s_base);
     pf::logInfo("game files: %s", installed ? "in the installer and the data folder" : "in the data folder");
@@ -156,9 +163,13 @@ int main(int, char**)
         || !software.load(gameFile("disw8R.dll"), "0c297072f80a3751929fd47da6f47f2362d225cc820a4a5e4727a19758c8a85a", 0x5c0000,
                           "disw8r.dll"))
     {
-        port::notice("Game files needed", "This port does not contain the game. Copy the installed game folder of your SuperChix '76 CD to the "
-                     "memory card, so that this file exists:\n\n    ux0:data/SuperChix76/HotChix2.exe\n\nOnly the CD edition fits. If the "
-                     "file is there already, it is another edition or damaged; ux0:data/SuperChix76/sc76.log names the file.");
+        port::notice("Game files needed", installFailed
+                     ? "The game could not be installed from the CD image in ux0:data/SuperChix76/. Only the SuperChix '76 CD of 2000 fits, "
+                       "and the image has to be complete. If the memory card is full, make room and start again. "
+                       "ux0:data/SuperChix76/sc76.log names the file."
+                     : "This port does not contain the game. Copy the image of your own SuperChix '76 CD (the .cue and the .bin file) "
+                       "to\n\n    ux0:data/SuperChix76/\n\nand start again: the game is installed from it. Only the CD edition fits. If "
+                       "HotChix2.exe is there already, it is another edition or damaged; ux0:data/SuperChix76/sc76.log names the file.");
         pf::g_showFatal = nullptr;
         pf::fatal("the game files are missing or not the CD edition");
     }
@@ -175,7 +186,7 @@ int main(int, char**)
     port::preload::start(s_data + "/");
     makeSystemFolder();
     fixSettings();
-    if (!win32::disc::insert(discFolder().c_str(), (s_data + "/disc").c_str()))
+    if (!haveDisc)
         port::notice("Game CD needed", "The game looks for its CD, and there is none. Copy the image of your own SuperChix '76 CD (the .cue "
                      "and the .bin file) to\n\n    ux0:data/SuperChix76/\n\nThe music is played from it as well.");
     win32::registry::load((s_data + "/registry.txt").c_str());

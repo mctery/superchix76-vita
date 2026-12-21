@@ -1,5 +1,5 @@
 // A message on the Vita's screen, until a button is pressed: what the player has to know when the game cannot show it, such as
-// missing files, or a message box of the game ("Please insert CD").
+// missing files, or a message box of the game ("Please insert CD"). Also the progress of the install from the CD.
 #include <platform/log.h>
 #include <psp2/ctrl.h>
 #include <psp2/display.h>
@@ -97,42 +97,73 @@ bool pressed()
 
 }
 
-void notice(const std::string& title, const std::string& text)
+namespace
 {
-    pf::logInfo("notice: %s: %s", title.c_str(), text.c_str());
+
+// A picture of the screen's size in memory the display can show. False: there is none.
+bool allocate(SceUID* block, uint32_t** pixels)
+{
     const SceSize size = (Width * Height * 4 + 0x3ffff) & ~0x3ffff;
-    SceUID block = sceKernelAllocMemBlock("notice", SCE_KERNEL_MEMBLOCK_TYPE_USER_CDRAM_RW, size, nullptr);
-    if (block < 0)
-        block = sceKernelAllocMemBlock("notice", SCE_KERNEL_MEMBLOCK_TYPE_USER_MAIN_PHYCONT_NC_RW, (size + 0xfffff) & ~0xfffff, nullptr);
+    *block = sceKernelAllocMemBlock("notice", SCE_KERNEL_MEMBLOCK_TYPE_USER_CDRAM_RW, size, nullptr);
+    if (*block < 0)
+        *block = sceKernelAllocMemBlock("notice", SCE_KERNEL_MEMBLOCK_TYPE_USER_MAIN_PHYCONT_NC_RW, (size + 0xfffff) & ~0xfffff, nullptr);
     void* base = nullptr;
-    if (block < 0 || sceKernelGetMemBlockBase(block, &base) < 0)
+    if (*block < 0 || sceKernelGetMemBlockBase(*block, &base) < 0)
     {
-        pf::logError("notice: no memory for the picture: 0x%08x", block);
-        return;
+        pf::logError("notice: no memory for the picture: 0x%08x", *block);
+        return false;
     }
-    uint32_t* pixels = static_cast<uint32_t*>(base);
+    *pixels = static_cast<uint32_t*>(base);
+    return true;
+}
+
+void draw(uint32_t* pixels, const std::string& title, const std::string& text, const char* hint)
+{
     for (int i = 0; i < Width * Height; ++i)
         pixels[i] = Back;
     for (int i = 100 * Width; i < 106 * Width; ++i)
         pixels[i] = Bar;
     line(pixels, Margin, 54, title, Title);
     paragraph(pixels, 136, text, Text);
-    line(pixels, Margin, Height - 70, "Press X to go on", Hint);
+    if (hint)
+        line(pixels, Margin, Height - 70, hint, Hint);
+}
 
-    SceDisplayFrameBuf picture, before;
+void show(uint32_t* pixels)
+{
+    SceDisplayFrameBuf picture;
     memset(&picture, 0, sizeof(picture));
-    memset(&before, 0, sizeof(before));
-    before.size = picture.size = sizeof(picture);
-    const bool restore = sceDisplayGetFrameBuf(&before, SCE_DISPLAY_SETBUF_NEXTFRAME) >= 0 && before.base;
-    picture.base = base;
+    picture.size = sizeof(picture);
+    picture.base = pixels;
     picture.pitch = Width;
     picture.pixelformat = SCE_DISPLAY_PIXELFORMAT_A8B8G8R8;
     picture.width = Width;
     picture.height = Height;
+    sceDisplaySetFrameBuf(&picture, SCE_DISPLAY_SETBUF_NEXTFRAME);
+}
+
+SceUID s_statusBlock = -1;
+uint32_t* s_statusPixels = nullptr;
+
+}
+
+void notice(const std::string& title, const std::string& text)
+{
+    pf::logInfo("notice: %s: %s", title.c_str(), text.c_str());
+    SceUID block;
+    uint32_t* pixels;
+    if (!allocate(&block, &pixels))
+        return;
+    draw(pixels, title, text, "Press X to go on");
+
+    SceDisplayFrameBuf before;
+    memset(&before, 0, sizeof(before));
+    before.size = sizeof(before);
+    const bool restore = sceDisplayGetFrameBuf(&before, SCE_DISPLAY_SETBUF_NEXTFRAME) >= 0 && before.base;
     for (int step = 0; step < 3; ++step)        // let go, press, let go
         do
         {
-            sceDisplaySetFrameBuf(&picture, SCE_DISPLAY_SETBUF_NEXTFRAME);
+            show(pixels);
             sceKernelDelayThread(30 * 1000);
         }
         while (pressed() != (step == 1));
@@ -140,6 +171,20 @@ void notice(const std::string& title, const std::string& text)
     sceDisplayWaitVblankStart();
     sceDisplayWaitVblankStart();
     sceKernelFreeMemBlock(block);
+}
+
+// A message that stays on the screen while the program works, such as the progress of the install, until the game shows its
+// first picture. Its memory (2 MB) stays taken: Vita3K crashes when a picture the display showed is freed, even after the display
+// was told to show none.
+void status(const std::string& title, const std::string& text)
+{
+    if (!s_statusPixels && !allocate(&s_statusBlock, &s_statusPixels))
+    {
+        s_statusPixels = nullptr;
+        return;
+    }
+    draw(s_statusPixels, title, text, nullptr);
+    show(s_statusPixels);
 }
 
 // pf::fatal calls this before it ends the program.

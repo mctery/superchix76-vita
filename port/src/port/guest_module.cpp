@@ -14,7 +14,7 @@ bool GuestModule::load(const std::string& path, const char* sha256, uint32_t bas
     FILE* file = fopen(path.c_str(), "rb");
     if (!file)
     {
-        pf::logError("%s not found: copy the installed game folder there", path.c_str());
+        pf::logError("%s not found", path.c_str());
         return false;
     }
     fseek(file, 0, SEEK_END);
