@@ -20,6 +20,7 @@
 #include <platform/log.h>
 #include <platform/perf.h>
 #include <platform/pgo.h>
+#include <platform/sync.h>
 #include <sc76.h>
 #include <winapi/extra.h>
 #include <winapi/kernel32.h>
@@ -37,6 +38,7 @@ int          _newlib_heap_size_user      = 48 * 1024 * 1024;
 unsigned int sceUserMainThreadStackSize  = 4 * 1024 * 1024;
 }
 
+namespace port { namespace watchdog { void start(int gameThread); } }   // watchdog.cpp
 namespace d5use { void registerModule(win32::WinApplication& app); }
 namespace d5usex { void registerModule(win32::WinApplication& app); }
 namespace disw8r { void registerModule(win32::WinApplication& app); }
@@ -210,6 +212,7 @@ int main(int, char**)
         if (pf::Config::getBool("file_check", false))
             win32::checkFiles();
         pf::logInfo("entering the game");
+        port::watchdog::start(pf::Thread::currentId());
         app.execute();
     }
     pf::logInfo("exiting");

@@ -36,6 +36,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -595,6 +596,7 @@ void makeLayouts()
 const float Wide = pf::gxm::DisplayWidth, High = pf::gxm::DisplayHeight;
 const uint32_t FirstInstrument = 0x8033;                // the layers from here on lie over the track
 const uint32_t Flares = 0x803f, Countdown = 0x8045;     // the light of the lamps (caRENDERPRIORITY_FLARE); 3, 2, 1, go! at the start
+const uint32_t Needle = 0x8034;                         // the needle of the speedometer, and the figures of the times
 
 inline bool narrow()                                { return s_width * pf::gxm::DisplayHeight < s_height * pf::gxm::DisplayWidth; }
 
@@ -628,6 +630,50 @@ Place placeOf(uint32_t layer, const Vertex* v, uint32_t count)
     if (layer == 0x8052 || layer == 0x8055 || layer == 0x8056)
         return InMiddle;
     return right < 0.32f * s_width ? AtLeft : left > 0.68f * s_width ? AtRight : InMiddle;
+}
+
+// The needle of the speedometer (SpdArr, 64x64, on layer 0x8034) turns around its hub, at (0.5, 0.883) of the picture. In the race
+// picture of 960x544 the game draws the instruments 1.32 times too wide: it makes the needle 1.5 times as wide and 1.13 times as long
+// as at 640x480 and then turns it. The canvas of a side narrows x by 0.756, which is right for what stands upright, but shears a
+// needle that leans: its hub became an oval that leaned with it, and the needle pointed a few degrees beside the speed. This gives
+// it the width it has at 640x480 across its own length, around the hub, which stays where the canvas puts it.
+void straightenNeedle(Vertex* v, uint32_t count)
+{
+    const float HubU = 0.5f, HubV = 0.883f, Narrower = High * 4.0f / 3.0f / Wide;     // the canvas: scaleX / scaleY
+    float u0 = v[0].uv[0][0], u1 = u0, w0 = v[0].uv[0][1], w1 = w0;
+    for (uint32_t i = 1; i < count; ++i)
+    {
+        u0 = std::min(u0, v[i].uv[0][0]), u1 = std::max(u1, v[i].uv[0][0]);
+        w0 = std::min(w0, v[i].uv[0][1]), w1 = std::max(w1, v[i].uv[0][1]);
+    }
+    if (u1 - u0 < 0.01f || w1 - w0 < 0.01f)
+        return;
+    const Vertex *origin = nullptr, *across = nullptr, *along = nullptr;   // the corners at (u0, w0), (u1, w0), (u0, w1)
+    const float nearU = 0.01f * (u1 - u0), nearW = 0.01f * (w1 - w0);         // the game's coordinates of a side differ a little
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        const bool left = v[i].uv[0][0] - u0 < nearU, right = u1 - v[i].uv[0][0] < nearU;
+        const bool top = v[i].uv[0][1] - w0 < nearW, bottom = w1 - v[i].uv[0][1] < nearW;
+        if (left && top)
+            origin = &v[i];
+        else if (right && top)
+            across = &v[i];
+        else if (left && bottom)
+            along = &v[i];
+    }
+    if (!origin || !across || !along)
+        return;
+    const float ux = across->x - origin->x, uy = across->y - origin->y, wx = along->x - origin->x, wy = along->y - origin->y;
+    if (std::fabs(ux * wx + uy * wy) > 0.02f * std::sqrt((ux * ux + uy * uy) * (wx * wx + wy * wy)))
+        return;                                                     // not the turned rectangle the game makes
+    const float hubS = (HubU - u0) / (u1 - u0), hubR = (HubV - w0) / (w1 - w0);
+    const float hubX = origin->x + hubS * ux + hubR * wx, hubY = origin->y + hubS * uy + hubR * wy;
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        const float s = (v[i].uv[0][0] - u0) / (u1 - u0) - hubS, r = (v[i].uv[0][1] - w0) / (w1 - w0) - hubR;
+        v[i].x = hubX + s * ux + r * wx / Narrower;                // the canvas multiplies x by Narrower
+        v[i].y = hubY + s * uy * Narrower + r * wy;
+    }
 }
 
 uint32_t vertexConstants(const Canvas& c, bool white)
@@ -1205,8 +1251,11 @@ inline bool nothingToDo()                           { return s_taken.load() == s
 
 uint32_t s_fpscr;                                       // how the game's thread calculates
 
+int s_helperThread = -1;                                // for the watchdog
+
 int helperEntry(void*)
 {
+    s_helperThread = pf::Thread::currentId();
     asm volatile("vmsr fpscr, %0" : : "r"(s_fpscr));
     for (;;)
     {
@@ -1690,6 +1739,10 @@ void logDraw(const Draw& d, uint32_t number, const Vertex* in)
                 unsigned(d.states.linear), unsigned(d.states.address[0][0]), unsigned(d.states.address[1][0]), double(v.x), double(v.y),
                 double(v.z), double(v.rhw), unsigned(v.diffuse), unsigned(v.specular), double(v.uv[0][0]), double(v.uv[0][1]),
                 d.added ? " added" : "");
+    if (d.layer >= FirstInstrument && d.vertexCount <= 8 && d.vertices)     // small instruments: every corner, as drawn
+        for (uint32_t i = 0; i < d.vertexCount; ++i)
+            pf::logInfo("dump:   %u: %.2f %.2f rhw %.5f uv %.4f %.4f", unsigned(i), double(d.vertices[i].x), double(d.vertices[i].y),
+                        double(d.vertices[i].rhw), double(d.vertices[i].uv[0][0]), double(d.vertices[i].uv[0][1]));
 }
 
 // The helper's part of a draw: what the game wrote goes into the frame's arena, the specular colour as the colour added by pass 3.
@@ -1734,7 +1787,11 @@ void take(Draw& d, uint32_t number)
     if (narrow())
         addMargin(d, in, indices);
     else if (d.layer >= FirstInstrument)
+    {
         d.place = placeOf(d.layer, in, d.vertexCount);
+        if (d.layer == Needle && d.place != Whole && d.texture[0] && d.texture[0]->width == 64 && d.texture[0]->height == 64)
+            straightenNeedle(out, d.vertexCount);
+    }
     if (port::recording())
         port::recordDraw(&out->x, d.vertexCount, sizeof(Vertex) / 4, d.type, d.textureCount, indices, d.indexCount);
     if (s_dumping)
@@ -2340,6 +2397,17 @@ Shown shown()
 }
 
 void dumpFrame() { s_dumpNext = true; }
+
+uint32_t picturesSoFar()                                { return *static_cast<volatile uint32_t*>(&s_frames); }
+
+int helperThread()                                      { return s_helperThread; }
+
+void logShared()
+{
+    pf::logInfo("watchdog: draws noted %u, taken %u; scenes ended by the game %u, handed over %u; working %u, helper asleep %u",
+                unsigned(s_noted.load()), unsigned(s_taken.load()), unsigned(s_asked.load()), unsigned(s_ended.load()),
+                unsigned(s_working.load()), unsigned(s_helperSleeps.load()));
+}
 
 void toGame(float& x, float& y)
 {

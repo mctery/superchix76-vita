@@ -22,6 +22,12 @@ void hide(bool hidden);
 struct Shown { uint32_t pictures, waited; };
 Shown shown();
 
+// For the watchdog (watchdog.cpp): pictures counted since the start, the helper's thread, and a log line about the work the game's
+// thread shares with it.
+uint32_t picturesSoFar();
+int helperThread();
+void logShared();
+
 // What the game writes through the pointers DrawPrimitiveBegin returns (D3DFVF_TLVERTEX with two texture coordinates).
 struct Vertex
 {
