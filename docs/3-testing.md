@@ -2,6 +2,19 @@
 
 The port uses the full CD edition, with every track, every car and the CD music. All tests here ran in Vita3K on 20 and 21 Dec 2026, driven by scripts. What was measured on a real Vita is in [Results on the Vita](4-on-the-vita.md).
 
+## Version 0.5, test build 1
+
+Tested on 21 Dec 2026 in Vita3K (`emu2`, `emu3`), played on a Vita on 22 Dec 2026 ([results](4-on-the-vita.md#version-05-test-build-1)). Installer in `releases/0.5-test1/`, without the game.
+
+| Test | Result |
+|---|---|
+| The needle of the speedometer, its four corners as drawn (`dump` in a script) at three speeds | A rectangle at every angle (90.00 degrees at the corners), width to length 0.2808 as in its picture (0.2797), the hub on the same point of the display (860.0, 444.7) at all three. With version 0.4 the hub was an oval that leaned with the needle (pictures in `port/tmp/meter/`, not in git) |
+| A race recorded with version 0.4 (`tests/one.sh tests/input/rec0s.txt`, reference made with the eboot of release `v0.4`) | Clock, cars, draws, indices and calls the same in all 1,248 pictures. Only the mean of the vertices differs, in race pictures: the needle |
+| The same with the watchdog | The same as without it, picture for picture. No watchdog line |
+| England, level 4, the car driven into walls nine times (`tmp/crash4.txt`), as before the hang of version 0.4 | No hang, no watchdog line. The music of the track started again twice, as on the Vita |
+| The watchdog, with the game's thread held 4 s in a loop and 4 s in a wait for a semaphore (a temporary change, taken out again) | After 3 s it wrote the state of both threads: running on core 0; waiting (type 0x20) for "test stall". The helper waited for "drawing", the shared work was done (518 of 518 draws), and the car's values were read. Vita3K does not count the run time of a thread, so "ran 0 us" there |
+| Built again from the source in git on 22 Dec 2026, before the release | `eboot.bin` and `sc76.elf` the same, byte for byte, as in the installer played on the Vita |
+
 ## Version 0.4, test build 1
 
 Tested on 21 Dec 2026, in Vita3K (`emu6`) and on the Mac. Not played on a Vita yet. Installer in `releases/0.4-test1/`, without the game.

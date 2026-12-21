@@ -55,6 +55,7 @@ The store looks for new releases by itself and passes them on to everyone who ha
 - The release tag is a plain version number higher than the one in the entry, such as `v0.2` or `v0.1.1`. A tag such as `v0.1-build3` is ignored. A tag such as `v0.2-beta` is passed on after a week.
 - The release has exactly one `.vpk` file.
 - The entry has exactly one Download link named `VPK`.
+- The store's monitor takes the newest release on GitHub that is not a draft. The Latest flag does not matter. A release marked as a pre-release is passed on a week after it was published, or at once if the full release before it is more than a week older. A draft is never seen.
 
 Version 0.2 was not published. Version 0.3 was published on 21 Dec 2026 at the user's word, from `releases/v0.3/`: the installer of test build 6, without the game. It behaves as test build 4, which was played on the Vita, apart from more lines in the log and the reading of game files from an installer that has them. Version 0.4, which installs the game from the CD image, followed the same day from `releases/v0.4/` (test build 1 of 0.4, played on the Vita), in the same way. Version 0.3 was published with this command in the main folder:
 
@@ -62,5 +63,7 @@ Version 0.2 was not published. Version 0.3 was published on 21 Dec 2026 at the u
 gh release create v0.3 releases/v0.3/SuperChix76.vpk releases/v0.3/sc76.elf releases/v0.3/SHA256SUMS.txt \
   --title "SuperChix '76 for PS Vita 0.3" --notes-file releases/v0.3/NOTES.md
 ```
+
+Version 0.5 was published on 22 Dec 2026 at the user's word from `releases/v0.5/` (test build 1 of 0.5, played on the Vita), with `--prerelease`, because the user did not want it in the store yet. Version 0.4 stays the latest release. The store passes the pre-release on by itself a week after it was published, so from 29 Dec 2026. To pass it on sooner, make it a full release: `gh release edit v0.5 --prerelease=false --latest`. To keep it out longer, make it a draft before then: `gh release edit v0.5 --draft`, which hides it from everyone else too.
 
 The store does not change the description. On 21 Dec 2026 the user had the long description in `psvitaalive/apps/superchix-76.json` cut to four sentences about the game, without the frame rate. At the user's word it went to the store the same day in [pull request 246](https://github.com/VegettoSan/PSVitaAlive/pull/246) (branch `superchix-76-description` of the fork, brought up to date with the store first). The request changes only `ld` in `apps/superchix-76.json`. The store's App JSON Generator accepts the file as it is and gives it back unchanged, and `validate_catalog_ci.py` passes, on the computer and in the store's check on GitHub. The user closed the request at 15:06 the same day, before any review, so the store keeps the long description of version 0.1. With version 0.3 that description still gives the frame rate of version 0.1 (42 to 47 fps, limit of 50).

@@ -6,7 +6,7 @@ This is an unofficial fan port, made without permission from the rights holder. 
 
 ## Status
 
-Version 0.1 was finished and played on a real Vita on 20 Dec 2026, version 0.2 on 21 Dec 2026. Version 0.3 runs at 60 fps. Four test builds were played on a Vita on 21 Dec 2026, the last one at 59.9 fps with late pictures only in the first 10 seconds of a race. It also corrects the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.3 is the installer under Releases since 21 Dec 2026. Version 0.2 was not published; its changes are part of 0.3. Test build 1 of version 0.4 (21 Dec 2026) installs the game from your CD image at the first start. It was tested in Vita3K only. Version 0.4 installs the game from the image of the user's CD at the first start. Its test build 1 was played on a Vita on 21 Dec 2026 and published the same day as release `v0.4`.
+Version 0.1 was finished and played on a real Vita on 20 Dec 2026, version 0.2 on 21 Dec 2026. Version 0.3 runs at 60 fps. Four test builds were played on a Vita on 21 Dec 2026, the last one at 59.9 fps with late pictures only in the first 10 seconds of a race. It also corrects the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.3 is the installer under Releases since 21 Dec 2026. Version 0.2 was not published; its changes are part of 0.3. Version 0.4 installs the game from the image of the user's CD at the first start. Its test build 1 was played on a Vita on 21 Dec 2026 and published the same day as release `v0.4`. Test build 1 of version 0.5 (21 Dec 2026) draws the needle of the speedometer as at 640x480, so its red hub stays round, and writes more to the log when the picture stops in a race. The user played a race with it on 22 Dec 2026: the hub was round, 58.9 fps on average, as version 0.4 on the same track. It was published the same day as release `v0.5`, marked as a pre-release so that the store does not pass it on yet ([New releases](docs/1-game.md#new-releases)).
 
 | Measured on the Vita | Version 0.1 | Version 0.2 | Version 0.3 |
 |---|---|---|---|
@@ -72,7 +72,7 @@ This takes about five minutes and writes `build/sc76.vpk`. For the same speed as
 | `analysis/decomp/` | Game code decompiled to C | No |
 | `original/` | `archives/` zip files, `image/` CD image, `disc/` files on the CD, `game/` installed game, `rip/` online edition | No |
 | `livearea/` | Icon and LiveArea pictures made from game artwork | No |
-| `releases/` | Finished builds and the test builds of version 0.3. `0.3-test6/SuperChix76_with_game.vpk` contains the game: only for the owner | No |
+| `releases/` | Finished builds and the test builds since version 0.3. `0.3-test6/SuperChix76_with_game.vpk` contains the game: only for the owner | No |
 | `emu/` | Vita3K for playing on the Mac. Tests run in copies made by `scripts/testemu.sh` | No |
 | `wine/` | Wine for running the original game, started with `play-cd.command` | Scripts only |
 | `tools/` | VitaSDK, Python environment, decompiler scripts | Scripts only |

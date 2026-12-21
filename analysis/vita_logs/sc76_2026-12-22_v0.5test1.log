@@ -1,0 +1,91 @@
+[info] SuperChix '76 port 0.5 starting
+[info] mmx self-test passed
+[info] fpu self-test passed (170015 roundings and truncations)
+[info] cores: core 3 available (CapUnlocker), core3_tasks=helpers: helpers, io, phases and command lists there; game 0, render 1, main 0, audio 2, helpers 3, io 3
+[info] perf: timing log off (timing_log), main thread priority 160 affinity 0x10000, clocks arm 444 bus 222 gpu 222 xbar 166 MHz
+[info] disc: D: is "chix76-GS-03", serial 1702-a88f, 5 music tracks
+[info] game files: in the data folder
+[info] d5use.dll: 19 exports at 0x00500000
+[info] d5usex.dll: 11 exports at 0x00570000
+[info] disw8r.dll: 32 exports at 0x005c0000
+[info] gxm: precomputed draws
+[info] gxm: alpha-tested draws after opaque draws (alpha_draw_order=sorted)
+[info] gxm: effect and fixed-function fragment programs in half precision (shader_precision=half)
+[info] gxm: depth-tested SRCALPHA/INVSRCALPHA world draws in half precision (particle_precision=half)
+[info] gxm: gxm_textures heap +16384 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: gxm_list_vdm pool +64 KB
+[info] gxm: gxm_list_vertex pool +256 KB
+[info] gxm: gxm_list_fragment pool +64 KB
+[info] gxm: command lists recorded by 3 thread(s): render core, core 3, core 2
+[info] gxm device ready: 960x544
+[info] registry: loaded ux0:data/SuperChix76/registry.txt
+[info] guest memory: 207536128 bytes at 0x84f00000, 196608 KB for blocks (free user memory at startup 306176 KB, cdram 114688 KB)
+[info] memory: free after the guest memory: user 76800 KB, cdram 72704 KB, phycont 26624 KB
+[info] entering the game
+[info] window "SuperChix '76" of class "CarSimClass": 1280x1024 at 0,0, client 1280x1024, style 0x80080000
+[info] LoadLibraryA: .\disw8R.dll started at 0x005c0000, returned 1
+[info] pictures: 3 helpers, memory for the menu yes, for a track yes; 37888 KB left
+[info] audio: output 44100 Hz, 896 frames per block
+[info] did3d: StartDevice flags 0x1f 0x11, 16 bits, 640x480
+[info] did3d: mode 640x480
+[info] LoadLibraryA: d5use.dll started at 0x00500000, returned 1
+[info] LoadLibraryA: d5usex.dll started at 0x00570000, returned 1
+[info] cd: device opened: 0
+[info] gxm: back buffer 960x544 drawn to the display
+[info] did3d: 0.3 fps, 2076 triangles in 5 draws, 3 textures of 0 KB; game 3017.9 ms (longest 3018), helper 0.9, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 1; input to picture 0 ms (longest 0)
+[info] did3d: mode 1 (pictures)
+[info] gxm: gxm_textures heap +16384 KB
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] loading: menu in 2193 ms, 178 files from memory, pictures: 108 read ahead, 10 waited for, 1 by the game itself; shown 10, 89 ms
+[info] menu: page FRAME_MAIN, pointer 313 182 to 313 181
+[info] menu: page FRAME_CHAMPSELECT, pointer 313 182 to 317 233
+[info] menu: page FRAME_CHIX, pointer 317 233 to 242 306
+[info] menu: page FRAME_CAR, pointer 242 306 to 415 433
+[info] did3d: mode 960x544
+[info] did3d: mode 1 (pictures)
+[info] cd: device opened: 0
+[info] thread 0x3 (unnamed): entry 0x00487400, helper core 3
+[info] did3d: mode 2 (scenes)
+[info] loading: race in 3489 ms, 422 files from memory, pictures: 164 read ahead, 17 waited for, 5 by the game itself; shown 11, 2 ms
+[info] cd: play track 4, sectors 57636 to 66636
+[info] did3d: 59.9 fps, 4181 triangles in 457 draws, 111 textures of 15400 KB; game 18.0 ms (longest 3962), helper 2.3, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 429; input to picture 42 ms (longest 99)
+[info] did3d: 50.4 fps, 2941 triangles in 296 draws, 111 textures of 15400 KB; game 16.0 ms (longest 23), helper 6.9, waited for it 0.2, for the GPU 0.0; 30 delayed, 0 caught up, 0 late, 0 repeated of 572; input to picture 40 ms (longest 48)
+[info] did3d: 60.0 fps, 2039 triangles in 276 draws, 111 textures of 15400 KB; game 18.6 ms (longest 22), helper 6.5, waited for it 0.4, for the GPU 0.0; 72 delayed, 0 caught up, 0 late, 0 repeated of 533; input to picture 39 ms (longest 48)
+[info] did3d: 59.9 fps, 1718 triangles in 248 draws, 111 textures of 15400 KB; game 12.9 ms (longest 16), helper 4.3, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 42 ms (longest 42)
+[info] did3d: 59.9 fps, 1527 triangles in 179 draws, 111 textures of 15400 KB; game 11.0 ms (longest 13), helper 3.1, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 1507 triangles in 173 draws, 111 textures of 15400 KB; game 10.6 ms (longest 12), helper 3.3, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 42 ms (longest 42)
+[info] did3d: 59.9 fps, 2105 triangles in 321 draws, 111 textures of 15400 KB; game 11.5 ms (longest 14), helper 3.7, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 1974 triangles in 304 draws, 111 textures of 15400 KB; game 11.4 ms (longest 14), helper 3.5, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 1530 triangles in 153 draws, 111 textures of 15400 KB; game 11.2 ms (longest 14), helper 2.8, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 42 ms (longest 42)
+[info] did3d: 59.9 fps, 1771 triangles in 266 draws, 111 textures of 15400 KB; game 11.0 ms (longest 13), helper 3.3, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 40.2 fps, 2310 triangles in 470 draws, 111 textures of 15400 KB; game 18.4 ms (longest 31), helper 6.1, waited for it 0.5, for the GPU 0.0; 88 delayed, 0 caught up, 6 late, 6 repeated of 517; input to picture 40 ms (longest 51)
+[info] did3d: 52.3 fps, 1901 triangles in 252 draws, 111 textures of 15400 KB; game 15.4 ms (longest 24), helper 4.3, waited for it 0.2, for the GPU 0.0; 37 delayed, 0 caught up, 0 late, 0 repeated of 566; input to picture 40 ms (longest 48)
+[info] cd: play track 4, sectors 57636 to 66636
+[info] did3d: 59.9 fps, 1560 triangles in 192 draws, 111 textures of 15400 KB; game 15.3 ms (longest 21), helper 4.3, waited for it 0.1, for the GPU 0.0; 10 delayed, 0 caught up, 0 late, 0 repeated of 591; input to picture 41 ms (longest 48)
+[info] did3d: 60.0 fps, 1455 triangles in 189 draws, 111 textures of 15400 KB; game 12.6 ms (longest 15), helper 4.1, waited for it 0.1, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 1521 triangles in 177 draws, 111 textures of 15400 KB; game 10.8 ms (longest 12), helper 3.1, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 1713 triangles in 242 draws, 111 textures of 15400 KB; game 10.7 ms (longest 13), helper 3.1, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 2309 triangles in 375 draws, 111 textures of 15400 KB; game 11.2 ms (longest 15), helper 3.5, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 41 ms (longest 42)
+[info] did3d: 59.9 fps, 1636 triangles in 253 draws, 111 textures of 15400 KB; game 11.4 ms (longest 15), helper 3.6, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 42 ms (longest 42)
+[info] did3d: 59.9 fps, 1592 triangles in 173 draws, 111 textures of 15400 KB; game 11.0 ms (longest 13), helper 3.1, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 42 ms (longest 42)
+[info] did3d: 59.9 fps, 1346 triangles in 192 draws, 111 textures of 15400 KB; game 10.3 ms (longest 12), helper 3.0, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 600; input to picture 42 ms (longest 42)
+[info] did3d: 57.7 fps, 2555 triangles in 333 draws, 111 textures of 15400 KB; game 14.1 ms (longest 20), helper 4.9, waited for it 0.3, for the GPU 0.0; 9 delayed, 0 caught up, 0 late, 0 repeated of 592; input to picture 40 ms (longest 48)
+[info] did3d: 59.9 fps, 1284 triangles in 129 draws, 111 textures of 15400 KB; game 12.8 ms (longest 17), helper 4.9, waited for it 0.3, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 601; input to picture 41 ms (longest 42)
+[info] preload: 1151 files, 21280 KB in memory after 226743 ms (listing 457 ms)
+[info] did3d: mode 1 (pictures)
+[info] did3d: mode 640x480
+[info] cd: device opened: 0
+[info] cd: play track 2, sectors 43570 to 48777
+[info] did3d: mode 2 (scenes)
+[info] loading: menu in 1219 ms, 185 files from memory, pictures: 118 read ahead, 0 waited for, 1 by the game itself; shown 10, 98 ms
+[info] menu: page FRAME_STATRACE, pointer 405 438 to 415 433
+[info] menu: page FRAME_RALLYRACE, pointer 415 433 to 415 433
+[info] did3d: 59.9 fps, 354 triangles in 34 draws, 72 textures of 16680 KB; game 13.1 ms (longest 1409), helper 2.1, waited for it 0.0, for the GPU 0.0; 0 delayed, 0 caught up, 0 late, 0 repeated of 526; input to picture 41 ms (longest 42)
+[info] menu: page FRAME_CHAMPTRACK, pointer 415 433 to 415 433

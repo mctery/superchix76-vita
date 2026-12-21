@@ -2,7 +2,35 @@
 
 Version 0.1 was installed and played on 20 Dec 2026 and version 0.2 on 21 Dec 2026, both with the CPU at 444 MHz.
 
-Test builds 1 to 4 of version 0.3, at 60 fps, were played on 21 Dec 2026. Version 0.3 was published the same day with the installer of test build 6. Test build 1 of version 0.4 was sent the same day with only the `.cue` and `.bin` in `ux0:data/SuperChix76/` (all three files compared by hash; the folder before it is in `../vita/backup/superchix76_2026-12-21_before_0.4test1/`). The user installed the game from the image with it, played and found it normal; it was published as version 0.4 the same day. Its log was not read, because the FTP server was closed by then. Test build 5 was sent the same day and has not been played. Test build 6, the same with the game inside the installer, was sent the same day for the owner's own Vita. Before it was installed, `ux0:data/SuperChix76/` was removed at the user's word, saves included.
+Test builds 1 to 4 of version 0.3, at 60 fps, were played on 21 Dec 2026. Version 0.3 was published the same day with the installer of test build 6. Test build 1 of version 0.4 was sent the same day with only the `.cue` and `.bin` in `ux0:data/SuperChix76/` (all three files compared by hash; the folder before it is in `../vita/backup/superchix76_2026-12-21_before_0.4test1/`). The user installed the game from the image with it, played and found it normal; it was published as version 0.4 the same day. Its log was not read, because the FTP server was closed by then. Test build 5 was sent the same day and has not been played. Test build 6, the same with the game inside the installer, was sent the same day for the owner's own Vita. Before it was installed, `ux0:data/SuperChix76/` was removed at the user's word, saves included. Test build 1 of version 0.5 was sent and played on 22 Dec 2026, as `ux0:/downloads/SuperChix76_0.5test1.vpk` and compared by hash. Version 0.4 was installed before it (its `eboot.bin` the same as in the release); the installed app, the log of the hang and the small files the game writes are in `../vita/backup/superchix76_2026-12-22_before_0.5test1/`. It was published the same day as release `v0.5`, a pre-release for now ([New releases](1-game.md#new-releases)).
+
+## Version 0.5, test build 1
+
+On 22 Dec 2026 the user installed test build 1 of version 0.5 and played one race, the first of the championship: Desert backward, as the first race in the log of version 0.4 (the same menu pages and music track 4), 3.5 minutes ([log](../analysis/vita_logs/sc76_2026-12-22_v0.5test1.log)). The user saw the hub of the speedometer round.
+
+| Subject | Result |
+|---|---|
+| Speedometer | The red hub is round |
+| Frame rate | 58.9 fps on average (12,372 pictures in 210 seconds). 15 of the 21 ten-second spans at 59.5 or more; four at 51.7 to 57.2 fps, where the game's thread needed 15 to 18.6 ms a picture |
+| The same race with version 0.4 | 58.7 fps on average, six spans at 52.8 to 58.8 fps in the same places, the game's thread at most 18.6 ms. The new build costs nothing that can be measured |
+| Button press to picture | 39 to 42 ms |
+| Watchdog | No line: the picture never stopped |
+| Loading | Menu 2.2 s and 1.2 s. Race 3.5 s, not about 2.1 s: the race began before the data folder was read into memory, which pauses during a race. It was done after 227 s instead of 17 s, and the race waited for 17 pictures. Version 0.3 test build 3 shows the same |
+| Errors | None |
+
+## Version 0.4, a hang
+
+On 21 Dec 2026 the user played version 0.4 for about 15 minutes and the game hung in the fifth race; the user closed it ([log](../analysis/vita_logs/sc76_2026-12-21_v0.4_hang.log)). There is no crash dump.
+
+| Subject | Result |
+|---|---|
+| Races | Desert backward, England twice, Desert backward again, then England. All four before ran to the end |
+| The hang | In the fifth race, about 117 seconds after the start, right after the game started the music of the track again (`cd: play track 5`). In the two England races before, the music started again only at its end, after about 150 seconds |
+| Before the hang | 59.9 fps, the game's thread 11 to 15 ms, no errors |
+| Desert backward | Some ten-second spans at 41 to 55 fps, the game's thread 17 to 18 ms on average. Version 0.3 had been measured on Amazon only |
+| Loading | Race 2.1, 2.1, 2.4, 2.7 and 2.9 s, menu 1.2, 1.4, 1.5 and 1.7 s: longer after each race, as noted for version 0.1 below, now over five races |
+
+The user said the car had just crashed, the picture stood still and the sound went on, and that it happened for the first time. A crash makes the game start the music of the track again, so the restart in the log was probably the crash. In Vita3K nine crashes into the walls on England did not hang the game ([tests](3-testing.md#version-05-test-build-1)). The cause is not known yet. Since test build 1 of version 0.5 the log shows, 3 seconds after the picture stops in a race, what the game's thread and the helper do, and the values of the player's car (`watchdog:` lines, `src/port/watchdog.cpp`).
 
 ## Version 0.3, test build 4
 
@@ -146,6 +174,7 @@ Since version 0.2 each `did3d:` line tells how even the pictures were since the 
 | `pace: gave way at picture ...` | With `timing_log=on`, since test build 5 of version 0.3: each time the rhythm gave way or caught up, how many pictures after the rhythm began (the count before the start takes about 210), the state of the game (`d` and `e` before the start, `f` the race), and how long the game took for the last four pictures. At most 60 lines | None |
 | `0 late` | Pictures that missed their moment on the display | The same |
 | `0 repeated of 600` | Pictures that stayed on the display longer than planned, and the number of pictures. Since version 0.3 | The same |
+| `watchdog: no picture for 3000 ms` | Since test build 1 of version 0.5: the picture stopped in a race. The next lines give the state of the game's thread and the helper (status 0x1 runs, 0x8 waits; what it waits for; how much of 100 ms it ran: all of it means a loop), the shared work, and the player's car | Never there |
 
 The CPU stays at 444 MHz by decision of 20 Dec 2026. 500 MHz in PSVshell would make heavy scenes about 10% faster.
 

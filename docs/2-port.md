@@ -22,6 +22,8 @@ Nothing of the picture is left out. The vertices, colours and textures are the s
 
 Two layers over a race are no instruments: the game draws them with the camera of the race, as the track. These are the flares on the lamps of the cars, and 3, 2, 1, go! before the start, which fly in front of the camera. They keep the place and the proportions the camera gives them. Up to test build 3 of version 0.3 they were handled as instruments: the brake lights shone beside the lamps, nearer the middle of the car, the figures were too narrow, and the letters of "go!" moved apart as the word grew.
 
+The needle of the speedometer is the one instrument that turns. In the 960x544 mode the game draws the instruments 1.32 times too wide: it makes the needle 1.5 times as wide and 1.13 times as long as at 640x480, then turns it. The port then narrows the instruments at the left and right by 0.756, which is right for what stands upright but sheared the needle when it leaned. Its red hub became an oval that leaned with it, and the needle pointed a few degrees beside the speed. Since version 0.5 the port gives the needle its 640x480 width across its own length, around the hub, which stays where it was (`straightenNeedle` in `did3d.cpp`). The needle is then a rectangle at every angle, as at 640x480.
+
 A loading picture is a page of 640x480. Before a race the game puts it in the middle of the 960x544 mode at its own size. After a race it does the same, changes to 640x480 and lays a second page over the first. The port shows the page as high as the display in both modes, only what lies on it, as the screen of the original did, and beside it the colour of its left and right end. Up to test build 3 the page before a race was small, and after a race part of the first page showed beside the second.
 
 ## How a picture is made
@@ -92,6 +94,7 @@ Paths are relative to `port/`.
 | `src/port/record.cpp`, `snapshot.cpp` | Comparison and timing of pictures for tests, off by default |
 | `src/port/autopilot.cpp` | Drives along the road by itself, for tests only |
 | `src/port/calltrace.cpp`, `functiontrace.cpp` | Debugging tools, off by default |
+| `src/port/watchdog.cpp` | Since version 0.5: when no picture came for 3 seconds of a race, logs what the game's thread and the helper do and the values of the player's car |
 | `src/lib/` | UG1VITA's Win32 runtime with additions: 3D sound, DirectInput, CD drive, thread waits. `file.cpp` lists and reads what only the installer has under the names of the data folder, and copies such a file there before the game changes it |
 | `src/platform/` | UG1VITA's layer for the Vita: threads, GPU, files, log |
 | `assets/` | Plain LiveArea pictures, used when `../livearea/` does not exist |
