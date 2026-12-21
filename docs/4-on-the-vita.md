@@ -2,7 +2,7 @@
 
 Version 0.1 was installed and played on 20 Dec 2026 and version 0.2 on 21 Dec 2026, both with the CPU at 444 MHz.
 
-Test builds 1 to 4 of version 0.3, at 60 fps, were played on 21 Dec 2026. Version 0.3 was published the same day with the installer of test build 6. Test build 5 was sent the same day and has not been played. Test build 6, the same with the game inside the installer, was sent the same day for the owner's own Vita. Before it was installed, `ux0:data/SuperChix76/` was removed at the user's word, saves included.
+Test builds 1 to 4 of version 0.3, at 60 fps, were played on 21 Dec 2026. Version 0.3 was published the same day with the installer of test build 6. Test build 1 of version 0.4 was sent the same day with only the `.cue` and `.bin` in `ux0:data/SuperChix76/` (all three files compared by hash; the folder before it is in `../vita/backup/superchix76_2026-12-21_before_0.4test1/`). The user installed the game from the image with it, played and found it normal; it was published as version 0.4 the same day. Its log was not read, because the FTP server was closed by then. Test build 5 was sent the same day and has not been played. Test build 6, the same with the game inside the installer, was sent the same day for the owner's own Vita. Before it was installed, `ux0:data/SuperChix76/` was removed at the user's word, saves included.
 
 ## Version 0.3, test build 4
 

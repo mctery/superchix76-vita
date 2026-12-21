@@ -84,6 +84,7 @@ tools/venv/bin/python scripts/loadtime.py port/tmp/load0.snap port/build/sc76.el
 - `HotChix2.exe` finds drawing functions by the names that `did3d.dll` exports. `Driver=d3d` in `hcgs.ini` probably selects the library. This is not confirmed.
 - Wine 11.23 under Rosetta sometimes crashes when the game starts. `WINEDEBUG=+seh,+loaddll` makes it more stable, and `play-cd.command` sets it. If it still crashes, start it again. Do not use `+snoop` or `+relay`.
 - `wine/prefix/drive_c/SuperChix-CD` has music turned off (`MusicStatus=0`), because only the data track is mounted there. It uses the `d5use.dll` from November 2000 (`D5use.dll.file29`), which is closest to the game's build.
-- The installer contains libraries whose names differ only in upper and lower case. `iscab6.py` adds `.fileNN` to the duplicates.
+- The installer contains libraries whose names differ only in upper and lower case. `iscab6.py` adds `.fileNN` to the duplicates. The port uses `D5use.dll` (file 29), not `d5use.dll`.
+- `tools/venv/bin/python -I scripts/install_list.py original/disc/apps <game folder> port/src/port/install_files.h` makes the list the port installs from. Run it again only if the files the port needs change.
 - The source of version 0.1 (build 2) is the commit `7f55159`. This was confirmed on 20 Dec 2026 with a fresh clone. A build from scratch has a different hash, because 36 files of build 2 were compiled before two compiler flags were added, and two libraries were translated before the last change to the recompiler. Both play the same.
 - `build.py` compiles a file again when its source, a header, its flags or its counts change.

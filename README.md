@@ -6,7 +6,7 @@ This is an unofficial fan port, made without permission from the rights holder. 
 
 ## Status
 
-Version 0.1 was finished and played on a real Vita on 20 Dec 2026, version 0.2 on 21 Dec 2026. Version 0.3 runs at 60 fps. Four test builds were played on a Vita on 21 Dec 2026, the last one at 59.9 fps with late pictures only in the first 10 seconds of a race. It also corrects the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.3 is the installer under Releases since 21 Dec 2026. Version 0.2 was not published; its changes are part of 0.3.
+Version 0.1 was finished and played on a real Vita on 20 Dec 2026, version 0.2 on 21 Dec 2026. Version 0.3 runs at 60 fps. Four test builds were played on a Vita on 21 Dec 2026, the last one at 59.9 fps with late pictures only in the first 10 seconds of a race. It also corrects the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.3 is the installer under Releases since 21 Dec 2026. Version 0.2 was not published; its changes are part of 0.3. Test build 1 of version 0.4 (21 Dec 2026) installs the game from your CD image at the first start. It was tested in Vita3K only. Version 0.4 installs the game from the image of the user's CD at the first start. Its test build 1 was played on a Vita on 21 Dec 2026 and published the same day as release `v0.4`.
 
 | Measured on the Vita | Version 0.1 | Version 0.2 | Version 0.3 |
 |---|---|---|---|
@@ -21,10 +21,10 @@ Version 0.1 was measured on Amazon and Desert, versions 0.2 and 0.3 in one race 
 
 ## Install
 
-You need a Vita with HENkaku or Enso, VitaShell, and the game files from your own CD. Neither this repository nor the installer contains the game files or the disc image.
+You need a Vita with HENkaku or Enso, VitaShell, and an image of your own SuperChix '76 CD. Neither this repository nor the installer contains the game files or the disc image.
 
 1. Install `SuperChix76.vpk` from the Releases page with VitaShell.
-2. Copy the installed files of the CD edition and the disc image (`.cue` and `.bin`) to `ux0:/data/SuperChix76/`. If a file is missing, the game shows its name on the screen.
+2. Copy the image of your CD (`.cue` and `.bin`) to `ux0:/data/SuperChix76/`. Make the folder if it is not there. Since version 0.4 the port installs the game from the image at the first start, as the CD's own setup does on a PC: 1,166 files, 23 MB, each compared with its SHA-256. With version 0.3 and earlier, copy the installed game folder of the CD edition there as well. If something is missing, the game says so on the screen.
 3. Optional: install [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker). The port then uses the fourth CPU core as well.
 
 `scripts/to_vita.sh` sends the files from a Mac over VitaShell's FTP server.

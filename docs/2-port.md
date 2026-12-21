@@ -71,7 +71,8 @@ Paths are relative to `port/`.
 | `single.txt` | Functions that calculate in single precision (see below) |
 | `aligned.txt` | Functions that may read a float with one instruction, because their data lies at multiples of four |
 | `build.py` | Compiles everything into `build/sc76.vpk`. With `--game-files` also `build/sc76_with_game.vpk`, with the game in `app0:SuperChix76/`, for the owner's own Vita only |
-| `src/port/main.cpp` | Start: checks the SHA-256 of the game files, inserts the disc, writes the fixed settings into `hcgs.ini`. Takes the game files from `ux0:data/SuperChix76/`, else from the installer |
+| `src/port/main.cpp` | Start: inserts the disc, installs the game from it if needed, checks the SHA-256 of the game files, writes the fixed settings into `hcgs.ini`. Takes the game files from `ux0:data/SuperChix76/`, else from the installer |
+| `src/port/install.cpp`, `inflate.cpp`, `install_files.h` | Since version 0.4: installs the game from the InstallShield 6 cabinets in `apps/` of the CD image when `HotChix2.exe` is missing. `install_files.h` lists the 1,166 files with their index in `data1.hdr`, size and SHA-256, made by `scripts/install_list.py`; it holds no game data. Files already there are kept, and so are `gameprgs.bin` and `hcgs.ini`. `HotChix2.exe` comes last, so an interrupted install starts again |
 | `src/port/did3d.cpp` | Renderer that replaces `did3d.dll`, the helper and the proportions on the display |
 | `src/port/pace.cpp` | The rhythm of the pictures and the game's clock |
 | `src/port/disc.cpp`, `cdaudio.cpp` | Drive D: and the CD music player, reading the `.cue` and `.bin` files |
@@ -87,7 +88,7 @@ Paths are relative to `port/`.
 | `src/port/pictures.cpp` | Decodes JPEG files ahead of time on idle cores with libjpeg-turbo from `src/third_party/jpeg/` |
 | `src/port/guestcode.h`, `neon.h` | Helpers for the `fast*.cpp` files |
 | `src/port/filecheck.cpp` | Checks that all game files are there and names missing ones on the screen |
-| `src/port/notice.cpp` | Messages on the screen: missing files, missing disc, the game's message boxes |
+| `src/port/notice.cpp` | Messages on the screen: missing files, missing disc, the game's message boxes, the progress of the install. The picture of the progress stays in memory (2 MB): Vita3K crashes when a picture the display showed is freed |
 | `src/port/record.cpp`, `snapshot.cpp` | Comparison and timing of pictures for tests, off by default |
 | `src/port/autopilot.cpp` | Drives along the road by itself, for tests only |
 | `src/port/calltrace.cpp`, `functiontrace.cpp` | Debugging tools, off by default |

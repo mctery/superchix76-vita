@@ -2,6 +2,18 @@
 
 The port uses the full CD edition, with every track, every car and the CD music. All tests here ran in Vita3K on 20 and 21 Dec 2026, driven by scripts. What was measured on a real Vita is in [Results on the Vita](4-on-the-vita.md).
 
+## Version 0.4, test build 1
+
+Tested on 21 Dec 2026, in Vita3K (`emu6`) and on the Mac. Not played on a Vita yet. Installer in `releases/0.4-test1/`, without the game.
+
+| Test | Result |
+|---|---|
+| Install code compiled for the Mac, from the `.cue` and `.bin` and from `disc.iso` | The 1,166 files are the same as in `emu/`, byte for byte, 0.5 s |
+| The same, run again; with `HotChix2.exe` removed, `menu.bin` damaged and `hcgs.ini` changed | Nothing written; 2 files written and `hcgs.ini` kept |
+| An image cut at 8 MB, and one with a byte changed in `data2.cab` | Stops at the first file that does not match, `HotChix2.exe` not written |
+| Vita3K, data folder with only the `.cue` and `.bin` | Progress on the screen, 1,166 files in 1.8 to 2.2 s, then the menu and a race on Amazon. The files equal those of `emu/` |
+| Vita3K, a cut `disc.iso`, and no image at all | The message that the install failed, and the message to copy the CD image |
+
 ## Version 0.3, so far
 
 Tested on 21 Dec 2026 in Vita3K. Test builds 1 to 4 were played on a Vita the same day ([results](4-on-the-vita.md#version-03-test-build-4)).
