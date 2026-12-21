@@ -6,15 +6,16 @@ This is an unofficial fan port, made without permission from the rights holder. 
 
 ## Status
 
-Version 0.1 was finished and played on a real Vita on 20 Dec 2026. Version 0.2 of the same day is tested in an emulator and has not been played on a Vita yet. The documents here describe version 0.2. The installer under Releases is still version 0.1.
+Version 0.1 was finished and played on a real Vita on 20 Dec 2026, version 0.2 on 21 Dec 2026. Version 0.3 runs at 60 fps. Four test builds were played on a Vita on 21 Dec 2026, the last one at 59.9 fps with late pictures only in the first 10 seconds of a race. It also corrects the loading picture after the finish, the brake lights and "Go!" before the start. Version 0.3 is the installer under Releases since 21 Dec 2026. Version 0.2 was not published; its changes are part of 0.3.
 
-| Measured on the Vita with version 0.1 | Result |
-|---|---|
-| Frame rate | 42 to 47 fps on average on Amazon and Desert, 29.5 fps in the slowest second |
-| Loading a race | 2.3 to 3.0 seconds, was about 12 |
-| Returning to the menu | 1.2 to 1.5 seconds, was 12.4 |
+| Measured on the Vita | Version 0.1 | Version 0.2 | Version 0.3 |
+|---|---|---|---|
+| Frame rate in a race | 42 to 47 fps on average, 29.5 in the slowest second, at uneven intervals | 40 fps throughout, at even intervals | 59.9 fps, at even intervals after the first 10 seconds |
+| Time of the game's thread for a picture | Up to 34 ms | Up to 19 ms of the 25 available | 9 to 14 ms on average, up to 20, of 16.7 available |
+| Loading a race | 2.3 to 3.0 seconds (about 12 before build 2) | 1.9 seconds | 1.9 seconds |
+| Returning to the menu | 1.2 to 1.5 seconds (12.4 before build 2) | 1.2 seconds | 1.2 to 1.4 seconds |
 
-Version 0.2 shows 40 pictures a second at even intervals. By calculation the slowest picture found needs 17.6 ms on the Vita's processor, and 25 ms are available. It also removes "Exit" and all options except the sounds, and nothing on the screen is stretched any more. See [How the port works](docs/2-port.md#what-differs-from-the-original).
+Version 0.1 was measured on Amazon and Desert, versions 0.2 and 0.3 in one race on Amazon each. Version 0.3 was measured with CapUnlocker; without it, it has not been measured on a Vita yet. Version 0.2 also removes "Exit" and all options except the sounds, and nothing on the screen is stretched any more. See [How the port works](docs/2-port.md#what-differs-from-the-original) and [Results on the Vita](docs/4-on-the-vita.md).
 
 ![A race on the Amazon track](psvitaalive/media/amazon.png)
 
@@ -57,6 +58,8 @@ done
 
 This takes about five minutes and writes `build/sc76.vpk`. For the same speed as the released installer, count branches first ([Commands](docs/5-commands.md#commands)). Without a `livearea/` folder, which `scripts/livearea.py` makes from the game's own pictures, the installer gets the plain icons in `port/assets/`.
 
+`build/sc76.vpk` never contains game files. With `--game-files <folder>` (a folder laid out like `ux0:data/SuperChix76/`, with the CD image) `build.py` also writes `build/sc76_with_game.vpk`, which installs the game with the port: one installer of about 200 MB instead of the files in `ux0:data/`. It contains the game, so it is only for the owner's own Vita and is never published or given to anyone. Files in `ux0:data/SuperChix76/` still come first, and saves and settings are written there.
+
 ## Folders
 
 | Folder | Contents | In git |
@@ -69,7 +72,7 @@ This takes about five minutes and writes `build/sc76.vpk`. For the same speed as
 | `analysis/decomp/` | Game code decompiled to C | No |
 | `original/` | `archives/` zip files, `image/` CD image, `disc/` files on the CD, `game/` installed game, `rip/` online edition | No |
 | `livearea/` | Icon and LiveArea pictures made from game artwork | No |
-| `releases/` | Finished builds. `build2/` is the one on the Vita, `v0.2/` the new one | No |
+| `releases/` | Finished builds and the test builds of version 0.3. `0.3-test6/SuperChix76_with_game.vpk` contains the game: only for the owner | No |
 | `emu/` | Vita3K for playing on the Mac. Tests run in copies made by `scripts/testemu.sh` | No |
 | `wine/` | Wine for running the original game, started with `play-cd.command` | Scripts only |
 | `tools/` | VitaSDK, Python environment, decompiler scripts | Scripts only |

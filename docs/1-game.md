@@ -27,7 +27,7 @@ The installer on the CD holds 1,246 files. All of them are unpacked in `original
 
 ## Licence
 
-The licence is in `original/disc/manual/license.htm` and `original/game/_dir0/license.txt`. It says "REDISTRIBUTION NOT PERMITTED", forbids modification and derivative works, and forbids reverse engineering except where the law allows it. The port was made without permission from the rights holder. Game files are not to be given to anyone. The installer under Releases, which contains translated code, and the pictures in `psvitaalive/media/` are public by the user's decision.
+The licence is in `original/disc/manual/license.htm` and `original/game/_dir0/license.txt`. It says "REDISTRIBUTION NOT PERMITTED", forbids modification and derivative works, and forbids reverse engineering except where the law allows it. The port was made without permission from the rights holder. Game files are not to be given to anyone. An installer with the game inside (`build.py --game-files`, since test build 6 of version 0.3) is for the owner's own Vita only: it is not in git, not under Releases and not in the store. The installer under Releases, which contains translated code, and the pictures in `psvitaalive/media/` are public by the user's decision.
 
 The licence names Small Rockets in the United Kingdom, which announced its closure in July 2012. The games made at Fiendish Games, a department of Criterion, were only licensed to Small Rockets. This is stated by [Wikipedia](https://en.wikipedia.org/wiki/Small_Rockets) and by a [former developer](https://aidley.com/projects/hunt-for-the-red-baron-resurrected/). Electronic Arts bought Criterion Software in 2004, so the rights are probably there. No document confirms this for SuperChix '76, and nobody has been contacted.
 
@@ -42,11 +42,11 @@ The repository was private at first. The user made it public on purpose on 20 De
 The port is in the [PSVitaAlive](https://github.com/VegettoSan/PSVitaAlive) store since 20 Dec 2026. The entry is `apps/superchix-76.json` there, made with the store's [App JSON Generator](https://vegettosan.github.io/PSVitaAlive/tools/app-generator/index.html). A copy is in `psvitaalive/`, with the author profile, the icon and the pictures.
 
 - The game's licence forbids redistribution, and the store accepts only files and artwork the sender may share. There is no permission from the rights holder, and the request said so openly. The store may remove the entry later.
-- The entry links only to the installer and this repository, not to game files. The copy in `psvitaalive/` differs in one point: the user added a Game Files link to archive.org there on 20 Dec 2026.
+- The entry links only to the installer and this repository, not to game files. The user had added a Game Files link to archive.org to the copy in `psvitaalive/` on 20 Dec 2026. A review of the entry took it out again on 21 Dec 2026: the licence forbids passing the game files on, and the store accepts only files the sender may share. The archive.org item itself is still online. The store has since pointed the download link at its own copy of the installer on archive.org, identical to the release `v0.1-build2`, and the copy here follows it since 21 Dec 2026. The same review found the Title ID equal to the installer's, the size equal to the release, every link and picture answering, the icon at 128x128 and the pictures at 960x544, and the author profile equal to the store's.
 - The download link and the pictures work only while this repository is public.
 - The store copies the installer of each version to archive.org by itself.
 
-History: the idea was first rejected because of the licence. The user decided the same day to submit the entry ([pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the fork `mctery/PSVitaAlive`), withdrew it before any review and reopened it. The store's owner asked for the repository link, which was added, and accepted the request at 20:10. The icon and five pictures followed in [pull request 239](https://github.com/VegettoSan/PSVitaAlive/pull/239), open on 20 Dec 2026. Until it is accepted the store shows a placeholder. Keep the fork until it is closed.
+History: the idea was first rejected because of the licence. The user decided the same day to submit the entry ([pull request 233](https://github.com/VegettoSan/PSVitaAlive/pull/233) from the fork `mctery/PSVitaAlive`), withdrew it before any review and reopened it. The store's owner asked for the repository link, which was added, and accepted the request at 20:10. The icon and five pictures followed in [pull request 239](https://github.com/VegettoSan/PSVitaAlive/pull/239), accepted at 23:34 the same day. The third request, [pull request 246](https://github.com/VegettoSan/PSVitaAlive/pull/246), followed on 21 Dec 2026 (below); the user closed it the same day without a merge.
 
 ### New releases
 
@@ -56,11 +56,11 @@ The store looks for new releases by itself and passes them on to everyone who ha
 - The release has exactly one `.vpk` file.
 - The entry has exactly one Download link named `VPK`.
 
-Version 0.2 is ready in `releases/v0.2/`. To publish it, run this in the main folder:
+Version 0.2 was not published. Version 0.3 was published on 21 Dec 2026 at the user's word, from `releases/v0.3/`: the installer of test build 6, without the game. It behaves as test build 4, which was played on the Vita, apart from more lines in the log and the reading of game files from an installer that has them. It was published with this command in the main folder:
 
 ```zsh
-gh release create v0.2 releases/v0.2/SuperChix76.vpk releases/v0.2/sc76.elf releases/v0.2/SHA256SUMS.txt \
-  --title "SuperChix '76 for PS Vita 0.2" --notes-file releases/v0.2/NOTES.md
+gh release create v0.3 releases/v0.3/SuperChix76.vpk releases/v0.3/sc76.elf releases/v0.3/SHA256SUMS.txt \
+  --title "SuperChix '76 for PS Vita 0.3" --notes-file releases/v0.3/NOTES.md
 ```
 
-The store does not change the description. With version 0.2, a third request has to replace the two sentences about the frame rate (42 to 47 fps, limit of 50): "Races run at a steady 40 frames per second."
+The store does not change the description. On 21 Dec 2026 the user had the long description in `psvitaalive/apps/superchix-76.json` cut to four sentences about the game, without the frame rate. At the user's word it went to the store the same day in [pull request 246](https://github.com/VegettoSan/PSVitaAlive/pull/246) (branch `superchix-76-description` of the fork, brought up to date with the store first). The request changes only `ld` in `apps/superchix-76.json`. The store's App JSON Generator accepts the file as it is and gives it back unchanged, and `validate_catalog_ci.py` passes, on the computer and in the store's check on GitHub. The user closed the request at 15:06 the same day, before any review, so the store keeps the long description of version 0.1. With version 0.3 that description still gives the frame rate of version 0.1 (42 to 47 fps, limit of 50).

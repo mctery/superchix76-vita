@@ -1,6 +1,26 @@
 # Tests and speed
 
-The port uses the full CD edition, with every track, every car and the CD music. All tests here ran in Vita3K on 20 Dec 2026, driven by scripts. What was measured on a real Vita is in [Results on the Vita](4-on-the-vita.md).
+The port uses the full CD edition, with every track, every car and the CD music. All tests here ran in Vita3K on 20 and 21 Dec 2026, driven by scripts. What was measured on a real Vita is in [Results on the Vita](4-on-the-vita.md).
+
+## Version 0.3, so far
+
+Tested on 21 Dec 2026 in Vita3K. Test builds 1 to 4 were played on a Vita the same day ([results](4-on-the-vita.md#version-03-test-build-4)).
+
+| Test | Result |
+|---|---|
+| Races on Desert and Amazon, translated against rewritten functions and against version 0.2, 2,510 pictures, after each group of new functions up to test build 3 | Identical in every picture, apart from nine pictures of the hidden camera flight that differed in version 0.2 already |
+| Memory addresses that a Vita refuses, in the rewritten functions, on all four tracks and Cop Chase | None |
+| A race to the finish, the standings and the way back to the menu, the pause menu, the PS button | Passed at 60 fps |
+| Race at 60 fps, emulator alone | 0 or 1 delayed pictures in ten seconds, from button press to picture 32 ms. Test build 2: 41 ms |
+| Test builds 2 and 3: PS button during a race and back | The race time goes on where it was. In the emulator the display caught up 4 times afterwards |
+| Test build 4: photographs of 3, 2, 1, go!, of the brake lights, and of the loading pictures at the start, before a race, after the finish and after leaving a race | "go!" grows as one word to the ends of the display, the brake lights shine on the lamps, the loading picture is as high as the display with white beside it and nothing of an older one |
+| Test build 4: the first page after leaving a race | Without "Exit", as at the start |
+| Test build 4: races on Amazon and Desert against test build 3 | Identical in every picture |
+| Test build 5: the log of each time the rhythm gives way, with `use_core3=off` | The lines are there, helpers, sound and files on core 2. The race on Amazon is identical to test build 4 in every picture |
+| Test build 6: the installer with the game and an empty `ux0:data/SuperChix76/` | Menu, CD music, race and the way back to the menu work. The data folder gets only what the port and the game write: `hcgs.ini`, `registry.txt`, `data/menu/menu.bin`, `windows/`, the files copied off the CD |
+| Test build 6: the race on Amazon, with the game in the data folder and with it only in the installer | Identical to test build 5 in every picture, both ways |
+
+When the emulator shares the computer with another test, or after the PS button, its GPU does not keep up with 60 pictures a second, and many pictures are late. At 40 fps the same test has none. This is the emulator: the GPU of the Vita needs 5 to 9 ms for a picture.
 
 ## Version 0.2
 
@@ -45,20 +65,20 @@ These tests were not repeated in full with version 0.2, because the code they ar
 
 ## Speed
 
-Time in milliseconds for one heavy picture at 444 MHz, with eight cars a few seconds after the start. At 40 fps a picture may take 25 ms.
+Time in milliseconds for one heavy picture at 444 MHz, with eight cars a few seconds after the start. At 40 fps a picture may take 25 ms, at 60 fps 16.7 ms.
 
-| Track | Version 0.1, one core | Version 0.2, core of the game | Version 0.2, helper |
-|---|---|---|---|
-| Amazon | 30.5 | 16.1 | 6.4 |
-| Amazon backward, the heaviest picture of a minute | 27.2 | 16.7 | 7.2 |
-| Desert | 28.6 | 17.6 | 3.8 |
-| England | 24.2 | 13.6 | 4.0 |
-| San Francisco | 26.0 | 16.0 | 3.7 |
-| Cop Chase | 25.0 | 13.6 | 5.1 |
+| Track | Version 0.1, one core | Version 0.2, core of the game | Version 0.2, helper | Version 0.3, core of the game | Version 0.3, helper |
+|---|---|---|---|---|---|
+| Amazon | 30.5 | 16.1 | 6.4 | 13.6 | 6.3 |
+| Amazon backward, the heaviest picture of a minute | 27.2 | 16.7 | 7.2 | Not measured | |
+| Desert | 28.6 | 17.6 | 3.8 | 14.4 | 3.8 |
+| England | 24.2 | 13.6 | 4.0 | 11.6 | 4.0 |
+| San Francisco | 26.0 | 16.0 | 3.7 | 13.7 | 3.7 |
+| Cop Chase | 25.0 | 13.6 | 5.1 | 11.7 | 5.1 |
 
 These figures were not measured on a Vita. The instructions of one picture are replayed in Unicorn and timed with a model of the Cortex-A9 and its instruction cache (`scripts/loadtime.py --frame`). For version 0.1 the real Vita took about 1.07 times as long as the model says.
 
-The rest of the work on the core of the game is spread widely: physics and rivals take about 8 ms of the heaviest picture, going through the scene 5 ms, reflections 1 ms. No single function there takes more than 1.1 ms.
+The rest of the work on the core of the game is spread widely: physics and rivals take about 8 ms of the heaviest picture, going through the scene 5 ms, reflections 1 ms. No single function there takes more than 1.1 ms. In version 0.3 the largest are the reflections (`0x494f70`, native, 0.7 ms), the tyre forces (`0x4463b0`, 0.4 ms) and noting the meshes (0.4 ms). The model leaves out the data cache: the helper takes about 1.5 times as long on the Vita as in the model.
 
 Each of the functions in `NATIVE` (`generate_sc76.py`) gives the same result as the translated code. 16 of them are used for drawing and the scene, 13 for loading and 1 for the clock. With `translated=1` in `sc76.cfg` the game runs the translated versions, which helps to find out whether a fault comes from the new code.
 

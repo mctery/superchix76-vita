@@ -1,6 +1,103 @@
 # Results on the Vita
 
-Version 0.1 was installed and played on 20 Dec 2026. The CPU ran at 444 MHz. Version 0.2 has not been on a Vita yet.
+Version 0.1 was installed and played on 20 Dec 2026 and version 0.2 on 21 Dec 2026, both with the CPU at 444 MHz.
+
+Test builds 1 to 4 of version 0.3, at 60 fps, were played on 21 Dec 2026. Version 0.3 was published the same day with the installer of test build 6. Test build 5 was sent the same day and has not been played. Test build 6, the same with the game inside the installer, was sent the same day for the owner's own Vita. Before it was installed, `ux0:data/SuperChix76/` was removed at the user's word, saves included.
+
+## Version 0.3, test build 4
+
+One race on Amazon, 4.5 minutes, CapUnlocker on ([log](../analysis/vita_logs/sc76_2026-12-21_v0.3test4.log)). The installed game was compared with test build 4 by hash:
+
+| Subject | Result |
+|---|---|
+| Frame rate | 59.9 fps in every line of the log |
+| Rhythm gave way | 4 times, and 2 pictures stayed for two periods, all in the first 10 seconds with the start. There 36 pictures in a row were late, until the display caught up half a second later. None in the remaining 4 minutes |
+| Button press to picture | 41 ms, 42 ms on average in the first 10 seconds |
+| Game's thread per picture | 14.2 ms on average in the first 10 seconds, 20 ms at most. 9 to 14 ms later, 18 ms at most |
+| Helper per picture | 12.6 ms on average at the start, 6 to 9 ms later |
+| GPU | 7 to 13 ms per picture. The game never waited for it |
+| Loading | Race 1.9 s, menu 1.2 to 1.4 s |
+| Errors and crashes | None |
+
+The player confirmed that the three faults are gone: "Go!", the brake lights and the loading picture after the finish.
+
+Test build 5 is test build 4 with more in the log: each time the rhythm gives way or catches up, with the state of the game and the time of the last four pictures. It is meant for a race with `use_core3=off` in `sc76.cfg`, to see how the game runs on a Vita without CapUnlocker. The player asked whether more tests are needed: for their own Vita they are not, so that test is left for later and `sc76.cfg` is back to `timing_log=on`.
+
+## Version 0.3, test build 3
+
+One race on Amazon, 4 minutes 25 seconds ([log](../analysis/vita_logs/sc76_2026-12-21_v0.3test3.log)):
+
+| Subject | Result |
+|---|---|
+| Frame rate | 59.9 fps in every line of the log |
+| Rhythm gave way | 7 times, and 2 pictures stayed for two periods, all in the first 9 seconds with the start. None after that |
+| Button press to picture | 41 ms all the time. The display never had to catch up |
+| Game's thread per picture | 14.1 ms on average in the heaviest 10 seconds, 17 ms at most. 9 to 11 ms in the second half of the race |
+| Helper per picture | 10.2 ms on average at most, 5 to 9 ms later |
+| GPU | 8 to 13 ms per picture. The game never waited for it |
+| Loading | Race 2.4 s, menu 1.3 s |
+| Errors and crashes | None |
+
+The player saw three faults of the picture. Test build 4 corrects them ([How the port works](2-port.md#what-differs-from-the-original)):
+
+| Fault | Cause |
+|---|---|
+| After the finish, the loading picture had a second one beside it | After a race the game lays a page for 640x480 over one for 960x544. Beside the 4:3 page the older one showed |
+| The brake lights were not in the middle of the lamps | The flares were moved and narrowed like the instruments |
+| "Go!" before the start broke apart | Its three letters were placed one by one like instruments, and a letter that grew past a third of the width jumped to the side |
+
+Test build 4 also takes "Exit" off the first page after a race was left, as at the start.
+
+## Version 0.3, test build 2
+
+One race on Amazon ([log](../analysis/vita_logs/sc76_2026-12-21_v0.3test2.log)). Each picture appears two and a half periods after its begin:
+
+| Subject | Result |
+|---|---|
+| Frame rate | 59.9 fps, apart from the first ten seconds with the loading (55.9) |
+| Rhythm gave way | 15 times, all in the first 40 seconds. 3 pictures stayed for two periods unplanned |
+| Button press to picture | 41 ms. For the last 15 seconds 58 ms, after a few pictures that took the GPU 18 ms instead of 7 to 9 |
+| Game's thread per picture | 10 to 15 ms on average, 20 ms at most |
+| Helper per picture | Up to 12.7 ms at the start, 5 to 9 ms later |
+| Errors and crashes | None |
+
+Test build 3 lets the display catch up after late pictures, and needs less time for the game's thread ([How the port works](2-port.md#60-fps)).
+
+## Version 0.3, test build 1
+
+Two races on Amazon, the first of the championship and the same once more, CapUnlocker on, `timing_log=on` ([log](../analysis/vita_logs/sc76_2026-12-21_v0.3test1.log)):
+
+| Subject | Result |
+|---|---|
+| Frame rate | 59.9 fps in every line of the log, apart from two at the start of a race (58.5 and 56.7) |
+| Game's thread per picture | 14 to 16 ms on average in the first minute, 21 ms at most. 10 to 14 ms after that |
+| Helper per picture | Up to 12.8 ms in the first minute, 5 to 9 ms after that. The game waited for it 1 ms per picture at most |
+| Pictures that stayed on the display for two periods | 22 and 65 in the two races, all but one in the first minute |
+| Late pictures | After the first minute nearly all, one period late but evenly spaced |
+| Button press to picture | 50 ms while the pictures were late, 33 ms otherwise |
+| GPU | 7 to 9 ms per picture. The game never waited for it |
+| Loading | Race 1.9 and 2.1 s, menu 1.2 to 1.5 s |
+| Errors and crashes | None |
+
+The player found it very smooth and comfortable. Test build 2 shows each picture half a period later, at a steady 42 ms after the button press, so that one slow picture no longer makes all later ones late ([How the port works](2-port.md#the-rhythm-of-the-pictures)).
+
+## Version 0.2
+
+One championship race on Amazon with a pause, CapUnlocker on ([log](../analysis/vita_logs/sc76_2026-12-21_v0.2.log)):
+
+| Subject | Result |
+|---|---|
+| Frame rate | 40.0 fps in every line of the log, in the race and in the menus |
+| Delayed pictures | None |
+| Pictures late on the display | 7 of 12,305: 2 at the start of the race and 5 in the ten seconds in which the game was paused |
+| Game's thread per picture | 11 to 16 ms on average, 19 ms at most. 25 ms are available |
+| Helper per picture | 5 to 10 ms, 12.7 ms in the first ten seconds |
+| Waiting for the helper or the GPU | Almost none |
+| Button press to picture | 46 ms, 50 ms at most |
+| Loading | Menu 1.5 s at the start and 1.2 s after the race, race 1.9 s |
+| Errors and crashes | None. The last log of version 0.1 had 34 error lines |
+
+The player found it very steady and asked about 60 fps. See [How the port works](2-port.md#60-fps).
 
 ## Frame rate of version 0.1
 
@@ -35,19 +132,20 @@ The `did3d: ... fps` line in the log covers a single second and is written every
 
 Two suspects turned out to be innocent. The log is written by a thread of its own. The longest times in the log of version 0.1, 129 to 291 ms at the start of each race, are no stutter: they count from the last look at the buttons before the hidden camera flight.
 
-## What to look at in the next log
+## The figures in the log
 
-Each `did3d:` line now tells how even the pictures were since the last line:
+Since version 0.2 each `did3d:` line tells how even the pictures were since the last line. The limits are for 60 fps; at 40 fps a picture may take 25 ms.
 
 | Text | Meaning | Good |
 |---|---|---|
-| `game 14.2 ms (longest 19)` | Time the game's thread needed for a picture | Longest below 25 |
+| `game 14.2 ms (longest 19)` | Time the game's thread needed for a picture | Below 16.7. A longer one is still on time if the next ones are short |
 | `helper 6.1` | Time of the helper per picture | Below 12 |
 | `waited for it 0.0`, `for the GPU 0.0` | Time the game's thread stood still | Near 0 |
-| `0 delayed` | How often the rhythm had to give way | 0, or a few at the start of a race |
-| `0 late of 400` | Pictures that missed their moment on the display | The same |
-
-The time from a button press to the picture is about 44 ms, as before.
+| `0 delayed` | How often the rhythm had to give way. A picture stays for two periods each time | 0, or a few at the start of a race |
+| `0 caught up` | How often the display caught up after late pictures. Since test build 3 of version 0.3 | 0, or a few |
+| `pace: gave way at picture ...` | With `timing_log=on`, since test build 5 of version 0.3: each time the rhythm gave way or caught up, how many pictures after the rhythm began (the count before the start takes about 210), the state of the game (`d` and `e` before the start, `f` the race), and how long the game took for the last four pictures. At most 60 lines | None |
+| `0 late` | Pictures that missed their moment on the display | The same |
+| `0 repeated of 600` | Pictures that stayed on the display longer than planned, and the number of pictures. Since version 0.3 | The same |
 
 The CPU stays at 444 MHz by decision of 20 Dec 2026. 500 MHz in PSVshell would make heavy scenes about 10% faster.
 
@@ -81,7 +179,11 @@ Settings in `sc76.cfg` for tests: `preload=0` turns reading ahead off, `picture_
 
 ## Builds and saves
 
-Build 2 of version 0.1 is on the Vita. Copies are in `releases/build2/` and, as published, in `releases/v0.1-build2/`. Build 1, with the saves and the log from before the update, is in `../vita/backup/superchix76_2026-12-20_before_build2/`. Version 0.2 is in `releases/v0.2/` and in `emu/`.
+Version 0.2 was on the Vita from 21 Dec 2026, installed from `ux0:/downloads/SuperChix76.vpk`. Copies are in `releases/v0.2/` and in `emu/`. The state before it is in `../vita/backup/superchix76_2026-12-21_before_v0.2/`: the installer and `eboot.bin` of version 0.1 build 2, the saves and the last log of version 0.1. Build 2 is also in `releases/build2/` and, as published, in `releases/v0.1-build2/`. Build 1, with the saves and the log from before that update, is in `../vita/backup/superchix76_2026-12-20_before_build2/`.
+
+The test builds of version 0.3 were sent as `ux0:/downloads/SuperChix76_0.3test.vpk` (build 1) and `SuperChix76_0.3test2.vpk` to `SuperChix76_0.3test5.vpk`. They are in `releases/0.3-test1/` to `releases/0.3-test5/`. At the user's word these five and `SuperChix76.vpk` of version 0.2 were removed from `ux0:/downloads/` on 21 Dec 2026, after each was found the same as its copy in `releases/` (`../vita/backup/superchix76_2026-12-21_old_vpks/manifest.txt`). For them `ux0:/data/SuperChix76/sc76.cfg` held `timing_log=on` (a copy is in `../vita/backup/superchix76_2026-12-21_before_core3_test/`). It went with the folder (below). For the test without CapUnlocker, `releases/0.3-test5/sc76.cfg` (`timing_log=on` and `use_core3=off`) can be sent for that race only, now with test build 6, which has the same log. Nothing was on the Vita under these names before.
+
+Test build 6 is in `ux0:/downloads/SuperChix76_0.3test6_with_game.vpk` (197 MB, `releases/0.3-test6/`). It contains the game and is only for the owner's own Vita. VitaShell needs about 230 MB free beside the file to install it. Files in `ux0:data/SuperChix76/` come before those of the installer. Before it was installed, the user had `ux0:data/SuperChix76/` removed on 21 Dec 2026, saves included. All 1177 files were read first: 1165 are the same as in the installer, and the other 12 (`gameprgs.bin`, `hcgs.ini`, `data/menu/menu.bin`, `registry.txt`, `sc76.cfg`, `sc76.log`, `windows/` and `disc/`) are in `../vita/backup/superchix76_2026-12-21_before_removing_data/`, whose `manifest.txt` names every file with its SHA-256. The port makes the folder again when it starts. From now on every update has to be an installer with the game: installing `SuperChix76.vpk` replaces the app, and the game files with it. To have the game in the data folder again, send it with `scripts/to_vita.sh data`.
 
 Each version can be installed over the others. Saves are in `ux0:/data/SuperChix76/` and are not touched, except for the settings in `hcgs.ini` that are now fixed.
 
@@ -99,5 +201,6 @@ scripts/to_vita.sh check    # reads everything back and compares it, about 3 min
 
 - The log is `ux0:/data/SuperChix76/sc76.log`. Every start overwrites it. A crash also leaves `ux0:/data/psp2core-*-eboot.bin.psp2dmp`.
 - `timing_log=on` in `sc76.cfg` adds a `perf:` line every five seconds.
+- `rhythm=40` in `sc76.cfg` gives the 40 fps of version 0.2, for comparison.
 - `sc76.cfg` is for tests only. The settings for players in version 0.1 (`music_volume`, `effects_volume`, `fit_4_3`) are gone by decision of 20 Dec 2026. The log names them as unknown if they are still in the file.
 - PSVshell keeps its profiles in `ur0:/data/PSVshell/profiles/`, one file of 28 bytes per title. There is none for `SCHIX0076`. The port sets 444 MHz itself.
