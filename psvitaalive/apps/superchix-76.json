@@ -26,10 +26,10 @@
     },
     {
       "t": "Game Files",
-      "n": "SuperChix'76 Game Files",
-      "u": "https://archive.org/details/super-chix-76-psvita-port_20261220",
-      "sz": 192728269,
-      "xp": "ux0:data/"
+      "n": "Game Files",
+      "u": "https://archive.org/download/chix76-gs-03_20261222/SuperChix76.zip",
+      "sz": 177419059,
+      "xp": "ux0:data/SuperChix76"
     },
     {
       "t": "Repository",
