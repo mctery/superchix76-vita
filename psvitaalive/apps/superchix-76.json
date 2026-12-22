@@ -11,17 +11,17 @@
   "sids": [
     "racing"
   ],
-  "v": "0.4",
-  "vd": "2026-12-21",
+  "v": "0.5",
+  "vd": "2026-12-22",
   "req": "A PS Vita with HENkaku or Enso, and VitaShell.\nAn image of your own SuperChix '76 CD (.cue and .bin). The online edition is not supported.\nCopy the .cue and .bin to ux0:data/SuperChix76/. At the first start the port installs the game from them: 1,166 files, 23 MB, each compared with its SHA-256.\nAbout 220 MB of free space on the memory card.\nCapUnlocker is optional: with it the port also uses the fourth CPU core.",
-  "sz": 4771891,
+  "sz": 4773308,
   "st": "Verified",
   "l": [
     {
       "t": "Download",
       "n": "VPK",
-      "u": "https://github.com/mctery/superchix76-vita/releases/download/v0.4/SuperChix76.vpk",
-      "sz": 4771891,
+      "u": "https://github.com/mctery/superchix76-vita/releases/download/v0.5/SuperChix76.vpk",
+      "sz": 4773308,
       "rec": true
     },
     {
