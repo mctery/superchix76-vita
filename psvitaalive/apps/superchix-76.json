@@ -2,8 +2,8 @@
   "id": "superchix-76",
   "tid": "SCHIX0076",
   "n": "SuperChix '76",
-  "d": "An unofficial native PS Vita port of SuperChix '76 (2000 Windows racing game), bundled with Game Files for installation.",
-  "ld": "SuperChix '76 is a racing game for Windows from 2000 by Fiendish Games and Small Rockets. Pick one of eight drivers and one of eight American muscle cars, and race in the Amazon jungle, a desert, England and San Francisco at night. Win three Rally Race championships to open new circuits, or race one rival in Cop Chase while police cars try to slow you both down.",
+  "d": "An unofficial native PS Vita port of SuperChix '76 (2000 Windows racing game), bundled with the CD image files (.cue/.bin) for setup.",
+  "ld": "SuperChix '76 is a racing game for Windows from 2000 by Fiendish Games and Small Rockets. Pick one of eight drivers and one of eight American muscle cars, and race in the Amazon jungle, a desert, England and San Francisco at night. Win three Rally Race championships to open new circuits, or race one rival in Cop Chase while police cars try to slow you both down. The Game Files link includes the CD image (.cue and .bin) required for initial installation.",
   "aids": [
     "mctery"
   ],
@@ -13,7 +13,7 @@
   ],
   "v": "0.5",
   "vd": "2026-12-28",
-  "req": "A PS Vita with HENkaku or Enso, and VitaShell. Install SuperChix76.vpk and download/extract Game Files to ux0:data/SuperChix76/ (check the archive layout so folders are not nested twice).",
+  "req": "A PS Vita with HENkaku or Enso, and VitaShell. Install SuperChix76.vpk and extract Game Files (chix76-GS-03.cue and chix76-GS-03.bin) to ux0:data/SuperChix76/. At first launch the port installs the game from them (1,166 files, 23 MB, verified with SHA-256). About 220 MB of free memory card space. CapUnlocker is optional for using the fourth CPU core.",
   "sz": 4773308,
   "st": "Verified",
   "l": [
