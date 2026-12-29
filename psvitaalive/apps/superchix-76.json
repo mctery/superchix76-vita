@@ -13,7 +13,7 @@
   ],
   "v": "0.5",
   "vd": "2026-12-28",
-  "req": "A PS Vita with HENkaku or Enso, and VitaShell. Install SuperChix76.vpk and extract Game Files (chix76-GS-03.cue and chix76-GS-03.bin) to ux0:data/SuperChix76/. At first launch the port installs the game from them (1,166 files, 23 MB, verified with SHA-256). About 220 MB of free memory card space. CapUnlocker is optional for using the fourth CPU core.",
+  "req": "HENkaku/Enso + VitaShell, install VPK, extract Game Files to ux0:data/SuperChix76/ (auto-installs on first launch), ~220 MB free space. Optional: CapUnlocker.",
   "sz": 4773308,
   "st": "Verified",
   "l": [
